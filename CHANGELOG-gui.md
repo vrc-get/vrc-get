@@ -39,7 +39,7 @@ The format is based on [Keep a Changelog].
   - ALCOM had support for sandboxed AppData, but Unity has disabled sandboxed AppData in Unity Hub 4.0.
 - VPM Repositories with invalid version name will be accepted `#3325`
   - Package versions with invalid version names wll be ignored instead.
-- Improved how packages and their dependencies are installed, upgraded, and removed `#3358` `#3378`
+- Improved how packages and their dependencies are installed, upgraded, and removed `#3358` `#3378` `#3379`
   - Versions of packages no longer change unexpectedly when installing or upgrading packages.
     - Other packages in your project are no longer downgraded, unless you downgrade the package that requires them.
     - Packages are always installed with the version you selected.
