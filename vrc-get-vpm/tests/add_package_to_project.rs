@@ -2916,6 +2916,74 @@ fn cyclic_version_replacement_terminates() {
     })
 }
 
+#[test]
+fn cyclic_version_replacement_installs_other_dependencies() {
+    block_on(async {
+        let project = VirtualProjectBuilder::new().build().await.unwrap();
+
+        // Replacing versions of the library and the helper never settles like above.
+        // The library and the helper require different versions of the common,
+        // so the common is queued again after each replacement and never processed
+        // until we stop replacing versions.
+        let collection = PackageCollectionBuilder::new()
+            .add(
+                PackageManifest::new("com.anatawa12.library", Version::new(2, 0, 0))
+                    .add_vpm_dependency("com.anatawa12.helper", "^1.0.0")
+                    .add_vpm_dependency("com.anatawa12.common", "^2.0.0"),
+            )
+            .add(
+                PackageManifest::new("com.anatawa12.library", Version::new(1, 0, 0))
+                    .add_vpm_dependency("com.anatawa12.helper", "^2.0.0")
+                    .add_vpm_dependency("com.anatawa12.common", "^2.0.0"),
+            )
+            .add(
+                PackageManifest::new("com.anatawa12.helper", Version::new(2, 0, 0))
+                    .add_vpm_dependency("com.anatawa12.library", "^2.0.0")
+                    .add_vpm_dependency("com.anatawa12.common", "^1.0.0"),
+            )
+            .add(
+                PackageManifest::new("com.anatawa12.helper", Version::new(1, 0, 0))
+                    .add_vpm_dependency("com.anatawa12.library", "^1.0.0")
+                    .add_vpm_dependency("com.anatawa12.common", "^1.0.0"),
+            )
+            .add(PackageManifest::new(
+                "com.anatawa12.common",
+                Version::new(2, 0, 0),
+            ))
+            .add(PackageManifest::new(
+                "com.anatawa12.common",
+                Version::new(1, 0, 0),
+            ))
+            .add(
+                PackageManifest::new("com.anatawa12.tool", Version::new(1, 0, 0))
+                    .add_vpm_dependency("com.anatawa12.library", ">=1.0.0"),
+            )
+            .build();
+
+        let tool = collection.get_package("com.anatawa12.tool", Version::new(1, 0, 0));
+
+        let resolve = project
+            .add_package_request(
+                &collection,
+                &[tool],
+                AddPackageOperation::InstallToDependencies,
+                false,
+            )
+            .await
+            .unwrap();
+
+        // The common is installed even though we stop replacing versions.
+        assert_installing_to_both(&resolve, &tool);
+        assert_len!(resolve.package_changes(), 4);
+        assert!(
+            resolve
+                .package_changes()
+                .contains_key("com.anatawa12.common")
+        );
+        assert!(!resolve.conflicts().is_empty());
+    })
+}
+
 // endregion
 
 // region rollback on error
