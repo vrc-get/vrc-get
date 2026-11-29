@@ -35,6 +35,7 @@ The format is based on [Keep a Changelog].
   - Versions that work with the Unity version of your project are preferred, even if they conflict with other packages.
     - For example, VRChat SDK 3.11.x-beta for Unity 6 is installed even if another package requires an older SDK.
     - Prerelease versions are installed this way only if no stable version works with the Unity version.
+- The environment folder path is now recorded in `vrc-get/settings.json` for future improvements `#3380`
 
 ### Deprecated
 

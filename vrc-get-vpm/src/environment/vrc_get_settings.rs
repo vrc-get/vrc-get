@@ -26,6 +26,11 @@ struct AsJson {
     #[cfg(feature = "experimental-project-management")]
     #[serde(default)]
     project_list_sync_mode: super::project_management::SyncWithLitedbMode,
+    /// The environment root folder this settings file was last used with.
+    /// This is used to detect the environment folder (like user folder or AppData) being moved.
+    /// This may include a trailing path separator, so consumers should handle it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    environment_root: Option<Box<str>>,
 
     #[serde(flatten)]
     rest: JsonObject,
@@ -34,6 +39,10 @@ struct AsJson {
 #[derive(Debug, Clone)]
 pub(crate) struct VrcGetSettings {
     parsed: AsJson,
+    /// The environment root recorded in the settings file when loaded.
+    /// None if the settings file does not have the root recorded.
+    #[allow(dead_code)] // will be used to handle environment folder move
+    loaded_environment_root: Option<Box<str>>,
     should_save: bool,
 }
 
@@ -41,12 +50,31 @@ const JSON_PATH: &str = "vrc-get/settings.json";
 
 impl VrcGetSettings {
     pub async fn load(io: &DefaultEnvironmentIo) -> io::Result<Self> {
-        let parsed = load_json_or_default(io, JSON_PATH.as_ref()).await?;
+        let mut parsed: AsJson = load_json_or_default(io, JSON_PATH.as_ref()).await?;
+        let loaded_environment_root = parsed.environment_root.clone();
+
+        // record the current environment root.
+        // we skip recording if the path is not valid UTF-8 since we cannot save it to JSON.
+        let mut should_save = false;
+        if let Ok(current_root) = io.resolve("".as_ref()).into_string()
+            && parsed.environment_root.as_deref() != Some(&current_root)
+        {
+            parsed.environment_root = Some(current_root.into());
+            should_save = true;
+        }
 
         Ok(Self {
             parsed,
-            should_save: false,
+            loaded_environment_root,
+            should_save,
         })
+    }
+
+    /// Returns the environment root recorded in the settings file when loaded.
+    /// This may include a trailing path separator.
+    #[allow(dead_code)] // will be used to handle environment folder move
+    pub fn loaded_environment_root(&self) -> Option<&str> {
+        self.loaded_environment_root.as_deref()
     }
 
     pub fn ignore_official_repository(&self) -> bool {
