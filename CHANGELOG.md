@@ -19,7 +19,7 @@ The format is based on [Keep a Changelog].
   - Package versions with invalid version names wll be ignored instead.
 - VCC 2.5.0 Features compatibility `#3336`
   - This release adds Unity 6.0 VRCSDK support.
-- Improved how packages and their dependencies are installed, upgraded, and removed `#3358` `#3378`
+- Improved how packages and their dependencies are installed, upgraded, and removed `#3358` `#3378` `#3379`
   - Versions of packages no longer change unexpectedly when installing or upgrading packages.
     - Other packages in your project are no longer downgraded, unless you downgrade the package that requires them.
     - Packages are always installed with the version you selected.
