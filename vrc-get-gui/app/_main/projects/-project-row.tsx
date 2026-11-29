@@ -91,7 +91,7 @@ export function ProjectRow({
 	project: TauriProject;
 	loading?: boolean;
 }) {
-	const cellClass = "p-2.5 compact:py-1";
+	const cellClass = "px-2.5 py-3 compact:py-1";
 	const noGrowCellClass = `${cellClass} w-1`;
 	const typeIconClass = "w-5 h-5";
 
@@ -313,7 +313,7 @@ export function ProjectRowWidthSizer() {
 			<td />
 			<td />
 			<td />
-			<td className="p-2.5 compact:py-1 w-1">
+			<td className="px-2.5 py-3 compact:py-1 w-1">
 				<div className="flex flex-row gap-2 items-center">
 					<OpenUnityButtonWidthSizer className="flex-1" />
 					<Button variant="info">{tc("projects:button:manage")}</Button>
