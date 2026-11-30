@@ -274,9 +274,6 @@ jobs:
           signing-policy-slug: ${{ case(inputs.dry-run, 'test-signing', 'release-signing') }}
           version: ${{ needs.pre-build.outputs.gui-version }}
 
-      - name: Bundle ALCOM Installer
-        run: cargo xtask bundle-alcom --target universal-pc-windows-msvc --release --bundles exe-updater
-
       - name: Move artifacts
         if: ${{ !cancelled() }}
         shell: bash
@@ -284,7 +281,6 @@ jobs:
           mkdir artifacts
           base="target/universal-pc-windows-msvc/release"
           mv "$base/bundle/setup/alcom-setup.exe" "artifacts/ALCOM-${GUI_VERSION}-setup.exe"
-          mv "$base/bundle/setup/alcom-updater.exe" "artifacts/ALCOM-${GUI_VERSION}-updater.exe"
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

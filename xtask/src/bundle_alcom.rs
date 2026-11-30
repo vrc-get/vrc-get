@@ -61,8 +61,6 @@ cli::value_enum! {
         // --- Windows ---
         /// Windows setup.exe
         SetupExe = "setup-exe",
-        /// Windows setup.exe for updater
-        ExeUpdater = "exe-updater",
 
         // deleted
         #[hidden]
@@ -71,6 +69,8 @@ cli::value_enum! {
         Rpm = "rpm",
         #[hidden]
         SetupExeZip = "setup-exe-zip",
+        #[hidden]
+        ExeUpdater = "exe-updater",
     }
 }
 
@@ -157,6 +157,10 @@ impl crate::Command for Command {
             bail!("--bundles setup-exe-zip is removed. If you want, zip yourself.")
         }
 
+        if bundles.contains(&BundleKind::ExeUpdater) {
+            bail!("--bundles exe-updater is removed. Use setup.exe directly.")
+        }
+
         if bundles.is_empty() {
             println!("Note: no bundles are specified");
         }
@@ -189,10 +193,6 @@ impl crate::Command for Command {
             setup_exe::create_setup_exe(&ctx)?;
         }
 
-        if bundles.contains(&BundleKind::ExeUpdater) {
-            setup_exe::create_updater_exe(&ctx)?;
-        }
-
         Ok(0)
     }
 }
@@ -205,6 +205,7 @@ pub(crate) struct BundleContext<'a> {
     pub host_build_dir: &'a Path,
     pub build_dir: PathBuf,
     pub bundle_dir: PathBuf,
+    #[allow(dead_code)]
     pub target: Option<&'a str>,
     pub target_tuple: &'a str,
     pub profile: &'a str,
