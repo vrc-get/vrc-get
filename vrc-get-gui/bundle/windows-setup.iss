@@ -30,9 +30,10 @@
 #define MyAppPublisher "anatawa12"
 #define MyAppURL "https://vrc-get.anatawa12.com/alcom/"
 #define MyAppExeName "ALCOM.exe"
+#define MyAppId "{4C3D0631-AE29-4D20-A231-678D9CF8D6DB}"
 
 [Setup]
-AppId={{4C3D0631-AE29-4D20-A231-678D9CF8D6DB}
+AppId={#StringChange(MyAppId, "{", "{{")}
 AppName={#MyAppName}
 AppVersion={#ApplicationVersion}
 AppPublisher={#MyAppPublisher}
@@ -99,6 +100,12 @@ RedirectionGuard=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 
+[CustomMessages]
+english.NsisAllUsersWarning=ALCOM installed by the old installer was found for the current user.%nIf you continue installing for all users, the old installation will remain and ALCOM will be installed twice.%n%nDo you want to install for the current user only instead?%nThe existing installation will be updated to the new version.%n%nSelect No to continue installing for all users, or Cancel to exit Setup.
+japanese.NsisAllUsersWarning=旧インストーラーで現在のユーザー用にインストールされた ALCOM が見つかりました。%nすべてのユーザー用にインストールすると古い ALCOM が残り、二重にインストールされた状態になります。%n%n現在のユーザー用のインストールに切り替えますか？%n既存の ALCOM が新しいバージョンに更新されます。%n%n「いいえ」ですべてのユーザー用のまま続行、「キャンセル」でセットアップを終了します。
+english.NsisRelaunchFailed=Failed to start Setup for installing for you only.%n%nPlease start ALCOM and update again, or run the installer again and choose "Install for me only".
+japanese.NsisRelaunchFailed=現在のユーザー用のセットアップを起動できませんでした。%n%nALCOM を起動してもう一度更新するか、インストーラーをもう一度実行して「現在のユーザー用にインストール」を選んでください。
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
@@ -163,7 +170,92 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 //   Inno Setup: HKA\Software\Microsoft\Windows\CurrentVersion\Uninstall\${AppId}_is1 "Inno Setup: Language"
 //   We will remove the old key, but no migration will be done
 
+const
+  InnoUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppId}_is1';
+  NsisRegKey = 'Software\anatawa12\vrc-get-gui';
+
 var NsisMigration: Boolean;
+
+// NSIS installer only supports per-user install, so migration happens only in current user mode.
+// If the user chose all users install mode while NSIS per-user installation exists,
+// ALCOM will be installed twice. We warn and offer to switch to current user mode.
+
+// Check HKCU of the original (non-elevated) user since HKCU of the elevated process may be
+// another user's one when the user elevated with credentials of another account.
+// Note: This doesn't work if Setup was started already-elevated ("Run as administrator").
+function OriginalUserHasKey(const Key: String): Boolean;
+var
+  Code: Integer;
+begin
+  // reg query exits with 0 if the key exists, 1 otherwise
+  Result := ExecAsOriginalUser(ExpandConstant('{sys}\reg.exe'),
+              'query "HKCU\' + Key + '"', '',
+              SW_HIDE, ewWaitUntilTerminated, Code)
+            and (Code = 0);
+end;
+
+// True if the original user has NSIS installation and no per-user Inno Setup installation.
+function OriginalUserHasNsisInstall: Boolean;
+begin
+  Result := OriginalUserHasKey(NsisRegKey)
+    and not OriginalUserHasKey(InnoUninstallKey);
+end;
+
+function IsNsisMigrationToAllUsers: Boolean;
+begin
+  Result := IsAdminInstallMode
+    and not RegKeyExists(HKLM, InnoUninstallKey)
+    and OriginalUserHasNsisInstall;
+end;
+
+function ParamsForCurrentUser: String;
+var
+  I: Integer;
+  P: String;
+begin
+  Result := '/CURRENTUSER /LANG=' + ActiveLanguage;
+  for I := 1 to ParamCount do
+  begin
+    P := ParamStr(I);
+    if (CompareText(P, '/ALLUSERS') <> 0) and
+       (CompareText(P, '/CURRENTUSER') <> 0) and
+       (Pos('/LANG=', Uppercase(P)) <> 1) then
+      Result := Result + ' ' + AddQuotes(P);
+  end;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Code: Integer;
+begin
+  Result := True;
+  if WizardSilent or not IsNsisMigrationToAllUsers then
+    Exit;
+
+  Log('NSIS per-user installation found while all users install mode is selected');
+  case MsgBox(CustomMessage('NsisAllUsersWarning'), mbConfirmation, MB_YESNOCANCEL or MB_DEFBUTTON1) of
+    IDYES:
+      begin
+        // Relaunch Setup in current user mode as the original user, and exit this instance.
+        // Exit code is not propagated, but no caller relies on it in non-silent mode.
+        // Exec functions refuse to execute {srcexe} before installation starts, so we pass
+        // the whole command line with '>' as Filename. (Inno Setup itself re-executes {srcexe}
+        // before installation starts for elevation, so this should be safe.)
+        if not ExecAsOriginalUser('>', AddQuotes(ExpandConstant('{srcexe}')) + ' ' + ParamsForCurrentUser,
+                                  ExtractFileDir(ExpandConstant('{srcexe}')),
+                                  SW_SHOWNORMAL, ewWaitUntilTerminated, Code) then
+        begin
+          Log('Failed to relaunch Setup in current user mode: ' + SysErrorMessage(Code));
+          MsgBox(CustomMessage('NsisRelaunchFailed'), mbError, MB_OK);
+        end;
+        Result := False;
+      end;
+    IDNO:
+      Log('User chose to continue all users install');
+  else
+    Result := False;
+  end;
+end;
 
 procedure InitializeWizard();
 var
@@ -175,7 +267,7 @@ begin
     // We'll find NSIS install information
     Log('No Inno Setup installation found while single user installation is enabled, trying migration from NSIS');
 
-    if RegQueryStringValue(HKEY_CURRENT_USER, 'Software\anatawa12\vrc-get-gui', '', NsisInstallPath) then
+    if RegQueryStringValue(HKEY_CURRENT_USER, NsisRegKey, '', NsisInstallPath) then
     begin
       Log('Previous NSIS installation path found: ' + NsisInstallPath);
       NsisMigration := True;
@@ -191,7 +283,7 @@ begin
   if NsisMigration then
   begin
     // remove old uninstall entry
-    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\anatawa12\vrc-get-gui');
+    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, NsisRegKey);
     RegDeleteKeyIfEmpty(HKEY_CURRENT_USER, 'Software\anatawa12');
     RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\ALCOM');
     // remove uninstaller from NSIS
