@@ -61,7 +61,8 @@ pub fn create_app_bundle(ctx: &BundleContext<'_>) -> Result<()> {
     // Generate Info.plist using the plist crate.
     let plist_value = generate_info_plist(ctx)?;
     let plist_path = contents_dir.join("Info.plist");
-    plist::to_file_xml(&plist_path, &plist_value)
+    plist_value
+        .to_file_xml(&plist_path)
         .with_context(|| format!("writing {}", plist_path.display()))?;
 
     println!("created: {}", app_dir.display());
@@ -80,7 +81,7 @@ fn generate_info_plist(ctx: &BundleContext<'_>) -> Result<plist::Value> {
     // Start with the custom Info.plist if present (provides URL types, file associations, etc.)
     let mut dict: plist::Dictionary = {
         let custom_plist_path = ctx.gui_dir.join("bundle/Info.plist");
-        let val: Value = plist::from_file(&custom_plist_path)
+        let val: Value = Value::from_file(&custom_plist_path)
             .with_context(|| format!("reading {}", custom_plist_path.display()))?;
         match val {
             Value::Dictionary(d) => d,

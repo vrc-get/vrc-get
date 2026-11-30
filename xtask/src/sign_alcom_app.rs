@@ -249,7 +249,8 @@ fn write_default_entitlements(path: &Path) -> Result<()> {
         plist::Value::Boolean(true),
     );
 
-    plist::to_file_xml(path, &plist::Value::Dictionary(dict))
+    plist::Value::Dictionary(dict)
+        .to_file_xml(path)
         .with_context(|| format!("writing entitlements to {}", path.display()))
 }
 
