@@ -8,62 +8,83 @@
  */
 
 use crate::utils::build_dir;
+use crate::utils::cli;
 use crate::utils::command::CommandExt;
 use anyhow::{Context, Result};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
 
-/// Signs the ALCOM.app macOS application bundle with `codesign`.
-///
-/// This command is intended to run **after** `bundle-alcom --bundles app` and
-/// **before** `bundle-alcom --bundles dmg,app-updater`, so that the DMG and
-/// updater payload contain the signed application.
-///
-/// Certificate and identity are read from the environment variables listed below
-/// (matching the convention used by tauri's build action):
-///
-/// - `APPLE_CERTIFICATE`          — base64-encoded `.p12` signing certificate
-/// - `APPLE_CERTIFICATE_PASSWORD` — password for the `.p12` file
-/// - `APPLE_SIGNING_IDENTITY`     — signing identity string,
-///   e.g. `"Developer ID Application: Your Name (TEAMID)"`
-///
-/// If `APPLE_CERTIFICATE` is set the certificate is imported into a temporary
-/// keychain that is destroyed after signing.  If the certificate is already
-/// available in the system / login keychain you can omit `APPLE_CERTIFICATE`
-/// and only set `APPLE_SIGNING_IDENTITY`.
-///
-/// After signing the app is optionally notarized and stapled when
-/// `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID` are all set (or when
-/// `--notarize` is passed explicitly).
-#[derive(clap::Parser)]
+static SPEC: cli::Spec = cli::Spec {
+    name: "sign-alcom-app",
+    about: cli::about! {
+        /// Signs the ALCOM.app macOS application bundle with `codesign`.
+        ///
+        /// This command is intended to run **after** `bundle-alcom --bundles app` and
+        /// **before** `bundle-alcom --bundles dmg,app-updater`, so that the DMG and
+        /// updater payload contain the signed application.
+        ///
+        /// Certificate and identity are read from the environment variables listed below
+        /// (matching the convention used by tauri's build action):
+        ///
+        /// - `APPLE_CERTIFICATE`          — base64-encoded `.p12` signing certificate
+        /// - `APPLE_CERTIFICATE_PASSWORD` — password for the `.p12` file
+        /// - `APPLE_SIGNING_IDENTITY`     — signing identity string,
+        ///   e.g. `"Developer ID Application: Your Name (TEAMID)"`
+        ///
+        /// If `APPLE_CERTIFICATE` is set the certificate is imported into a temporary
+        /// keychain that is destroyed after signing.  If the certificate is already
+        /// available in the system / login keychain you can omit `APPLE_CERTIFICATE`
+        /// and only set `APPLE_SIGNING_IDENTITY`.
+        ///
+        /// After signing the app is optionally notarized and stapled when
+        /// `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID` are all set (or when
+        /// `--notarize` is passed explicitly).
+    },
+    options: &[cli::options! {
+            /// Target triple (e.g. `universal-apple-darwin`).
+            ///
+            /// Defaults to the host triple.
+            value("target", "TARGET");
+            /// Build profile (default: `release`).
+            value("profile", "PROFILE").default("release");
+            /// Apple signing identity (e.g. `"Developer ID Application: …"`).
+            ///
+            /// Can also be set via the `APPLE_SIGNING_IDENTITY` environment variable.
+            value("identity", "IDENTITY").env("APPLE_SIGNING_IDENTITY");
+            /// Path to a custom entitlements `.plist` file.
+            ///
+            /// If not provided, a default set of entitlements is generated automatically.
+            value("entitlements", "ENTITLEMENTS");
+            /// Force notarization even when `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID`
+            /// are not set (will fail if they are absent).
+            flag("notarize");
+    }],
+    positionals: &[],
+};
+
 pub(super) struct Command {
-    /// Target triple (e.g. `universal-apple-darwin`).
-    ///
-    /// Defaults to the host triple.
-    #[arg(long)]
     target: Option<String>,
-
-    /// Build profile (default: `release`).
-    #[arg(long, default_value = "release")]
     profile: String,
-
-    /// Apple signing identity (e.g. `"Developer ID Application: …"`).
-    ///
-    /// Can also be set via the `APPLE_SIGNING_IDENTITY` environment variable.
-    #[arg(long, env = "APPLE_SIGNING_IDENTITY")]
     identity: String,
-
-    /// Path to a custom entitlements `.plist` file.
-    ///
-    /// If not provided, a default set of entitlements is generated automatically.
-    #[arg(long)]
     entitlements: Option<PathBuf>,
-
-    /// Force notarization even when `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID`
-    /// are not set (will fail if they are absent).
-    #[arg(long)]
     notarize: bool,
+}
+
+impl cli::Args for Command {
+    fn spec() -> &'static cli::Spec {
+        &SPEC
+    }
+
+    fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        Ok(Self {
+            target: matches.value("target")?,
+            profile: matches.required_value("profile")?,
+            identity: matches.required_value("identity")?,
+            entitlements: matches.value("entitlements")?,
+            notarize: matches.flag("notarize"),
+        })
+    }
 }
 
 impl crate::Command for Command {

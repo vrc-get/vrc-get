@@ -8,6 +8,7 @@
  */
 
 use crate::sign_alcom_updater::{secret_key, sign_file};
+use crate::utils::cli;
 use anyhow::*;
 use base64::Engine;
 use std::path::{Path, PathBuf};
@@ -15,16 +16,45 @@ use std::result::Result::Ok;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
-/// Generates json for tauri updater.
-#[derive(clap::Parser)]
+static SPEC: cli::Spec = cli::Spec {
+    name: "alcom-updater-json",
+    about: cli::about! {
+        /// Creates updater.json for the self updater of ALCOM from the released assets.
+    },
+    options: &[cli::options! {
+            /// Directory that contains the released assets.
+            value("assets", "DIR").default("assets");
+            /// Version of the release.
+            value("version", "VERSION");
+            /// Signs the assets and includes the signatures in updater.json.
+            flag("sign");
+    }],
+    positionals: &[cli::Positional::required(
+        "OUT_PATH",
+        "Path to write updater.json.",
+    )],
+};
+
 pub struct Command {
-    #[clap(long = "assets", default_value = "assets")]
     assets_dir: PathBuf,
-    #[clap(long = "version")]
     version: String,
-    #[clap(long = "sign")]
     sign: bool,
     out_path: PathBuf,
+}
+
+impl cli::Args for Command {
+    fn spec() -> &'static cli::Spec {
+        &SPEC
+    }
+
+    fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        Ok(Self {
+            assets_dir: matches.required_value("assets")?,
+            version: matches.required_value("version")?,
+            sign: matches.flag("sign"),
+            out_path: matches.required_positional("OUT_PATH")?,
+        })
+    }
 }
 
 impl crate::Command for Command {

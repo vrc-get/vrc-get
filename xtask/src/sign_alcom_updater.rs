@@ -10,17 +10,36 @@
 // TAURI_SIGNING_PRIVATE_KEY
 // TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 
+use crate::utils::cli;
 use anyhow::{Context, Result};
 use base64::Engine;
 use minisign::{SecretKey, SignatureBox};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Signs updater artifact
-#[derive(clap::Parser)]
+static SPEC: cli::Spec = cli::Spec {
+    name: "sign-alcom-updater",
+    about: cli::about! {
+        /// Signs updater artifact
+    },
+    options: &[],
+    positionals: &[cli::Positional::required("FILE", "File to sign.")],
+};
+
 pub struct Command {
-    #[arg()]
     pub file: PathBuf,
+}
+
+impl cli::Args for Command {
+    fn spec() -> &'static cli::Spec {
+        &SPEC
+    }
+
+    fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        Ok(Self {
+            file: matches.required_positional("FILE")?,
+        })
+    }
 }
 
 impl crate::Command for Command {
