@@ -10,9 +10,10 @@
 use crate::sign_alcom_updater::{secret_key, sign_file};
 use anyhow::*;
 use base64::Engine;
-use jiff::Timestamp;
 use std::path::{Path, PathBuf};
 use std::result::Result::Ok;
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 /// Generates json for tauri updater.
 #[derive(clap::Parser)]
@@ -105,13 +106,16 @@ pub fn create_alcom_updater_json(
     platforms["windows-aarch64"]["args"] = args.into();
 
     let is_beta = version.contains('-');
+    let now = OffsetDateTime::now_utc().replace_nanosecond(0)?;
+
     let notes = if is_beta {
         // https://github.com/vrc-get/vrc-get/blob/master/CHANGELOG-gui.md#unreleased
         "Please read changelog at https://github.com/vrc-get/vrc-get/blob/master/CHANGELOG-gui.md#unreleased".into()
     } else {
         // https://github.com/vrc-get/vrc-get/blob/master/CHANGELOG-gui.md#101---2025-02-05
         let version = version.replace('.', "");
-        let date = Timestamp::now().strftime("%Y-%m-%d").to_string();
+        // `Date`'s Display impl prints `YYYY-MM-DD`
+        let date = now.date();
         format!(
             "Please read changelog at https://github.com/vrc-get/vrc-get/blob/master/CHANGELOG-gui.md#{version}---{date}"
         )
@@ -120,7 +124,7 @@ pub fn create_alcom_updater_json(
     let updater = serde_json::json!({
         "version": version,
         "notes": notes,
-        "pub_date": Timestamp::from_second(Timestamp::now().as_second())?.to_string(),
+        "pub_date": now.format(&Rfc3339)?,
         "platforms": platforms
     });
 
