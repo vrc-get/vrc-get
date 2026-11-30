@@ -73,6 +73,7 @@ The format is based on [Keep a Changelog].
 - Project backups now honor the low and high ZIP compression settings `#3324`
 - Migrating Unity version hangs forever when Unity outputs non UTF-8 text `#3356`
   - This typically happens on Windows with non-English system locale.
+- ALCOM launched from Inno Setup cannot read junctions `#3384`
 
 ### Security
 
