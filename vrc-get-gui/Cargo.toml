@@ -25,13 +25,13 @@ serde_with = { version = "3", features = ["base64"] }
 tauri = { version = "=2.12.5", features = [ "config-toml" ] } # = for sync version between npm and cargo
 vrc-get-vpm = { path = "../vrc-get-vpm", features = ["experimental-project-management", "experimental-unity-management"] }
 reqwest = { version = "0.13", features = ["gzip", "brotli", "json"] }
-specta = { version = "2.0.0-rc.24", features = [ "chrono", "url", "indexmap" ] }
+specta = { version = "2.0.0-rc.24", features = [ "url", "indexmap" ] }
 tauri-specta = { version = "2.0.0-rc.24", features = ["typescript"] }
 specta-typescript = "0.0.12"
 open = "5"
 arc-swap = "1"
 log = { version = "0.4", features = [ "std", "kv" ] }
-chrono = { version = "0.4", features = [ "serde" ] }
+jiff = { version = "1", features = [ "serde" ] }
 ringbuffer = "0.16"
 tokio = { version = "1", features = ["process", "macros"] }
 tokio-util = "0.7"
@@ -66,7 +66,7 @@ sysinfo = "0.40.3"
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Win32_Storage_FileSystem", "Win32_System_IO", "Win32_NetworkManagement_IpHelper", "Wdk_System_SystemServices", "Win32_System_SystemInformation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 winreg = "0.56"
-wmi = "0.18"
+wmi = { version = "0.18", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 plist = { version = "1" }

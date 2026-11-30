@@ -48,8 +48,8 @@ fn start_logging_thread(receiver: mpsc::Receiver<LogChannelMessage>, io: &Defaul
             std::fs::create_dir_all(&new_log_folder).ok();
         }
     }
-    let timestamp = chrono::Utc::now()
-        .format("%Y-%m-%d_%H-%M-%S.%6f")
+    let timestamp = jiff::Timestamp::now()
+        .strftime("%Y-%m-%d_%H-%M-%S.%6f")
         .to_string();
     let log_file = new_log_folder.join(format!("vrc-get-{timestamp}.log"));
 
@@ -251,22 +251,26 @@ impl From<log::Level> for LogLevel {
 pub(crate) struct LogEntry {
     #[serde(serialize_with = "to_rfc3339_micros")]
     #[specta(type = &str)]
-    time: chrono::DateTime<chrono::Local>,
+    time: jiff::ZonedDateTime,
     level: LogLevel,
     target: String,
     message: String,
     gui_toast: Option<bool>,
 }
 
-fn to_rfc3339_micros<S>(
-    time: &chrono::DateTime<chrono::Local>,
-    serializer: S,
-) -> Result<S::Ok, S::Error>
+/// Formats the time as RFC 3339 with microsecond precision and numeric offset.
+///
+/// We cannot use `ZonedDateTime`'s Display since it appends the time zone annotation
+/// like `[Asia/Tokyo]`, which cannot be parsed with JavaScript's `Date`.
+fn format_rfc3339_micros(time: &jiff::ZonedDateTime) -> impl Display + '_ {
+    time.strftime("%Y-%m-%dT%H:%M:%S%.6f%:z")
+}
+
+fn to_rfc3339_micros<S>(time: &jiff::ZonedDateTime, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: serde::Serializer,
 {
-    time.to_rfc3339_opts(chrono::SecondsFormat::Micros, false)
-        .serialize(serializer)
+    serializer.collect_str(&format_rfc3339_micros(time))
 }
 
 impl LogEntry {
@@ -276,7 +280,7 @@ impl LogEntry {
             .get("gui_toast".into())
             .and_then(|x| x.to_bool());
         LogEntry {
-            time: chrono::Local::now(),
+            time: jiff::ZonedDateTime::now(),
             level: record.level().into(),
             target: record.target().to_string(),
             message: format!("{}", record.args()),
@@ -290,8 +294,7 @@ impl Display for LogEntry {
         write!(
             f,
             "{} [{: >5}] {}: {}",
-            self.time
-                .to_rfc3339_opts(chrono::SecondsFormat::Micros, false),
+            format_rfc3339_micros(&self.time),
             self.level,
             self.target,
             self.message
@@ -332,5 +335,27 @@ impl Log for Logger {
 fn log_err<T>(result: Result<T, impl Display>) {
     if let Err(e) = result {
         eprintln!("Error while logging: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rfc3339_micros_format() {
+        let time: jiff::ZonedDateTime = "2026-11-21T10:20:30.123456789+09:00[Asia/Tokyo]"
+            .parse()
+            .unwrap();
+        assert_eq!(
+            format_rfc3339_micros(&time).to_string(),
+            "2026-11-21T10:20:30.123456+09:00"
+        );
+
+        let time: jiff::ZonedDateTime = "2026-11-21T01:20:30Z[UTC]".parse().unwrap();
+        assert_eq!(
+            format_rfc3339_micros(&time).to_string(),
+            "2026-11-21T01:20:30.000000+00:00"
+        );
     }
 }

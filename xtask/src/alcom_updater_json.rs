@@ -10,7 +10,7 @@
 use crate::sign_alcom_updater::{secret_key, sign_file};
 use anyhow::*;
 use base64::Engine;
-use chrono::{Timelike, Utc};
+use jiff::Timestamp;
 use std::path::{Path, PathBuf};
 use std::result::Result::Ok;
 
@@ -111,7 +111,7 @@ pub fn create_alcom_updater_json(
     } else {
         // https://github.com/vrc-get/vrc-get/blob/master/CHANGELOG-gui.md#101---2025-02-05
         let version = version.replace('.', "");
-        let date = Utc::now().format("%Y-%m-%d").to_string();
+        let date = Timestamp::now().strftime("%Y-%m-%d").to_string();
         format!(
             "Please read changelog at https://github.com/vrc-get/vrc-get/blob/master/CHANGELOG-gui.md#{version}---{date}"
         )
@@ -120,10 +120,7 @@ pub fn create_alcom_updater_json(
     let updater = serde_json::json!({
         "version": version,
         "notes": notes,
-        "pub_date": Utc::now()
-            .with_nanosecond(0)
-            .unwrap()
-            .to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true),
+        "pub_date": Timestamp::from_second(Timestamp::now().as_second())?.to_string(),
         "platforms": platforms
     });
 

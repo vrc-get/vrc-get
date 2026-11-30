@@ -630,7 +630,7 @@ impl From<&ProjectTemplateInfo> for TauriProjectTemplateInfo {
                 .map(|x| x.to_string())
                 .unique()
                 .collect(),
-            update_date: info.update_date.map(|x| x.to_rfc3339()),
+            update_date: info.update_date.map(|x| x.to_string()),
             has_unitypackage: info
                 .alcom_template
                 .as_ref()

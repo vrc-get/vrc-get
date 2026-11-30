@@ -51,7 +51,7 @@ pub struct ProjectTemplateInfo {
     pub display_name: String,
     pub id: String,
     pub unity_versions: Vec<UnityVersion>,
-    pub update_date: Option<chrono::DateTime<chrono::Utc>>,
+    pub update_date: Option<jiff::Timestamp>,
     pub alcom_template: Option<AlcomTemplate>,
     pub source_path: Option<PathBuf>,
     // If the base template does not exist, the template is not available.
