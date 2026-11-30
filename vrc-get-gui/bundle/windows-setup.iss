@@ -62,7 +62,7 @@ WizardStyle=modern dynamic
 ; this would cause ALCOM to be installed to multiple location, but user may move ALCOM
 ; without uninstalling ALCOM so this is 'safer' option than normal one.
 DisableDirPage=no
-// SetupArchitecture=x64 # We'll enable when inno setup 7 is released
+SetupArchitecture=x64 # We'll enable when inno setup 7 is released
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
