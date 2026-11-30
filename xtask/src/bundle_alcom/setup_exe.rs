@@ -16,9 +16,9 @@ use std::path::{Path, PathBuf};
 use zip::write::FileOptions;
 
 const WEBVIEW2_URL: &str = "https://go.microsoft.com/fwlink/?linkid=2124703";
-const INNO_SETUP_VERSION: &str = "6.7.1";
+const INNO_SETUP_VERSION: &str = "7.1.1";
 const INNO_SETUP_INSTALLER_URL: &str =
-    "https://github.com/jrsoftware/issrc/releases/download/is-6_7_1/innosetup-6.7.1.exe";
+    "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe";
 
 pub fn create_setup_exe(ctx: &BundleContext<'_>) -> Result<()> {
     let runner = WineRunner::detect()?;
