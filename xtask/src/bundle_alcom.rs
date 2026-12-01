@@ -37,7 +37,6 @@ mod setup_exe;
 ///
 /// **Windows** artifacts:
 /// - `setup-exe` - `-setup.exe` for first-time installation
-/// - `setup-exe-zip` - `-setup.exe.zip` to workaround warning from browsers
 /// - `exe-updater` - `-updater.exe` for the updater. This includes
 #[derive(clap::ValueEnum, Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum BundleKind {
@@ -62,7 +61,6 @@ pub(crate) enum BundleKind {
     /// Windows setup.exe
     SetupExe,
     /// Windows setup.exe in zip (requires setup.exe to already exist in bundle dir)
-    SetupExeZip,
     /// Windows setup.exe for updater
     ExeUpdater,
 
@@ -71,6 +69,8 @@ pub(crate) enum BundleKind {
     Deb,
     #[value(hide = true)]
     Rpm,
+    #[value(hide = true)]
+    SetupExeZip,
 }
 
 /// Bundles the ALCOM application for the target platform.
@@ -128,6 +128,10 @@ impl crate::Command for Command {
             )
         }
 
+        if bundles.contains(&BundleKind::SetupExeZip) {
+            bail!("--bundles setup-exe-zip is removed. If you want, zip yourself.")
+        }
+
         if bundles.is_empty() {
             println!("Note: no bundles are specified");
         }
@@ -158,10 +162,6 @@ impl crate::Command for Command {
 
         if bundles.contains(&BundleKind::SetupExe) {
             setup_exe::create_setup_exe(&ctx)?;
-        }
-
-        if bundles.contains(&BundleKind::SetupExeZip) {
-            setup_exe::create_setup_exe_zip(&ctx)?;
         }
 
         if bundles.contains(&BundleKind::ExeUpdater) {
