@@ -8,6 +8,7 @@
  */
 
 use crate::utils;
+use crate::utils::cli;
 use crate::utils::command::{CommandExt, create_command};
 use anyhow::{Context, Result, bail};
 use std::io::{IsTerminal, Read, Write};
@@ -25,18 +26,38 @@ const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const DEV_SERVER_TIMEOUT: Duration = Duration::from_secs(60);
 const PROMPT: &str = "enter 'r' to restart ALCOM, 'q' to quit";
 
-/// Starts the vite dev server and runs the dev build of ALCOM.
-///
-/// While running, you can enter 'r' to rebuild and restart ALCOM, or 'q' to quit.
-#[derive(clap::Parser)]
-pub(super) struct Command {
-    /// Skips running `npm install` before starting dev server.
-    #[arg(long)]
-    skip_npm_install: bool,
+static SPEC: cli::Spec = cli::Spec {
+    name: "dev-alcom",
+    about: cli::about! {
+        /// Starts the vite dev server and runs the dev build of ALCOM.
+        ///
+        /// While running, you can enter 'r' to rebuild and restart ALCOM, or 'q' to quit.
+    },
+    options: &[cli::options! {
+            /// Skips running `npm install` before starting dev server.
+            flag("skip-npm-install");
+            /// Enable verbose cargo output.
+            flag("verbose");
+    }],
+    positionals: &[],
+};
 
-    /// Enable verbose cargo output.
-    #[arg(long)]
+pub(super) struct Command {
+    skip_npm_install: bool,
     verbose: bool,
+}
+
+impl cli::Args for Command {
+    fn spec() -> &'static cli::Spec {
+        &SPEC
+    }
+
+    fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        Ok(Self {
+            skip_npm_install: matches.flag("skip-npm-install"),
+            verbose: matches.flag("verbose"),
+        })
+    }
 }
 
 impl crate::Command for Command {

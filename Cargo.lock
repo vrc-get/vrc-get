@@ -2711,6 +2711,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lexopt"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "803ec87c9cfb29b9d2633f20cba1f488db3fd53f2158b1024cbefb47ba05d413"
+
+[[package]]
 name = "libappindicator"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7018,17 +7024,17 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
- "clap",
  "flate2",
  "fs_extra",
  "itertools 0.15.0",
- "jiff 1.0.3",
+ "lexopt",
  "libc",
  "minisign",
  "object 0.41.0",
  "plist",
  "serde_json",
  "tar",
+ "time",
  "windows-sys 0.61.2",
 ]
 
