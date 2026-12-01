@@ -36,8 +36,12 @@ The format is based on [Keep a Changelog].
     - For example, VRChat SDK 3.11.x-beta for Unity 6 is installed even if another package requires an older SDK.
     - Prerelease versions are installed this way only if no stable version works with the Unity version.
 - The environment folder path is now recorded in `vrc-get/settings.json` for future improvements `#3380`
+- `vrc-get search` now also searches package keywords `#3389`
 
 ### Deprecated
+- `vrc-get install --name` option and `vrc-get.aliases` property of packages `#3389`
+  - They may be removed in a future minor version since they have been experimental.
+  - Use `vrc-get search` to find the name (id) of the package instead.
 
 ### Removed
 
