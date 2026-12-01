@@ -62,7 +62,38 @@ WizardStyle=modern dynamic
 ; this would cause ALCOM to be installed to multiple location, but user may move ALCOM
 ; without uninstalling ALCOM so this is 'safer' option than normal one.
 DisableDirPage=no
-// SetupArchitecture=x64 # We'll enable when inno setup 7 is released
+SetupArchitecture=x64
+; RedirectionGuard is disabled because Inno Setup propagates it to the ALCOM launched by the postinstall [Run] entry on current-user installs,
+; which makes ALCOM unable to read junctions.
+;
+; RedirectionGuard is a security feature of Inno Setup to prevent privilege escalation via file writes.
+; The feature is intended for installers that write to shared directories that any (most) users can write to.
+; If some user creates a junction to a privileged directory that the user cannot write to,
+; without RedirectionGuard protection, Inno Setup may write to the directory the user intends, which is a privilege escalation.
+;
+; However, this protection has little value for ALCOM because:
+; - Current-user installs run Inno Setup with the user's own privileges, so there is no privilege boundary to escalate across.
+;   In addition, the protection matters only when an attacker can write to the target directory,
+;   but ALCOM by default installs to {autopf}\ALCOM, which is under AppData, a directory that other users cannot write to.
+; - All-users installs run Inno Setup with administrator privileges, but it only writes ALCOM.exe and unins000.*, and
+;   by default ALCOM installs to {autopf}\ALCOM, which is under Program Files, a directory that normal users cannot write to.
+;   In addition, the registry entries install location is stored is under HKLM, which normal users cannot write to.
+;   Therefore, it's hard to attack by just writing ALCOM.exe and unins000.* to arbitrary directories with administrator privileges.
+; In both cases, the user can change the installation directory to write to any directory they want, but we consider protecting the installation directory is the user's responsibility.
+;
+; On the other hand, as of Inno Setup 7.1.1, Inno Setup propagates the RedirectionGuard flag to runasoriginaluser Runs with current-user installation (Setup runs without elevating).
+; This prevents ALCOM launched from Inno Setup from reading junctions.
+; Users may place projects under some junctions, and RedirectionGuard prevents accessing junctions created by the process's user, so such projects are falsely shown as removed.
+; This has been filed as a bug of ALCOM several times.
+; ref: https://github.com/vrc-get/vrc-get/issues/2954
+; ref: https://github.com/vrc-get/vrc-get/issues/3061 (This is about Unity reading junctions, but ALCOM simply propagates the flag as the Win32 API does)
+; ref: https://github.com/vrc-get/vrc-get/issues/3259 (This is also about Unity reading junctions, but ALCOM simply propagates the flag as the Win32 API does)
+; ref: https://github.com/vrc-get/vrc-get/issues/3319
+;
+; Comparing the risks and problems, we decided to disable RedirectionGuard.
+; This is a known limitation of 7.1.1. Re-enable it (the default) once it is fixed.
+; ref: https://jrsoftware.org/files/is7-whatsnew.htm (7.1.1)
+RedirectionGuard=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

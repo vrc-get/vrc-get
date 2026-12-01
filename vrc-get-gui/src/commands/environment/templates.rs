@@ -179,7 +179,7 @@ pub async fn environment_save_template(
 ) -> Result<(), RustError> {
     let template = AlcomTemplate {
         display_name: name.clone(),
-        update_date: Some(chrono::Utc::now()),
+        update_date: Some(jiff::Timestamp::now()),
         id: Some(id.clone().unwrap_or_else(new_user_template_id)),
         base,
         unity_version: Some(VersionRange::from_str(&unity_range).map_err(|x| {
@@ -395,9 +395,11 @@ pub struct TauriImportDuplicated {
     id: String,
     existing_path: PathBuf,
     existing_name: String,
-    existing_update_date: Option<chrono::DateTime<chrono::offset::Utc>>,
+    #[specta(type = Option<String>)]
+    existing_update_date: Option<jiff::Timestamp>,
     importing_name: String,
-    importing_update_date: Option<chrono::DateTime<chrono::offset::Utc>>,
+    #[specta(type = Option<String>)]
+    importing_update_date: Option<jiff::Timestamp>,
     #[serde_as(as = "serde_with::base64::Base64")]
     #[specta(type = &str)]
     data: Vec<u8>,

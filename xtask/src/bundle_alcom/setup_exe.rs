@@ -13,12 +13,11 @@ use crate::utils::{build_dir, cargo, download_file_cached, replace_arch, target_
 use anyhow::{Context, Result, bail};
 use std::fs;
 use std::path::{Path, PathBuf};
-use zip::write::FileOptions;
 
 const WEBVIEW2_URL: &str = "https://go.microsoft.com/fwlink/?linkid=2124703";
-const INNO_SETUP_VERSION: &str = "6.7.1";
+const INNO_SETUP_VERSION: &str = "7.1.1";
 const INNO_SETUP_INSTALLER_URL: &str =
-    "https://github.com/jrsoftware/issrc/releases/download/is-6_7_1/innosetup-6.7.1.exe";
+    "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe";
 
 pub fn create_setup_exe(ctx: &BundleContext<'_>) -> Result<()> {
     let runner = WineRunner::detect()?;
@@ -34,26 +33,6 @@ pub fn create_setup_exe(ctx: &BundleContext<'_>) -> Result<()> {
         .with_context(|| format!("copying: {}", wrapper_in_bundle.display()))?;
 
     println!("created: {}", wrapper_in_bundle.display());
-    Ok(())
-}
-
-pub fn create_setup_exe_zip(ctx: &BundleContext<'_>) -> Result<()> {
-    let wrapper_in_bundle = ctx.bundle_dir.join("setup/alcom-setup.exe");
-    let zip = ctx.bundle_dir.join("setup/alcom-setup.exe.zip");
-
-    let mut zip = zip::write::ZipWriter::new(fs::File::create(&zip).context("creating zip file")?);
-    zip.start_file(
-        format!("ALCOM-{}-x86_64-setup.exe", cargo::gui_version()),
-        FileOptions::DEFAULT,
-    )
-    .context("adding file to zip")?;
-    std::io::copy(
-        &mut std::io::BufReader::new(
-            fs::File::open(&wrapper_in_bundle).context("opening alcom-setup.exe")?,
-        ),
-        &mut zip,
-    )
-    .context("copying file to zip")?;
     Ok(())
 }
 

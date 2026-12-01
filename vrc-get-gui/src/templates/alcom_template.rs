@@ -31,7 +31,7 @@ struct MagicParser {
 #[serde(rename_all = "camelCase")]
 struct AlcomTemplateContent {
     pub display_name: String,
-    pub update_date: Option<chrono::DateTime<chrono::offset::Utc>>,
+    pub update_date: Option<jiff::Timestamp>,
     pub id: Option<TemplateId>,
     pub base: TemplateId,
     pub unity_version: Option<VersionRange>,
@@ -116,7 +116,7 @@ struct AlcomTemplateSerialize {
 #[derive(Clone)]
 pub struct AlcomTemplate {
     pub display_name: String,
-    pub update_date: Option<chrono::DateTime<chrono::offset::Utc>>,
+    pub update_date: Option<jiff::Timestamp>,
     pub id: Option<String>,
     pub base: String,
     pub unity_version: Option<VersionRange>,
@@ -232,4 +232,41 @@ pub fn serialize_alcom_template(template: AlcomTemplate) -> serde_json::Result<V
         },
     };
     serde_json::to_vec_pretty(&serialize)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_with_update_date(update_date: &str) -> Option<jiff::Timestamp> {
+        let json = format!(
+            r#"{{
+                "$type": "{MAGIC}",
+                "formatVersion": "1.0",
+                "displayName": "test",
+                "updateDate": "{update_date}",
+                "base": "com.anatawa12.vrc-get.blank"
+            }}"#
+        );
+        parse_alcom_template(json.as_bytes()).unwrap().update_date
+    }
+
+    #[test]
+    fn update_date_compatibility() {
+        let expected: jiff::Timestamp = "2025-01-02T03:04:05.123456789Z".parse().unwrap();
+        // format written by chrono
+        assert_eq!(
+            parse_with_update_date("2025-01-02T03:04:05.123456789Z"),
+            Some(expected)
+        );
+        // RFC 3339 with offset
+        assert_eq!(
+            parse_with_update_date("2025-01-02T12:04:05.123456789+09:00"),
+            Some(expected)
+        );
+        assert_eq!(
+            parse_with_update_date("2025-01-02T03:04:05.123456789+00:00"),
+            Some(expected)
+        );
+    }
 }

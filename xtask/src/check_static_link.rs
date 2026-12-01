@@ -7,30 +7,52 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
+use crate::utils::cli;
 use anyhow::*;
 use itertools::Itertools as _;
 use object::{Endian, Endianness, FileKind, Object};
 use std::fs;
 use std::result::Result::Ok;
 
-/// Checks if the binary or binaries in the specified directory have external dependencies.
-///
-/// This tool checks the binary or binaries in the specified directory have dynamically linked
-/// library dependencies that are not part of Operating System.
-///
-/// Depending on the binary format this command behaves differently:
-/// - For ELF images, that are for Linux, this tool actually checks if statically linked
-///   by checking if import table is empty.
-/// - For Mach-O images, that are for macOS, this tool ensures all dynamically linked dependencies
-///   are known dylib's or frameworks that are installed initially.
-///   This includes libSystem.B.dylib or Security.framework.
-/// - For PE64 images, that are for Windows, this tool ensures all dynamically linked dependencies
-///   are known system dlls that are installed initially for long time.
-///   This includes kernel32.dll but not api-ms-win-crt-private-l1-1-0.dll.
-#[derive(clap::Parser)]
-#[clap(verbatim_doc_comment)]
+static SPEC: cli::Spec = cli::Spec {
+    name: "check-static-link",
+    about: cli::about! {
+        /// Checks if the binary or binaries in the specified directory have external dependencies.
+        ///
+        /// This tool checks the binary or binaries in the specified directory have dynamically linked
+        /// library dependencies that are not part of Operating System.
+        ///
+        /// Depending on the binary format this command behaves differently:
+        /// - For ELF images, that are for Linux, this tool actually checks if statically linked
+        ///   by checking if import table is empty.
+        /// - For Mach-O images, that are for macOS, this tool ensures all dynamically linked dependencies
+        ///   are known dylib's or frameworks that are installed initially.
+        ///   This includes libSystem.B.dylib or Security.framework.
+        /// - For PE64 images, that are for Windows, this tool ensures all dynamically linked dependencies
+        ///   are known system dlls that are installed initially for long time.
+        ///   This includes kernel32.dll but not api-ms-win-crt-private-l1-1-0.dll.
+    },
+    options: &[],
+    positionals: &[cli::Positional::many(
+        "FILES",
+        "Files or directories to check.",
+    )],
+};
+
 pub(super) struct Command {
     files: Vec<std::path::PathBuf>,
+}
+
+impl cli::Args for Command {
+    fn spec() -> &'static cli::Spec {
+        &SPEC
+    }
+
+    fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        Ok(Self {
+            files: matches.positionals("FILES")?,
+        })
+    }
 }
 
 impl crate::Command for Command {

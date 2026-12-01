@@ -196,7 +196,9 @@ pub fn dmg_ds_store(app_name: &str) -> DsStore {
 
 fn binary_plist(v: impl Into<plist::Value>) -> Vec<u8> {
     let mut buf = Vec::new();
-    plist::to_writer_binary(&mut buf, &v.into()).expect("plist serialisation");
+    v.into()
+        .to_writer_binary(&mut buf)
+        .expect("plist serialisation");
     buf
 }
 
