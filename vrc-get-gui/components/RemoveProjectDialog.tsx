@@ -9,6 +9,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { commands } from "@/lib/bindings";
@@ -33,6 +34,12 @@ export function RemoveProjectDialog({
 	const router = useRouter();
 	const location = useLocation();
 
+	// error message if moving the project directory to the trash failed.
+	// In that case, the project is kept in the list and the user can choose what to do next.
+	const [directoryRemovalError, setDirectoryRemovalError] = useState<
+		string | null
+	>(null);
+
 	const removeProject = useMutation({
 		mutationFn: async ({
 			project,
@@ -41,18 +48,21 @@ export function RemoveProjectDialog({
 			project: Project;
 			removeDir: boolean;
 		}) => {
-			await commands.environmentRemoveProjectByPath(project.path, removeDir);
+			return await commands.environmentRemoveProjectByPath(
+				project.path,
+				removeDir,
+			);
 		},
-		onSuccess: () => {
+		onMutate: () => {
+			setDirectoryRemovalError(null);
+		},
+		onSuccess: async (result) => {
+			if (result.type === "DirectoryRemovalFailed") {
+				setDirectoryRemovalError(result.message);
+				return;
+			}
 			dialog.close(true);
 			toastSuccess(tt("projects:toast:project removed"));
-		},
-		onError: (e) => {
-			console.error(e);
-			dialog.close(false);
-			toastThrownError(e);
-		},
-		onSettled: async () => {
 			await queryClient.invalidateQueries({
 				queryKey: ["environmentProjects"],
 			});
@@ -62,6 +72,14 @@ export function RemoveProjectDialog({
 			) {
 				router.history.back();
 			}
+		},
+		onError: async (e) => {
+			console.error(e);
+			dialog.close(false);
+			toastThrownError(e);
+			await queryClient.invalidateQueries({
+				queryKey: ["environmentProjects"],
+			});
 		},
 	});
 
@@ -75,6 +93,17 @@ export function RemoveProjectDialog({
 							name: nameFromPath(project.path),
 						})}
 					</p>
+				) : directoryRemovalError != null ? (
+					<>
+						<p>
+							{tc("projects:dialog:remove directory failed description", {
+								name: nameFromPath(project.path),
+							})}
+						</p>
+						<p className={"mt-2 text-sm text-muted-foreground break-all"}>
+							{directoryRemovalError}
+						</p>
+					</>
 				) : (
 					<p className={"font-normal"}>
 						{tc("projects:dialog:warn removing project", {
@@ -103,7 +132,9 @@ export function RemoveProjectDialog({
 					className="px-2"
 					disabled={!project.is_exists || removeProject.isPending}
 				>
-					{tc("projects:button:remove directory")}
+					{!(directoryRemovalError != null && !removeProject.isPending)
+						? tc("projects:button:remove directory")
+						: tc("projects:button:retry remove directory")}
 				</Button>
 			</DialogFooter>
 		</div>
