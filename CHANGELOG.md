@@ -37,6 +37,8 @@ The format is based on [Keep a Changelog].
     - Prerelease versions are installed this way only if no stable version works with the Unity version.
 - The environment folder path is now recorded in `vrc-get/settings.json` for future improvements `#3380`
 - `vrc-get search` now also searches package keywords `#3389`
+- The id of a repository in the settings is no longer cleared when the repository becomes no id `#3392`
+  - Previously, id is cleared instead.
 
 ### Deprecated
 - `vrc-get install --name` option and `vrc-get.aliases` property of packages `#3389`
