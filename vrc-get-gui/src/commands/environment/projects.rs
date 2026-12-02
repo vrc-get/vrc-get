@@ -903,7 +903,7 @@ pub async fn environment_create_project(
     };
 
     let packages = packages_state
-        .load_fully(&settings, io.inner(), http.inner())
+        .load_fully(&settings, io.inner(), http.inner(), &config)
         .await?;
 
     // add the project to listing

@@ -246,6 +246,7 @@ pub async fn project_reinstall_packages(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     changes: State<'_, ChangesState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
@@ -253,7 +254,7 @@ pub async fn project_reinstall_packages(
     package_ids: Vec<String>,
 ) -> Result<TauriPendingProjectChanges, RustError> {
     let packages = packages
-        .load(settings.inner(), &io, &http, app_handle)
+        .load(settings.inner(), &io, &http, &config, app_handle)
         .await?;
 
     changes!(packages, changes, |collection| {
@@ -269,17 +270,19 @@ pub async fn project_reinstall_packages(
 
 #[tauri::command]
 #[specta::specta]
+#[allow(clippy::too_many_arguments)]
 pub async fn project_resolve(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     changes: State<'_, ChangesState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
 ) -> Result<TauriPendingProjectChanges, RustError> {
     let packages = packages
-        .load(settings.inner(), &io, &http, app_handle)
+        .load(settings.inner(), &io, &http, &config, app_handle)
         .await?;
     changes!(packages, changes, |collection| {
         let unity_project = load_project(project_path).await?;
@@ -350,10 +353,12 @@ pub enum TauriMigrateVrcUnityVersion {
 
 #[tauri::command]
 #[specta::specta]
+#[allow(clippy::too_many_arguments)]
 pub async fn project_migrate_vrc_unity(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
@@ -361,7 +366,7 @@ pub async fn project_migrate_vrc_unity(
 ) -> Result<(), RustError> {
     {
         let packages = packages
-            .load(settings.inner(), &io, &http, app_handle)
+            .load(settings.inner(), &io, &http, &config, app_handle)
             .await?;
         let mut unity_project = load_project(project_path).await?;
 
@@ -524,12 +529,13 @@ pub async fn project_migrate_project_to_vpm(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
 ) -> Result<(), RustError> {
     let packages = packages
-        .load(settings.inner(), &io, &http, app_handle)
+        .load(settings.inner(), &io, &http, &config, app_handle)
         .await?;
     let settings = settings.load(&io).await?;
 

@@ -33,12 +33,13 @@ use vrc_get_vpm::{HttpClient, UserRepoSetting, VersionSelector};
 #[specta::specta]
 pub async fn environment_refetch_packages(
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     settings: State<'_, SettingsState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
 ) -> Result<(), RustError> {
     packages
-        .load_force(settings.inner(), io.inner(), http.inner())
+        .load_force(settings.inner(), io.inner(), http.inner(), &config)
         .await?;
 
     Ok(())
@@ -49,12 +50,19 @@ pub async fn environment_refetch_packages(
 pub async fn environment_packages(
     app_handle: AppHandle,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     settings: State<'_, SettingsState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
 ) -> Result<Vec<TauriPackage>, RustError> {
     let packages = packages
-        .load(settings.inner(), io.inner(), http.inner(), app_handle)
+        .load(
+            settings.inner(),
+            io.inner(),
+            http.inner(),
+            &config,
+            app_handle,
+        )
         .await?;
 
     Ok(packages
