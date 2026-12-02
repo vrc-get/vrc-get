@@ -141,11 +141,14 @@ pub async fn environment_hide_repository(
 #[specta::specta]
 pub async fn environment_show_repository(
     config: State<'_, GuiConfigState>,
+    packages: State<'_, PackagesState>,
     repository: String,
 ) -> Result<(), RustError> {
     let mut config = config.load_mut().await?;
     config.gui_hidden_repositories.shift_remove(&repository);
     config.save().await?;
+    // hidden repositories may not be fetched, so we need to fetch them again
+    packages.clear_cache();
     Ok(())
 }
 

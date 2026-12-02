@@ -459,6 +459,21 @@ function ManagePackagesHeading({
 	const { projectPath } = Route.useSearch();
 	const packageChange = useMutation(applyChangesMutation(projectPath));
 
+	// Hidden repositories may not be fetched, so when some repository is shown,
+	// we reload packages after closing the filter menu to fetch them.
+	const hiddenRepositoriesOnOpen = useRef<Set<string>>(new Set());
+	const onPackageFilterOpenChange = (open: boolean) => {
+		if (open) {
+			hiddenRepositoriesOnOpen.current = hiddenUserRepositories;
+		} else if (
+			[...hiddenRepositoriesOnOpen.current].some(
+				(id) => !hiddenUserRepositories.has(id),
+			)
+		) {
+			void queryClient.invalidateQueries({ queryKey: ["environmentPackages"] });
+		}
+	};
+
 	const setShowPrereleasePackages = useMutation({
 		mutationFn: async (shown: boolean) => {
 			await commands.environmentSetShowPrereleasePackages(shown);
@@ -606,7 +621,7 @@ function ManagePackagesHeading({
 				</DropdownMenuContent>
 			</DropdownMenu>
 
-			<DropdownMenu>
+			<DropdownMenu onOpenChange={onPackageFilterOpenChange}>
 				<DropdownMenuTrigger asChild>
 					<Button className={"shrink-0 p-3"}>
 						{tc("projects:manage:button:package filters")}
