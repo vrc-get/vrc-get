@@ -387,6 +387,14 @@ pub async fn environment_add_project_with_picker(
     Ok(TauriAddProjectWithPickerResult::Successful)
 }
 
+#[derive(Serialize, specta::Type)]
+#[serde(tag = "type")]
+pub enum TauriRemoveProjectResult {
+    Successful,
+    // Moving the project directory to the trash failed. The project is kept in the project list.
+    DirectoryRemovalFailed { message: String },
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn environment_remove_project_by_path(
@@ -394,29 +402,55 @@ pub async fn environment_remove_project_by_path(
     io: State<'_, DefaultEnvironmentIo>,
     project_path: String,
     directory: bool,
-) -> Result<(), RustError> {
-    let settings_mut = settings.extern_mutation().await;
-    let mut projects = ProjectManagement::start(io.inner()).await?;
-    let Some(project) = projects.find_project(&project_path)? else {
-        return Err(RustError::unrecoverable_str("project not found"));
-    };
-    projects
-        .remove_projects(std::slice::from_ref(&project))
-        .await?;
-    settings_mut.finish();
-
+) -> Result<TauriRemoveProjectResult, RustError> {
     if directory {
+        let project = {
+            let settings_mut = settings.extern_mutation().await;
+            let projects = ProjectManagement::start(io.inner()).await?;
+            let Some(project) = projects.find_project(&project_path)? else {
+                return Err(RustError::unrecoverable_str("project not found"));
+            };
+            settings_mut.finish();
+            project
+        };
+
         let path = project.path();
         info!("removing project directory: {path}");
 
         if let Err(err) = trash_delete(PathBuf::from(path)).await {
-            error!("failed to remove project directory: {err}");
-        } else {
-            info!("removed project directory: {path}");
+            error!(gui_toast = false; "failed to remove project directory: {err}");
+            return Ok(TauriRemoveProjectResult::DirectoryRemovalFailed {
+                message: err.to_string(),
+            });
         }
-    }
+        info!("removed project directory: {path}");
 
-    Ok(())
+        let settings_mut = settings.extern_mutation().await;
+        let mut projects = ProjectManagement::start(io.inner()).await?;
+        let Some(project) = projects.find_project(&project_path)? else {
+            // if project is removed while trashing, ignore
+            return Ok(TauriRemoveProjectResult::Successful);
+        };
+        projects
+            .remove_projects(std::slice::from_ref(&project))
+            .await?;
+        settings_mut.finish();
+
+        Ok(TauriRemoveProjectResult::Successful)
+    } else {
+        let settings_mut = settings.extern_mutation().await;
+        let mut projects = ProjectManagement::start(io.inner()).await?;
+        let Some(project) = projects.find_project(&project_path)? else {
+            return Err(RustError::unrecoverable_str("project not found"));
+        };
+
+        projects
+            .remove_projects(std::slice::from_ref(&project))
+            .await?;
+        settings_mut.finish();
+
+        Ok(TauriRemoveProjectResult::Successful)
+    }
 }
 
 #[derive(Serialize, specta::Type, Clone)]
