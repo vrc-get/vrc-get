@@ -202,7 +202,7 @@
     "projects:dialog:warn removing project": "プロジェクト <b>{{name}}</b> をリストから削除してもよろしいですか？<br>なお、ファイルを削除する場合はゴミ箱に移動されます。",
     "projects:button:remove from list": "リストから削除する",
     "projects:button:remove directory": "プロジェクトのファイルも削除する",
-    "projects:button:retry remove directory": "ファイルの削除を再試行",
+    "projects:button:retry remove directory": "ファイルの削除を再試行する",
     "projects:dialog:remove directory failed description": "プロジェクト <b>{{name}}</b> をゴミ箱に移動できませんでした。<br>一部のファイルはすでに削除されている可能性があります。",
     "projects:dialog:removing project...": "プロジェクト <b>{{name}}</b> を削除中...",
     "projects:toast:project removed": "プロジェクトを削除しました。",
