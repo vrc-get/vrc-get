@@ -902,13 +902,9 @@ pub async fn environment_create_project(
         }
     };
 
-    let packages;
-    {
-        let settings = settings.load(io.inner()).await?;
-        packages = packages_state
-            .load_fully(&settings, io.inner(), http.inner())
-            .await?;
-    }
+    let packages = packages_state
+        .load_fully(&settings, io.inner(), http.inner())
+        .await?;
 
     // add the project to listing
     let settings_mut = settings.extern_mutation().await;

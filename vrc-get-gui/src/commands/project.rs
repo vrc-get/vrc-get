@@ -252,8 +252,9 @@ pub async fn project_reinstall_packages(
     project_path: String,
     package_ids: Vec<String>,
 ) -> Result<TauriPendingProjectChanges, RustError> {
-    let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
+    let packages = packages
+        .load(settings.inner(), &io, &http, app_handle)
+        .await?;
 
     changes!(packages, changes, |collection| {
         let unity_project = load_project(project_path).await?;
@@ -277,8 +278,9 @@ pub async fn project_resolve(
     http: State<'_, reqwest::Client>,
     project_path: String,
 ) -> Result<TauriPendingProjectChanges, RustError> {
-    let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
+    let packages = packages
+        .load(settings.inner(), &io, &http, app_handle)
+        .await?;
     changes!(packages, changes, |collection| {
         let unity_project = load_project(project_path).await?;
 
@@ -358,8 +360,9 @@ pub async fn project_migrate_vrc_unity(
     version: TauriMigrateVrcUnityVersion,
 ) -> Result<(), RustError> {
     {
-        let settings = settings.load(io.inner()).await?;
-        let packages = packages.load(&settings, &io, &http, app_handle).await?;
+        let packages = packages
+            .load(settings.inner(), &io, &http, app_handle)
+            .await?;
         let mut unity_project = load_project(project_path).await?;
 
         let installer = PackageInstaller::new(io.inner(), Some(http.inner()));
@@ -525,8 +528,10 @@ pub async fn project_migrate_project_to_vpm(
     http: State<'_, reqwest::Client>,
     project_path: String,
 ) -> Result<(), RustError> {
+    let packages = packages
+        .load(settings.inner(), &io, &http, app_handle)
+        .await?;
     let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
 
     let mut unity_project = load_project(project_path).await?;
     let installer = PackageInstaller::new(io.inner(), Some(http.inner()));

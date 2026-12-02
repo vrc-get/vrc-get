@@ -37,9 +37,8 @@ pub async fn environment_refetch_packages(
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
 ) -> Result<(), RustError> {
-    let settings = settings.load(io.inner()).await?;
     packages
-        .load_force(&settings, io.inner(), http.inner())
+        .load_force(settings.inner(), io.inner(), http.inner())
         .await?;
 
     Ok(())
@@ -54,9 +53,8 @@ pub async fn environment_packages(
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
 ) -> Result<Vec<TauriPackage>, RustError> {
-    let settings = settings.load(io.inner()).await?;
     let packages = packages
-        .load(&settings, io.inner(), http.inner(), app_handle)
+        .load(settings.inner(), io.inner(), http.inner(), app_handle)
         .await?;
 
     Ok(packages

@@ -7,6 +7,7 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
+use crate::state::SettingsState;
 use crate::utils::YokeExt;
 use arc_swap::ArcSwapOption;
 use std::future::Future;
@@ -14,8 +15,8 @@ use std::io;
 use std::marker::PhantomData;
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
-use vrc_get_vpm::environment::{PackageCollection, Settings};
+use tauri::{AppHandle, Emitter, Manager};
+use vrc_get_vpm::environment::PackageCollection;
 use vrc_get_vpm::io::DefaultEnvironmentIo;
 use vrc_get_vpm::{PackageCollection as _, PackageInfo};
 use yoke::{Yoke, Yokeable};
@@ -64,7 +65,7 @@ impl PackagesState {
 
     pub async fn load_fully(
         &self,
-        settings: &Settings,
+        settings: &SettingsState,
         io: &DefaultEnvironmentIo,
         http: &reqwest::Client,
     ) -> io::Result<PackagesStateRef<'_>> {
@@ -83,7 +84,7 @@ impl PackagesState {
 
     pub async fn load(
         &self,
-        settings: &Settings,
+        settings: &SettingsState,
         io: &DefaultEnvironmentIo,
         http: &reqwest::Client,
         app_handle: AppHandle,
@@ -104,7 +105,7 @@ impl PackagesState {
 
     pub async fn load_force(
         &self,
-        settings: &Settings,
+        settings: &SettingsState,
         io: &DefaultEnvironmentIo,
         http: &reqwest::Client,
     ) -> io::Result<PackagesStateRef<'_>> {
@@ -113,7 +114,7 @@ impl PackagesState {
 
     async fn load_impl(
         &self,
-        settings: &Settings,
+        settings: &SettingsState,
         io: &DefaultEnvironmentIo,
         http: &reqwest::Client,
         app_handle: Option<AppHandle>,
@@ -134,8 +135,11 @@ impl PackagesState {
             }
         }
 
+        let settings_state = settings;
+        let settings = settings_state.load(io).await?;
+
         let collection = if let Some(app_handle) = app_handle {
-            let collection = PackageCollection::load_cache(settings, io).await?;
+            let collection = PackageCollection::load_cache(&settings, io).await?;
 
             tokio::spawn({
                 let mut collection = collection.clone();
@@ -146,6 +150,7 @@ impl PackagesState {
                     app_handle.emit("package-update-in-progress", true).ok();
                     tokio::time::sleep(Duration::from_millis(500)).await;
                     collection.update_cache(&io, &http).await;
+                    update_repository_ids(&app_handle.state(), &io, &collection).await;
                     let arc = Arc::new(PackagesStateInner::new(collect_packages(collection)));
                     inner_arc.store(Some(arc.clone()));
                     app_handle.emit("package-update-in-progress", false).ok();
@@ -165,7 +170,10 @@ impl PackagesState {
 
             collection
         } else {
-            PackageCollection::load(settings, io, Some(http)).await?
+            let collection = PackageCollection::load(&settings, io, Some(http)).await?;
+            drop(settings); // release the settings so that update_repository_ids can reuse it
+            update_repository_ids(settings_state, io, &collection).await;
+            collection
         };
 
         fn collect_packages(
@@ -262,5 +270,24 @@ impl PackagesVersionRef<'_> {
             .data
             .try_map_project_async(|collection, packages, _| f(collection, &packages.packages))
             .await
+    }
+}
+
+/// Writes the repository ids in the fetched cache back to the settings, like vrc-get cli does.
+async fn update_repository_ids(
+    settings: &SettingsState,
+    io: &DefaultEnvironmentIo,
+    collection: &PackageCollection,
+) {
+    let result = async {
+        let mut settings = settings.load_mut(io).await?;
+        if settings.update_id(collection) {
+            settings.require_save();
+        }
+        settings.maybe_save().await
+    }
+    .await;
+    if let Err(e) = result {
+        log::error!("updating repository ids in settings: {e}");
     }
 }

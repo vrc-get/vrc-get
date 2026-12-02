@@ -143,10 +143,12 @@ impl VpmSettings {
         let mut changed = false;
 
         for repo in &mut json.user_repos {
+            // We don't clear the id if the repository doesn't have id. This is same as VCC's behavior.
             if let Some(cache) = collection.repositories.get_by_path(repo.local_path())
-                && cache.repo.id() != repo.id()
+                && let Some(new_id) = cache.repo.id()
+                && repo.id() != Some(new_id)
             {
-                repo.id = cache.repo.id().map(|x| x.into());
+                repo.id = Some(new_id.into());
                 changed = true;
             }
         }
