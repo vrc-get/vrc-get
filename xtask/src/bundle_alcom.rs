@@ -39,6 +39,8 @@ cli::value_enum! {
     ///
     /// **Windows** artifacts:
     /// - `setup-exe` - `-setup.exe` for first-time installation
+    /// - `setup-exe-uninstaller` - `-uninstaller.e64`, the uninstaller to be signed for `setup-exe`.
+    ///   Used with `--signed-uninstaller` of `setup-exe`.
     /// - `exe-updater` - `-updater.exe` for the updater. This includes
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
     pub(crate) enum BundleKind {
@@ -61,6 +63,8 @@ cli::value_enum! {
         // --- Windows ---
         /// Windows setup.exe
         SetupExe = "setup-exe",
+        /// Generates only the uninstaller of setup.exe for signing
+        SetupExeUninstaller = "setup-exe-uninstaller",
 
         // deleted
         #[hidden]
@@ -114,6 +118,15 @@ static SPEC: cli::Spec = cli::Spec {
             ///
             /// Only valid for buildroot bundle
             value("buildroot", "BUILDROOT");
+            /// Use the signed uninstaller for setup-exe bundle
+            ///
+            /// Only valid for setup-exe bundle. If specified, the uninstaller is embedded with the
+            /// signature of `bundle/setup/alcom-uninstaller.e64` in the build directory, and the
+            /// command fails if the file is not signed yet.
+            /// To get the file to sign, run with `--bundles setup-exe-uninstaller` first,
+            /// sign the file in place, then run with `--bundles setup-exe --signed-uninstaller`.
+            /// If not specified, the uninstaller is left unsigned.
+            flag("signed-uninstaller");
         },
     ],
     positionals: &[],
@@ -124,6 +137,7 @@ pub(super) struct Command {
     profile: utils::BuildProfile,
     bundles: Vec<BundleKind>,
     buildroot: Option<PathBuf>,
+    signed_uninstaller: bool,
 }
 
 impl cli::Args for Command {
@@ -137,6 +151,7 @@ impl cli::Args for Command {
             profile: utils::BuildProfile::from_matches(matches)?,
             bundles: matches.values("bundles")?,
             buildroot: matches.value("buildroot")?,
+            signed_uninstaller: matches.flag("signed-uninstaller"),
         })
     }
 }
@@ -189,8 +204,12 @@ impl crate::Command for Command {
             linux::create_install_build_root(&ctx, self.buildroot.as_deref())?;
         }
 
+        if bundles.contains(&BundleKind::SetupExeUninstaller) {
+            setup_exe::create_setup_exe_uninstaller(&ctx)?;
+        }
+
         if bundles.contains(&BundleKind::SetupExe) {
-            setup_exe::create_setup_exe(&ctx)?;
+            setup_exe::create_setup_exe(&ctx, self.signed_uninstaller)?;
         }
 
         Ok(0)

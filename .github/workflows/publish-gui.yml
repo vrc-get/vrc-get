@@ -261,8 +261,23 @@ jobs:
           mv assets/ALCOM-${GUI_VERSION}-x86_64.exe target/x86_64-pc-windows-msvc/release/ALCOM.exe
           mv assets/ALCOM-${GUI_VERSION}-aarch64.exe target/aarch64-pc-windows-msvc/release/ALCOM.exe
 
+      # Inno Setup embeds the signature of the uninstaller, and the uninstaller is also run
+      # as a temporary file by the installer, so it must be signed for Smart App Control.
+      - name: Generate uninstaller to sign (Windows)
+        run: cargo xtask bundle-alcom --target universal-pc-windows-msvc --release --bundles setup-exe-uninstaller
+
+      - name: Sign uninstaller (Windows)
+        uses: ./.github/actions/sign-windows
+        with:
+          artifact-name: alcom-uninstaller-unsigned
+          path: target/universal-pc-windows-msvc/release/bundle/setup/alcom-uninstaller.e64
+
+          signpath-api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          signing-policy-slug: ${{ case(inputs.dry-run, 'test-signing', 'release-signing') }}
+          version: ${{ needs.pre-build.outputs.gui-version }}
+
       - name: Bundle Setup exe (Windows)
-        run: cargo xtask bundle-alcom --target universal-pc-windows-msvc --release --bundles setup-exe
+        run: cargo xtask bundle-alcom --target universal-pc-windows-msvc --release --bundles setup-exe --signed-uninstaller
 
       - name: Sign Setup exe (Windows)
         uses: ./.github/actions/sign-windows

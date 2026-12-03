@@ -95,6 +95,10 @@ SetupArchitecture=x64
 ; This is a known limitation of 7.1.1. Re-enable it (the default) once it is fixed.
 ; ref: https://jrsoftware.org/files/is7-whatsnew.htm (7.1.1)
 RedirectionGuard=no
+#ifdef SignedUninstallerDir
+SignedUninstaller=yes
+SignedUninstallerDir={#SignedUninstallerDir}
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
