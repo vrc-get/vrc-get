@@ -494,6 +494,13 @@ function SuggestMajorMigrationCard({
 	return (
 		<Card className={"shrink-0 p-2 flex flex-row items-center compact:p-1"}>
 			<p className="cursor-pointer py-1.5 font-bold grow-0 shrink overflow-hidden whitespace-normal text-sm pl-2">
+				{
+					<>
+						Note! this is a beta version of ALCOM. This migration warning might
+						be shown for versions currency in beta.
+						<br />
+					</>
+				}
 				{tc("projects:manage:suggest unity migration", {
 					currentUnity,
 					targetUnity,
