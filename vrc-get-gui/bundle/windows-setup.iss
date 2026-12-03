@@ -105,10 +105,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 
 [CustomMessages]
-english.NsisAllUsersWarning=ALCOM installed by the old installer was found for the current user.%nIf you continue installing for all users, the old installation will remain and ALCOM will be installed twice.%n%nDo you want to install for the current user only instead?%nThe existing installation will be updated to the new version.%n%nSelect No to continue installing for all users, or Cancel to exit Setup.
-japanese.NsisAllUsersWarning=旧インストーラーで現在のユーザー用にインストールされた ALCOM が見つかりました。%nすべてのユーザー用にインストールすると古い ALCOM が残り、二重にインストールされた状態になります。%n%n現在のユーザー用のインストールに切り替えますか？%n既存の ALCOM が新しいバージョンに更新されます。%n%n「いいえ」ですべてのユーザー用のまま続行、「キャンセル」でセットアップを終了します。
-english.NsisRelaunchFailed=Failed to start Setup for installing for you only.%n%nPlease start ALCOM and update again, or run the installer again and choose "Install for me only".
-japanese.NsisRelaunchFailed=現在のユーザー用のセットアップを起動できませんでした。%n%nALCOM を起動してもう一度更新するか、インストーラーをもう一度実行して「現在のユーザー用にインストール」を選んでください。
+english.NsisAllUsersWarning=ALCOM installed by the old installer was found for the current user.%nIf you continue installing for all users, the old installation will remain and ALCOM will be installed twice.%n%nInstead, do you want to install for the current user only, to update the existing installation to the new version?%n%nSelect No to continue installing for all users, or Cancel to exit Setup.
+japanese.NsisAllUsersWarning=旧インストーラーによって現在のユーザー用にインストールされた ALCOM が見つかりました。%nこの状態ですべてのユーザー用にインストールを行うと、古い ALCOM が残り、ALCOM が二重にインストールされます。%n%n現在のユーザー用のインストールに切り替えますか？%n切り替えると、既存の ALCOM が新しいバージョンに更新されます。%n%n「いいえ」ですべてのユーザー用のインストールを続行、「キャンセル」でインストールを中止します。
+english.NsisRelaunchFailed=Failed to start Setup for installing for the current user.%n%nPlease run the installer again and choose "Install for me only", or start ALCOM and update again.
+japanese.NsisRelaunchFailed=現在のユーザー用のインストーラーを起動できませんでした。%n%nインストーラーをもう一度実行して再度「現在のユーザー用にインストール」を選ぶか、ALCOM を起動してもう一度更新を試みてください。
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
