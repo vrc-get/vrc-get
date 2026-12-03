@@ -7,16 +7,19 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
+use crate::state::{GuiConfigState, SettingsState};
 use crate::utils::YokeExt;
 use arc_swap::ArcSwapOption;
+use indexmap::IndexSet;
 use std::future::Future;
 use std::io;
 use std::marker::PhantomData;
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
-use vrc_get_vpm::environment::{PackageCollection, Settings};
+use tauri::{AppHandle, Emitter, Manager};
+use vrc_get_vpm::environment::PackageCollection;
 use vrc_get_vpm::io::DefaultEnvironmentIo;
+use vrc_get_vpm::repository::LocalCachedRepository;
 use vrc_get_vpm::{PackageCollection as _, PackageInfo};
 use yoke::{Yoke, Yokeable};
 
@@ -64,9 +67,10 @@ impl PackagesState {
 
     pub async fn load_fully(
         &self,
-        settings: &Settings,
+        settings: &SettingsState,
         io: &DefaultEnvironmentIo,
         http: &reqwest::Client,
+        config: &GuiConfigState,
     ) -> io::Result<PackagesStateRef<'_>> {
         let inner = self.inner.load_full();
 
@@ -78,14 +82,16 @@ impl PackagesState {
             });
         }
 
-        self.load_impl(settings, io, http, None, false).await
+        self.load_impl(settings, io, http, config, None, false)
+            .await
     }
 
     pub async fn load(
         &self,
-        settings: &Settings,
+        settings: &SettingsState,
         io: &DefaultEnvironmentIo,
         http: &reqwest::Client,
+        config: &GuiConfigState,
         app_handle: AppHandle,
     ) -> io::Result<PackagesStateRef<'_>> {
         let inner = self.inner.load_full();
@@ -98,24 +104,26 @@ impl PackagesState {
             });
         }
 
-        self.load_impl(settings, io, http, Some(app_handle), false)
+        self.load_impl(settings, io, http, config, Some(app_handle), false)
             .await
     }
 
     pub async fn load_force(
         &self,
-        settings: &Settings,
+        settings: &SettingsState,
         io: &DefaultEnvironmentIo,
         http: &reqwest::Client,
+        config: &GuiConfigState,
     ) -> io::Result<PackagesStateRef<'_>> {
-        self.load_impl(settings, io, http, None, true).await
+        self.load_impl(settings, io, http, config, None, true).await
     }
 
     async fn load_impl(
         &self,
-        settings: &Settings,
+        settings: &SettingsState,
         io: &DefaultEnvironmentIo,
         http: &reqwest::Client,
+        config: &GuiConfigState,
         app_handle: Option<AppHandle>,
         force: bool,
     ) -> io::Result<PackagesStateRef<'_>> {
@@ -134,8 +142,16 @@ impl PackagesState {
             }
         }
 
+        let settings_state = settings;
+        let settings = settings_state.load(io).await?;
+
+        // We don't fetch hidden repositories if they have cache, unless the user explicitly requested refetching (force).
+        let hidden = config.get().gui_hidden_repositories.clone();
+        let refetch_filter =
+            move |repo: &LocalCachedRepository| force || !is_hidden_repository(&hidden, repo);
+
         let collection = if let Some(app_handle) = app_handle {
-            let collection = PackageCollection::load_cache(settings, io).await?;
+            let collection = PackageCollection::load_cache(&settings, io).await?;
 
             tokio::spawn({
                 let mut collection = collection.clone();
@@ -145,7 +161,10 @@ impl PackagesState {
                 async move {
                     app_handle.emit("package-update-in-progress", true).ok();
                     tokio::time::sleep(Duration::from_millis(500)).await;
-                    collection.update_cache(&io, &http).await;
+                    collection
+                        .update_cache_with_refetch_filter(&io, &http, &refetch_filter)
+                        .await;
+                    update_repository_ids(&app_handle.state(), &io, &collection).await;
                     let arc = Arc::new(PackagesStateInner::new(collect_packages(collection)));
                     inner_arc.store(Some(arc.clone()));
                     app_handle.emit("package-update-in-progress", false).ok();
@@ -165,7 +184,16 @@ impl PackagesState {
 
             collection
         } else {
-            PackageCollection::load(settings, io, Some(http)).await?
+            let collection = PackageCollection::load_with_refetch_filter(
+                &settings,
+                io,
+                Some(http),
+                &refetch_filter,
+            )
+            .await?;
+            drop(settings); // release the settings so that update_repository_ids can reuse it
+            update_repository_ids(settings_state, io, &collection).await;
+            collection
         };
 
         fn collect_packages(
@@ -262,5 +290,30 @@ impl PackagesVersionRef<'_> {
             .data
             .try_map_project_async(|collection, packages, _| f(collection, &packages.packages))
             .await
+    }
+}
+
+/// Returns whether the repository is hidden on the GUI.
+fn is_hidden_repository(hidden: &IndexSet<String>, repo: &LocalCachedRepository) -> bool {
+    let id = repo.id().or(repo.url().map(url::Url::as_str));
+    id.is_some_and(|id| hidden.contains(id))
+}
+
+/// Writes the repository ids in the fetched cache back to the settings, like vrc-get cli does.
+async fn update_repository_ids(
+    settings: &SettingsState,
+    io: &DefaultEnvironmentIo,
+    collection: &PackageCollection,
+) {
+    let result = async {
+        let mut settings = settings.load_mut(io).await?;
+        if settings.update_id(collection) {
+            settings.require_save();
+        }
+        settings.maybe_save().await
+    }
+    .await;
+    if let Err(e) = result {
+        log::error!("updating repository ids in settings: {e}");
     }
 }
