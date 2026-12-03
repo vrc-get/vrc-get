@@ -496,8 +496,8 @@ function SuggestMajorMigrationCard({
 			<p className="cursor-pointer py-1.5 font-bold grow-0 shrink overflow-hidden whitespace-normal text-sm pl-2">
 				{
 					<>
-						Note! this is a beta version of ALCOM. This migration warning might
-						be shown for versions currency in beta.
+						Note! You're using a beta version of ALCOM. This migration warning
+						might be shown for versions that are in beta in VRChat at that time.
 						<br />
 					</>
 				}
