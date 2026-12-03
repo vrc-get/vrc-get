@@ -56,6 +56,10 @@ The format is based on [Keep a Changelog].
     - For example, VRChat SDK 3.11.x-beta for Unity 6 is installed even if another package requires an older SDK.
     - Prerelease versions are installed this way only if no stable version works with the Unity version.
 - The environment folder path is now recorded in `vrc-get/settings.json` for future improvements `#3380`
+- Repository ids in the VCC settings are now updated when a repository changes its id `#3392`
+  - As a side effect, the hidden repositories become visible when the repository owner changed its id. This is expected behavior.
+- Hidden repositories are no longer fetched from remote if they have a local cache `#3392`
+  - Hidden repositories are still fetched when you explicitly refetch packages.
 
 ### Deprecated
 
@@ -74,6 +78,7 @@ The format is based on [Keep a Changelog].
 - Migrating Unity version hangs forever when Unity outputs non UTF-8 text `#3356`
   - This typically happens on Windows with non-English system locale.
 - ALCOM launched from Inno Setup cannot read junctions `#3384`
+- A dialog to retry or remove it from the list is shown when trashing a project fails `#3391`
 - Updater incompatibility with Smart App Control `#3385`
 
 ### Security

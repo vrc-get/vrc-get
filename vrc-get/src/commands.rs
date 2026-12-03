@@ -463,7 +463,7 @@ pub struct Install {
 
     /// Install package by display name instead of name
     ///
-    /// This option is experimental and behavior may change in the future.
+    /// This option is deprecated and may be removed in a future minor version. Use `vrc-get search` to find the name (id) of the package instead.
     #[arg(long = "name", short = 'n')]
     name: bool,
 
@@ -501,7 +501,9 @@ impl Install {
             Some(ref version) => VersionSelector::specific_version(version),
         };
         let packages = if self.name {
-            warn!("--name is experimental and behavior may change in the future.");
+            warn!(
+                "--name is deprecated and may be removed in a future minor version. Use `vrc-get search` to find the name (id) of the package instead."
+            );
 
             fn normalize_name(name: &str) -> String {
                 name.chars()
@@ -522,7 +524,19 @@ impl Install {
             if packages.is_empty() {
                 exit_with!("no matching package not found")
             }
-            packages.into_iter().unique_by(|x| x.name()).collect()
+            let packages = packages
+                .into_iter()
+                .unique_by(|x| x.name())
+                .collect::<Vec<_>>();
+            for pkg in &packages {
+                if pkg.display_name().map(normalize_name).as_ref() != Some(&normalized) {
+                    warn!(
+                        "{} matched by `vrc-get.aliases`, which is deprecated and may be removed in a future minor version. Package authors should use `keywords` instead.",
+                        pkg.name()
+                    );
+                }
+            }
+            packages
         } else {
             vec![get_package(&collection, &name, version_selector)]
         };
@@ -956,7 +970,7 @@ impl Downgrade {
 
 /// Search package by the query
 ///
-/// Search for packages that includes query in either name, displayName, or description.
+/// Search for packages that includes query in either name, displayName, description, or keywords.
 #[derive(Parser)]
 #[command(author, version)]
 pub struct Search {
@@ -980,11 +994,12 @@ impl Search {
         }
 
         fn search_targets(pkg: &PackageManifest) -> Vec<String> {
-            let mut sources = Vec::with_capacity(3);
+            let mut sources = Vec::with_capacity(3 + pkg.keywords().len());
 
             sources.push(pkg.name().to_ascii_lowercase());
             sources.extend(pkg.display_name().map(|x| x.to_ascii_lowercase()));
             sources.extend(pkg.description().map(|x| x.to_ascii_lowercase()));
+            sources.extend(pkg.keywords().iter().map(|x| x.to_ascii_lowercase()));
 
             sources
         }

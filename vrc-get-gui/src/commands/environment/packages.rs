@@ -33,13 +33,13 @@ use vrc_get_vpm::{HttpClient, UserRepoSetting, VersionSelector};
 #[specta::specta]
 pub async fn environment_refetch_packages(
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     settings: State<'_, SettingsState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
 ) -> Result<(), RustError> {
-    let settings = settings.load(io.inner()).await?;
     packages
-        .load_force(&settings, io.inner(), http.inner())
+        .load_force(settings.inner(), io.inner(), http.inner(), &config)
         .await?;
 
     Ok(())
@@ -50,13 +50,19 @@ pub async fn environment_refetch_packages(
 pub async fn environment_packages(
     app_handle: AppHandle,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     settings: State<'_, SettingsState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
 ) -> Result<Vec<TauriPackage>, RustError> {
-    let settings = settings.load(io.inner()).await?;
     let packages = packages
-        .load(&settings, io.inner(), http.inner(), app_handle)
+        .load(
+            settings.inner(),
+            io.inner(),
+            http.inner(),
+            &config,
+            app_handle,
+        )
         .await?;
 
     Ok(packages
@@ -135,11 +141,14 @@ pub async fn environment_hide_repository(
 #[specta::specta]
 pub async fn environment_show_repository(
     config: State<'_, GuiConfigState>,
+    packages: State<'_, PackagesState>,
     repository: String,
 ) -> Result<(), RustError> {
     let mut config = config.load_mut().await?;
     config.gui_hidden_repositories.shift_remove(&repository);
     config.save().await?;
+    // hidden repositories may not be fetched, so we need to fetch them again
+    packages.clear_cache();
     Ok(())
 }
 

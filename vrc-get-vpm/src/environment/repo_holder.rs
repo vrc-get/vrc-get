@@ -102,11 +102,12 @@ impl RepoHolder {
         settings: &Settings,
         io: &DefaultEnvironmentIo,
         http: Option<&impl HttpClient>,
+        refetch_filter: impl Fn(&LocalCachedRepository) -> bool + Sync,
     ) -> io::Result<Self> {
         let mut repo_cache = Self::load_cache(settings, io).await?;
 
         if let Some(http) = http {
-            repo_cache.update_cache(io, http).await;
+            repo_cache.update_cache(io, http, refetch_filter).await;
         }
 
         Ok(repo_cache)
@@ -218,15 +219,25 @@ impl RepoHolder {
         }
     }
 
+    /// Fetches remote repositories and updates the cache.
+    ///
+    /// Remote repositories with cache are fetched only if `refetch_filter` returns true for the cache.
     pub(crate) async fn update_cache(
         &mut self,
         io: &DefaultEnvironmentIo,
         client: &impl HttpClient,
+        refetch_filter: impl Fn(&LocalCachedRepository) -> bool + Sync,
     ) {
         let start = std::time::Instant::now();
         let result = futures::future::join_all(self.cached_repos_new.iter_mut().map(
             async |(path, repository)| {
                 if let Some(info) = repository.remote_download_info() {
+                    if let Repository::Loaded(cached) = &*repository
+                        && !refetch_filter(cached)
+                    {
+                        log::info!("skipping fetching cached repo as requested '{}'", info.url);
+                        return None;
+                    }
                     log::debug!("downloading remote repo '{}'", info.url);
                     match RemoteRepository::download_with_etag(
                         client,
@@ -274,17 +285,19 @@ impl RepoHolder {
                             log::debug!("already up to date, using cached '{}'", info.url)
                         }
                         // error handling later
-                        Err(e) => return Err((info.url.clone(), e)),
+                        Err(e) => return Some(Err((info.url.clone(), e))),
                     }
 
-                    Ok(true)
+                    Some(Ok(true))
                 } else {
                     // */
-                    Ok(false)
+                    Some(Ok(false))
                 }
             },
         ))
         .await;
+        // skipped repositories are treated as if they don't exist for error handling
+        let result = result.into_iter().flatten().collect();
 
         log::debug!("updating repo from remote took {:?}", start.elapsed());
 
