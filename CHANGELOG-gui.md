@@ -74,6 +74,7 @@ The format is based on [Keep a Changelog].
 - Migrating Unity version hangs forever when Unity outputs non UTF-8 text `#3356`
   - This typically happens on Windows with non-English system locale.
 - ALCOM launched from Inno Setup cannot read junctions `#3384`
+- Updater incompatibility with Smart App Control `#3385`
 
 ### Security
 
