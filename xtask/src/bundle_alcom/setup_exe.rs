@@ -9,52 +9,38 @@
 
 use crate::bundle_alcom::BundleContext;
 use crate::utils::command::{CommandExt, WineRunner};
-use crate::utils::{build_dir, cargo, download_file_cached, replace_arch, target_abi, target_arch};
+use crate::utils::{download_file_cached, replace_arch, target_arch};
 use anyhow::{Context, Result, bail};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 const WEBVIEW2_URL: &str = "https://go.microsoft.com/fwlink/?linkid=2124703";
 const INNO_SETUP_VERSION: &str = "7.1.1";
 const INNO_SETUP_INSTALLER_URL: &str =
     "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe";
 
-pub fn create_setup_exe(ctx: &BundleContext<'_>) -> Result<()> {
+pub fn create_setup_exe(ctx: &BundleContext<'_>, signed_uninstaller: bool) -> Result<()> {
     let runner = WineRunner::detect()?;
 
     let iscc = install_inno_setup(ctx, &runner)?;
     let webview_bootstrapper = download_webview2_bootstrapper(ctx)?;
 
-    let iss_setup = build_inno_setup_installer(ctx, &iscc, &webview_bootstrapper, &runner)?;
+    if signed_uninstaller {
+        put_signed_uninstaller(ctx)?;
+    }
+
+    let iss_setup = build_inno_setup_installer(
+        ctx,
+        &iscc,
+        &webview_bootstrapper,
+        &runner,
+        signed_uninstaller,
+    )?;
 
     // copy to bundle dir
     let wrapper_in_bundle = ctx.bundle_dir.join("setup/alcom-setup.exe");
     fs::copy(&iss_setup, &wrapper_in_bundle)
-        .with_context(|| format!("copying: {}", wrapper_in_bundle.display()))?;
-
-    println!("created: {}", wrapper_in_bundle.display());
-    Ok(())
-}
-
-pub fn create_updater_exe(ctx: &BundleContext<'_>) -> Result<()> {
-    let iss_setup = ctx.bundle_dir.join("setup/alcom-setup.exe");
-
-    let libs_dir = create_empty_libs(ctx)?;
-
-    let wrapper_exe = build_wrapper(ctx, &libs_dir, &iss_setup)?;
-
-    let is_static = crate::check_static_link::check_static_link(&wrapper_exe)
-        .with_context(|| format!("checking static link: {}", wrapper_exe.display()))?;
-    if !is_static {
-        bail!(
-            "non-OS dynamic dependencies found in {}",
-            wrapper_exe.display()
-        );
-    }
-
-    // copy to bundle dir
-    let wrapper_in_bundle = ctx.bundle_dir.join("setup/alcom-updater.exe");
-    fs::copy(&wrapper_exe, &wrapper_in_bundle)
         .with_context(|| format!("copying: {}", wrapper_in_bundle.display()))?;
 
     println!("created: {}", wrapper_in_bundle.display());
@@ -115,18 +101,45 @@ fn download_webview2_bootstrapper(ctx: &BundleContext<'_>) -> Result<PathBuf> {
     Ok(webview2_installer)
 }
 
-fn build_inno_setup_installer(
+const INSTALLER_NAME: &str = "alcom-inno-setup";
+
+fn signed_uninstaller_dir(ctx: &BundleContext<'_>) -> PathBuf {
+    ctx.bundle_dir.join("setup/deps/signed-uninstaller")
+}
+
+fn uninstaller_to_sign_path(ctx: &BundleContext<'_>) -> PathBuf {
+    ctx.bundle_dir.join("setup/alcom-uninstaller.e64")
+}
+
+fn list_generated_uninstallers(dir: &Path) -> Result<Vec<PathBuf>> {
+    let mut result = Vec::new();
+    if !dir.is_dir() {
+        return Ok(result);
+    }
+    for entry in fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
+        let path = entry?.path();
+        let is_uninstaller = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("uninst-") && n.ends_with(".e64"));
+        if is_uninstaller {
+            result.push(path);
+        }
+    }
+    Ok(result)
+}
+
+fn inno_setup_command(
     ctx: &BundleContext<'_>,
     iscc: &Path,
     webview2_bootstrapper: &Path,
     runner: &WineRunner,
-) -> Result<PathBuf> {
+    signed_uninstaller: bool,
+) -> Result<Command> {
     let webview2 = runner.path(webview2_bootstrapper);
     let license = runner.path(&ctx.workspace_root.join("LICENSE"));
     let version = ctx.version();
     let mut cmd = runner.command(iscc);
-
-    const INSTALLER_NAME: &str = "alcom-inno-setup";
 
     cmd.arg(runner.path(&ctx.gui_dir.join("bundle/windows-setup.iss")))
         .arg(format!("-DWebView2SetupPath={webview2}"))
@@ -150,7 +163,33 @@ fn build_inno_setup_installer(
         cmd.arg(format!("-DApplicationPath={app_path}"));
     }
 
-    cmd.run_checked("running Inno Setup compiler")?;
+    if signed_uninstaller {
+        // Inno Setup creates the directory if it doesn't exist
+        let dir = runner.path(&signed_uninstaller_dir(ctx));
+        cmd.arg(format!("-DSignedUninstallerDir={dir}"));
+    }
+
+    Ok(cmd)
+}
+
+fn build_inno_setup_installer(
+    ctx: &BundleContext<'_>,
+    iscc: &Path,
+    webview2_bootstrapper: &Path,
+    runner: &WineRunner,
+    signed_uninstaller: bool,
+) -> Result<PathBuf> {
+    let mut cmd = inno_setup_command(ctx, iscc, webview2_bootstrapper, runner, signed_uninstaller)?;
+
+    cmd.run_checked("running Inno Setup compiler")
+        .inspect_err(|_| {
+            if signed_uninstaller {
+                eprintln!(
+                    "note: if the error above says the signed file is missing the signature or differs \
+                     from the original, regenerate it with --bundles setup-exe-uninstaller and sign it again"
+                );
+            }
+        })?;
 
     Ok((ctx.bundle_dir)
         .join("setup/deps/iss")
@@ -158,80 +197,73 @@ fn build_inno_setup_installer(
         .with_extension("exe"))
 }
 
-fn create_empty_libs(ctx: &BundleContext) -> Result<PathBuf> {
-    static EMPTY_ARCHIVE: &[u8] = b"!<arch>\n";
+pub fn create_setup_exe_uninstaller(ctx: &BundleContext<'_>) -> Result<()> {
+    let signed_uninstaller_dir = signed_uninstaller_dir(ctx);
 
-    let libs_dir = ctx.bundle_dir.join("setup/deps/libs");
-    fs::create_dir_all(&libs_dir).with_context(|| format!("creating {}", libs_dir.display()))?;
-
-    for lib_name in [
-        "msvcrt.lib",
-        "libpthread.a",
-        "libgcc_eh.a",
-        "libmingwex.a",
-        "libmingw32.a",
-        "libgcc.a",
-        "libmingwex.a",
-        "libuser32.a",
-        "libkernel32.a",
-    ] {
-        fs::write(libs_dir.join(lib_name), EMPTY_ARCHIVE)
-            .with_context(|| format!("writing {} with empty ar archive", lib_name))?;
+    // Remove the files generated before so that exactly one file is generated by this run.
+    for stale in list_generated_uninstallers(&signed_uninstaller_dir)? {
+        fs::remove_file(&stale).with_context(|| format!("removing {}", stale.display()))?;
     }
 
-    Ok(libs_dir)
-}
+    let runner = WineRunner::detect()?;
 
-fn build_wrapper(ctx: &BundleContext<'_>, libs_dir: &Path, iss_setup: &Path) -> Result<PathBuf> {
-    let rustflags = if target_abi(ctx.target_tuple) == "msvc" {
-        format!("-C link-arg=-LIBPATH:{}", libs_dir.display())
-    } else {
-        format!("-C link-arg=-L{}", libs_dir.display())
+    let iscc = install_inno_setup(ctx, &runner)?;
+    let webview_bootstrapper = download_webview2_bootstrapper(ctx)?;
+
+    let mut cmd = inno_setup_command(ctx, &iscc, &webview_bootstrapper, &runner, true)?;
+
+    let printable = cmd.display_command();
+    let status = cmd
+        .status()
+        .with_context(|| format!("running Inno Setup compiler: failed to start ({printable})"))?;
+
+    match status.code() {
+        Some(0) => println!("note: the uninstaller in the directory is already signed"),
+        // Expected: the uninstaller is generated and waiting for the signature.
+        // Whether this is the case is checked by the generated file below.
+        Some(2) => {}
+        _ => bail!("running Inno Setup compiler: command failed with {status} ({printable})"),
+    }
+
+    let generated = list_generated_uninstallers(&signed_uninstaller_dir)?;
+    let [generated] = generated.as_slice() else {
+        bail!(
+            "expected exactly one uninstaller generated in {} but found {}. \
+             Inno Setup probably failed for another reason; see the error above",
+            signed_uninstaller_dir.display(),
+            generated.len()
+        );
     };
 
-    let mut cmd = cargo::command();
-    cmd.current_dir(ctx.workspace_root)
-        .arg("build")
-        .arg("-p")
-        .arg("windows-installer-wrapper");
+    let to_sign = uninstaller_to_sign_path(ctx);
+    fs::copy(generated, &to_sign)
+        .with_context(|| format!("copying {} to {}", generated.display(), to_sign.display()))?;
 
-    cmd.arg("--profile").arg(ctx.profile);
+    println!("created: {}", to_sign.display());
+    Ok(())
+}
 
-    if let Some(target) = ctx.target {
-        if target_arch(target) == "universal" {
-            cmd.arg("--target").arg(replace_arch(target, "x86_64"));
-        } else {
-            cmd.arg("--target").arg(target);
-        }
+fn put_signed_uninstaller(ctx: &BundleContext<'_>) -> Result<()> {
+    let signed_uninstaller_dir = signed_uninstaller_dir(ctx);
+    let generated = list_generated_uninstallers(&signed_uninstaller_dir)?;
+    let [generated] = generated.as_slice() else {
+        bail!(
+            "expected exactly one uninstaller in {} but found {}. \
+             Run --bundles setup-exe-uninstaller and sign the uninstaller first",
+            signed_uninstaller_dir.display(),
+            generated.len()
+        );
+    };
+
+    let signed = uninstaller_to_sign_path(ctx);
+    if !signed.is_file() {
+        bail!(
+            "{} not found. Run --bundles setup-exe-uninstaller and sign the uninstaller first",
+            signed.display()
+        );
     }
 
-    cmd.env("RUSTFLAGS", rustflags)
-        .env("INSTALLER_EXE", iss_setup);
-
-    // prefer rust-lld for cross compoling
-    let compile_target_env_name = ctx.target_tuple.to_ascii_uppercase().replace('-', "_");
-    cmd.env(
-        format!("CARGO_TARGET_{compile_target_env_name}_LINKER"),
-        "rust-lld",
-    );
-
-    // minimize file by changing several build options
-    let profile_env_name = ctx.profile.to_ascii_uppercase().replace("-", "_");
-    cmd.env(format!("CARGO_PROFILE_{profile_env_name}_LTO"), "fat")
-        .env(format!("CARGO_PROFILE_{profile_env_name}_PANIC"), "abort")
-        .env(format!("CARGO_PROFILE_{profile_env_name}_STRIP"), "symbols");
-
-    cmd.run_checked("building windows-installer-wrapper")?;
-
-    if let Some(target) = ctx.target
-        && target_arch(target) == "universal"
-    {
-        fs::copy(
-            build_dir(replace_arch(target, "x86_64").as_str(), ctx.profile).join("alcom-setup.exe"),
-            ctx.build_dir.join("alcom-setup.exe"),
-        )
-        .context("copying alcom-setup.exe to universal dir")?;
-    }
-
-    Ok(ctx.build_dir.join("alcom-setup.exe"))
+    fs::copy(&signed, generated)
+        .with_context(|| format!("copying {} to {}", signed.display(), generated.display()))?;
+    Ok(())
 }

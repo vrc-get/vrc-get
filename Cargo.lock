@@ -6561,14 +6561,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-installer-wrapper"
-version = "0.1.0"
-dependencies = [
- "embed-manifest",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "windows-interface"
 version = "0.59.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
