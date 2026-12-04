@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog].
   - This is registered automatically on macOS, Windows, and linux package manager distributions.
   - For AppImage, this is registered along with `vcc://` when you enable the URL scheme setting.
 - ALCOM now checks for updates in the background and shows available updates on the sidebar `#3408`
+- Button to upgrade packages without jumping major version `#3409`
 
 ### Changed
 - Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`
