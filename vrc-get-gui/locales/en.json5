@@ -252,6 +252,7 @@
     "projects:manage:button:upgrade all": "Upgrade All (Latest)",
     "projects:manage:button:upgrade all stable": "Upgrade All (Stable)",
     "projects:manage:button:upgrade all non-breaking": "Upgrade All (Non-Breaking)",
+    "projects:manage:button:upgrade all prerelease": "Upgrade All (Include Prerelease)",
     "projects:manage:button:reinstall all": "Reinstall All",
     "projects:manage:button:package filters": "Package Filters",
     "projects:manage:menu:repository filter": "Repository Filter",
@@ -276,7 +277,8 @@
     //     It might be better to write both upgrade and latest depending on the language I think.
     "projects:manage:button:install selected latest": "Install Selected (Latest)",
     "projects:manage:button:install selected stable latest": "Install Selected (Stable)",
-    "projects:manage:button:install selected non-breaking latest": "Install Selected (Non-Breaking)",
+    "projects:manage:button:install selected non-breaking": "Install Selected (Non-Breaking)",
+    "projects:manage:button:install selected prerelease": "Install Selected (Include Prerelease)",
     "projects:manage:button:reinstall selected": "Reinstall Selected",
     "projects:manage:button:uninstall selected": "Uninstall Selected",
     "projects:manage:button:clear selection": "Clear Selection",
