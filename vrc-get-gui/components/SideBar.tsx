@@ -105,7 +105,7 @@ export function SideBar({ className }: { className?: string }) {
 				{availableUpdate.data != null && (
 					<SideBarButton
 						icon={CircleArrowUp}
-						className="text-warning hover:text-warning"
+						className="bg-info/20 hover:bg-info/30 dark:hover:bg-info/30 [&_svg]:text-info"
 						onClick={checkForUpdateAndShowResult}
 					>
 						{tc("sidebar:update alcom")}
