@@ -159,7 +159,7 @@ function BadHostNameDialogButton() {
 			<DialogTrigger asChild>
 				<SideBarButton
 					icon={CircleAlert}
-					className="text-warning hover:bg-card hover:text-warning"
+					className="bg-warning/20 hover:bg-warning/30 dark:hover:bg-warning/30"
 				>
 					{tc("sidebar:bad hostname")}
 				</SideBarButton>
