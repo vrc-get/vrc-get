@@ -30,49 +30,7 @@ module.exports = async ({github, context}) => {
 	if (context.repo.owner !== 'vrc-get') return;
 
 	const {owner, repo} = context.repo;
-
-	const locales = [
-		{
-			id: 'ja',
-			discussionNumber: 855,
-			replyId: 'DC_kwDOIza9ks4AjSve',
-		},
-		{
-			id: 'de',
-			discussionNumber: 860,
-			replyId: 'DC_kwDOIza9ks4AjS5I',
-		},
-		{
-			id: 'zh_hans',
-			discussionNumber: 888,
-			replyId: 'DC_kwDOIza9ks4AjUwo',
-		},
-		{
-			id: 'fr',
-			discussionNumber: 909,
-			replyId: 'DC_kwDOIza9ks4Aji4V',
-		},
-		{
-			id: 'zh_hant',
-			discussionNumber: 1443,
-			replyId: 'DC_kwDOIza9ks4An6A8'
-		},
-		{
-			id: 'ko',
-			discussionNumber: 1823,
-			replyId: 'DC_kwDOIza9ks4AswKE'
-		},
-		{
-			id: 'es',
-			discussionNumber: 3122,
-			replyId: 'DC_kwDOIza9ks4BEqzH'
-		},
-		{
-			id: 'ru',
-			discussionNumber: 3123,
-			replyId: 'DC_kwDOIza9ks4BEqzG'
-		},
-	];
+	const {default: locales} = await import('./locales.mjs');
 
 	/** @type {{missingCount: number, extraCount: number, id: string, discussionNumber: number}[]}  */
 	const localeData = [];

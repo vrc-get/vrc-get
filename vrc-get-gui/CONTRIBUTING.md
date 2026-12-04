@@ -32,7 +32,9 @@ If you want to add a new language, you will follow the following steps.
    The discussion thread will be used to track missing or excess keys for the language.
    The GitHub Actions will update the discussion and reply to a specific thread if there is update,
    so please track the thread if you are a maintainer of the language.
-9. The maintainer of the project will update the actions script to add the language to the CI/CD process.
+9. The maintainer of the project will add the language and its maintainers to `.github/scripts/locales.mjs` to add the language to the CI/CD process.
+
+   The maintainers listed there are used to notify pull requests changing the language.
 
    For this process, please enable "Allow Edits from Maintainers" in the pull request.
 10. The maintainer of the project will merge the pull request.
