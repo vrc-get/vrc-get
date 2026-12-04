@@ -718,17 +718,13 @@ export function isUpgradingMajorly(
 	prevVersion: TauriVersion,
 	newVersion: TauriVersion,
 ): boolean {
-	function firstNonZeroVersionNum(version: TauriVersion): number {
-		if (version.major !== 0) return version.major;
-		if (version.minor !== 0) return version.minor;
-		return version.patch;
-	}
-
-	// generic case: non-zero first version number will be the major version
-	if (
-		firstNonZeroVersionNum(prevVersion) !== firstNonZeroVersionNum(newVersion)
-	) {
-		return true;
+	// generic case: the first non-zero version number will be the major version
+	if (prevVersion.major !== newVersion.major) return true;
+	if (prevVersion.major === 0) {
+		if (prevVersion.minor !== newVersion.minor) return true;
+		if (prevVersion.minor === 0 && prevVersion.patch !== newVersion.patch) {
+			return true;
+		}
 	}
 	// Special case: VRChat SDK uses Branding.Breaking.Bumps.
 	// Therefore the second number bump means major version bump.
