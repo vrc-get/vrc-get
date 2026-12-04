@@ -486,7 +486,7 @@ function ManagePackagesHeading({
 			if (data !== undefined) {
 				queryClient.setQueryData(environmentRepositoriesInfo.queryKey, {
 					...data,
-					hide_local_user_packages: shown,
+					show_prerelease_packages: shown,
 				});
 			}
 			return data;
