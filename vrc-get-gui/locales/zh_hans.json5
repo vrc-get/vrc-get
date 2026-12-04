@@ -100,6 +100,8 @@
     "sidebar:dialog:bad hostname": "您的设备名称存在问题",
     "sidebar:dialog:bad hostname description": "您在设备名称中使用了非 ASCII 字符。<br/>这可能会导致版本较新的 Unity 出现问题。<br/>强烈建议您使用数字与字母组合来命名设备。",
 
+    "sidebar:update alcom": "更新 ALCOM",
+
     "sidebar:toast:version copied": "已复制版本号。",
 
 
@@ -202,6 +204,8 @@
     "projects:dialog:warn removing project": "您即将删除项目 <b>{{name}}</b>。您确定吗？",
     "projects:button:remove from list": "从列表删除",
     "projects:button:remove directory": "删除目录",
+    "projects:button:retry remove directory": "重试删除目录",
+    "projects:dialog:remove directory failed description": "无法将项目目录 <b>{{name}}</b> 移入回收站。<br>部分文件可能已经被删除了。",
     "projects:dialog:removing project...": "删除项目 <b>{{name}}</b> 中...",
     "projects:toast:project removed": "项目删除成功。",
 
