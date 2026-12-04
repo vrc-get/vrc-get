@@ -17,7 +17,7 @@ use async_zip::{Compression, DeflateOption};
 use log::{error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 use std::process::Stdio;
 use std::str::FromStr;
 use tauri::{AppHandle, State, Window};
@@ -784,23 +784,97 @@ pub struct TauriCreateBackupResult {
     backup_path: String,
 }
 
+#[derive(Serialize, specta::Type)]
+pub struct TauriProjectBackupInformation {
+    recent_backup_locations: Vec<String>,
+    default_path: String
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn project_backup_information(
+    settings: State<'_, SettingsState>,
+    io: State<'_, DefaultEnvironmentIo>,
+    config: State<'_, GuiConfigState>,
+) -> Result<TauriProjectBackupInformation, RustError> {
+    let recent_backup_locations = config.get().recent_backup_locations.clone();
+
+    let mut settings = settings.load_mut(io.inner()).await?;
+    let default_path = project_backup_path(&mut settings).to_string();
+    settings.maybe_save().await?;
+
+    Ok(TauriProjectBackupInformation {
+        recent_backup_locations,
+        default_path
+    })
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn project_create_backup(
     config: State<'_, GuiConfigState>,
-    settings: State<'_, SettingsState>,
-    io: State<'_, DefaultEnvironmentIo>,
     window: Window,
     channel: String,
     project_path: String,
+    backup_base_path: String
 ) -> Result<AsyncCallResult<TauriCreateBackupProgress, TauriCreateBackupResult>, RustError> {
     async_command(channel, window, async {
         let backup_format = config.get().backup_format.to_ascii_lowercase();
         let exclude_vpm = config.get().exclude_vpm_packages_from_backup;
 
-        let mut settings = settings.load_mut(io.inner()).await?;
-        let backup_dir = project_backup_path(&mut settings).to_string();
-        settings.maybe_save().await?;
+        let base_path = Path::new(&backup_base_path);
+        let backup_dir = {
+            if !base_path.has_root() {
+                let mut components = base_path.components().collect::<Vec<_>>();
+
+                match (components.first(), components.get(1)) {
+                    (Some(Component::Prefix(_)), Some(Component::RootDir)) => {
+                        // starts with 'C:/', good!
+                    }
+                    (Some(Component::Prefix(prefix)), _) => {
+                        if matches!(prefix.kind(), Prefix::Disk(_)) {
+                            // starts with 'C:yourpath', we should insert / after prefix
+                            components.insert(1, Component::RootDir);
+                        } else {
+                            // starts with '\\?\', no problem
+                        }
+                    }
+                    (Some(Component::RootDir), _) => {
+                        // starts with '/', good!
+                    }
+                    (Some(_), _) => {
+                        // starts with 'yourpath', insert '/'
+                        components.insert(0, Component::RootDir);
+                    }
+                    _ => {}
+                }
+
+                components.iter().collect()
+            } else {
+                base_path.to_path_buf()
+            }
+        };
+
+        // update recent locations and last template
+        {
+            let mut config = config.load_mut().await?;
+            let base_path_str = backup_dir.as_os_str().to_str().unwrap();
+            if let Some(path_index) = config
+                .recent_backup_locations
+                .iter()
+                .position(|x| x == base_path_str)
+            {
+                let base_path = config.recent_backup_locations.remove(path_index);
+                config.recent_backup_locations.push(base_path);
+            } else {
+                let to_remove = config.recent_backup_locations.len().saturating_sub(8 - 1);
+                config.recent_backup_locations.drain(0..to_remove);
+                config
+                    .recent_backup_locations
+                    .push(base_path_str.to_string());
+            }
+            config.save().await?;
+        }
 
         With::<TauriCreateBackupProgress>::continue_async(move |ctx| async move {
             let project_name = Path::new(&project_path)

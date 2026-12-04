@@ -237,11 +237,19 @@ export function ProjectGridItem({
 					</ButtonDisabledIfInvalid>
 					<ManageOrMigrateButton project={project} />
 					<ButtonDisabledIfInvalid
-						onClick={() =>
-							openSingleDialog(BackupProjectDialog, {
-								projectPath: project.path,
-							})
-						}
+						onClick={async () => {
+							try {
+								const projectBackupInformation =
+									await commands.projectBackupInformation();
+								await openSingleDialog(BackupProjectDialog, {
+									projectPath: project.path,
+									projectBackupInformation,
+								});
+							} catch (e) {
+								console.error(e);
+								toastThrownError(e);
+							}
+						}}
 						variant="success"
 					>
 						{tc("projects:backup")}

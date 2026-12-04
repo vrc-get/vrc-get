@@ -125,9 +125,12 @@ export async function unityVersionChange({
 				break;
 			}
 			case "backupArchive": {
+				const projectBackupInformation =
+					await commands.projectBackupInformation();
 				const result = await dialog.ask(BackupProjectDialog, {
 					projectPath,
 					header,
+					projectBackupInformation,
 				});
 				if (result === "cancelled") return;
 				migrateProjectPath = projectPath;

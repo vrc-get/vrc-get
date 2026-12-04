@@ -405,7 +405,7 @@ pub async fn environment_pick_project_default_path(
 pub enum TauriPickProjectBackupPathResult {
     NoFolderSelected,
     InvalidSelection,
-    Successful,
+    Successful { new_path: String },
 }
 
 #[tauri::command]
@@ -438,7 +438,7 @@ pub async fn environment_pick_project_backup_path(
     settings.set_project_backup_path(&dir);
     settings.save().await?;
 
-    Ok(TauriPickProjectBackupPathResult::Successful)
+    Ok(TauriPickProjectBackupPathResult::Successful { new_path: dir })
 }
 
 #[tauri::command]

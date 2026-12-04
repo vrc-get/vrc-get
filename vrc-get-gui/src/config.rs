@@ -58,6 +58,8 @@ pub struct GuiConfig {
     #[serde(default)]
     pub recent_project_locations: Vec<String>,
     #[serde(default)]
+    pub recent_backup_locations: Vec<String>,
+    #[serde(default)]
     pub exclude_vpm_packages_from_backup: bool,
     /// the list of favorite templates by id
     /// those templates will be shown at the top of template selection on project creation
@@ -112,6 +114,7 @@ impl Default for GuiConfig {
             project_view_mode: project_view_mode_default(),
             unity_hub_access_method: UnityHubAccessMethod::default(),
             recent_project_locations: Vec::new(),
+            recent_backup_locations: Vec::new(),
             exclude_vpm_packages_from_backup: false,
             favorite_templates: vec![],
             last_used_template: None,
