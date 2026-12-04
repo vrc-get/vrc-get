@@ -18,6 +18,7 @@ import {
 import {
 	AlignLeft,
 	CircleAlert,
+	CircleArrowUp,
 	Info,
 	List,
 	Package,
@@ -52,6 +53,10 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { commands } from "@/lib/bindings";
+import {
+	availableUpdateQuery,
+	checkForUpdateAndShowResult,
+} from "@/lib/check-for-update";
 import { useGlobalInfo } from "@/lib/global-info";
 import { tc } from "@/lib/i18n";
 import { toastNormal } from "@/lib/toast";
@@ -70,6 +75,8 @@ export function SideBar({ className }: { className?: string }) {
 		refetchInterval: false,
 		initialData: false,
 	});
+
+	const availableUpdate = useQuery(availableUpdateQuery);
 
 	const copyVersionName = () => {
 		if (globalInfo.version != null) {
@@ -95,6 +102,15 @@ export function SideBar({ className }: { className?: string }) {
 				{isDev && <DevMenu />}
 				<div className={"grow"} />
 				{isBadHostName.data && <BadHostNameDialogButton />}
+				{availableUpdate.data != null && (
+					<SideBarButton
+						icon={CircleArrowUp}
+						className="text-warning hover:text-warning"
+						onClick={checkForUpdateAndShowResult}
+					>
+						{tc("sidebar:update alcom")}
+					</SideBarButton>
+				)}
 				<SideBarButton
 					icon={Info}
 					showIconOnlyWhenCompact

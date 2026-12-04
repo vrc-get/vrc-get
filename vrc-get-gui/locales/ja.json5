@@ -100,6 +100,8 @@
     "sidebar:dialog:bad hostname": "PC名の設定に問題があります",
     "sidebar:dialog:bad hostname description": "PC名(ホスト名)に非ASCII文字(半角英数字や半角記号等ではない文字)が使用されています。<br>これはUnityで問題を引き起こす場合があります。<br>半角英数字のPC名(ホスト名)に変更することを強くお勧めします。",
 
+    "sidebar:update alcom": "更新する",
+
     "sidebar:toast:version copied": "バージョン情報をコピーしました。",
 
 

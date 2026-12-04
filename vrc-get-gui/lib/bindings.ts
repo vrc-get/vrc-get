@@ -110,6 +110,7 @@ export const commands = {
 	update_description: string | null,
 	updater_disabled_messages: { [key in string]: string } | null,
 } | null>("util_check_for_update"),
+	utilCheckForUpdateBackground: () => __TAURI_INVOKE<string | null>("util_check_for_update_background"),
 	utilInstallAndUpgrade: (channel: string, version: number) => __TAURI_INVOKE<AsyncCallResult<InstallUpgradeProgress, null>>("util_install_and_upgrade", { channel, version }),
 	utilIsBadHostname: () => __TAURI_INVOKE<boolean>("util_is_bad_hostname"),
 	utilPickDirectory: (current: string) => __TAURI_INVOKE<TauriPickProjectDefaultPathResult>("util_pick_directory", { current }),
