@@ -713,7 +713,7 @@ function categorizeChange(
 	}
 }
 
-function isUpgradingMajorly(
+export function isUpgradingMajorly(
 	pkgId: string,
 	prevVersion: TauriVersion,
 	newVersion: TauriVersion,

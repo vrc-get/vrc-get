@@ -501,8 +501,9 @@ function ManagePackagesHeading({
 		},
 	});
 
-	const onUpgradeAllRequest = (stable: boolean) => {
-		const latestKey = stable ? "stableLatest" : "latest";
+	const onUpgradeAllRequest = (
+		latestKey: "latest" | "stableLatest" | "nonBreakingStableLatest",
+	) => {
 		const packagesToInstall = packageRowsData
 			.map((row) => row[latestKey])
 			.filter<PackageLatestInfo & { status: "upgradable" }>(
@@ -530,6 +531,11 @@ function ManagePackagesHeading({
 	const upgradableToStable =
 		packageRowsData.some((row) => row.stableLatest.status === "upgradable") &&
 		upgradingToPrerelease;
+	const upgradingToBreaking = packageRowsData.some(isStableLatestBreaking);
+	const upgradableToNonBreaking =
+		packageRowsData.some(
+			(row) => row.nonBreakingStableLatest.status === "upgradable",
+		) && upgradingToBreaking;
 
 	const searchRef = useRef<HTMLInputElement>(null);
 
@@ -584,7 +590,7 @@ function ManagePackagesHeading({
 			{upgradableToLatest && (
 				<Button
 					className="shrink-0"
-					onClick={() => onUpgradeAllRequest(false)}
+					onClick={() => onUpgradeAllRequest("latest")}
 					disabled={isLoading}
 					variant={"success"}
 				>
@@ -596,11 +602,23 @@ function ManagePackagesHeading({
 			{upgradableToStable && (
 				<Button
 					className="shrink-0"
-					onClick={() => onUpgradeAllRequest(true)}
+					onClick={() => onUpgradeAllRequest("stableLatest")}
 					disabled={isLoading}
 					variant={"success"}
 				>
 					{tc("projects:manage:button:upgrade all stable")}
+				</Button>
+			)}
+
+			{/* show this button only if upgrading to stable includes breaking changes and there are non-breaking upgrades */}
+			{upgradableToNonBreaking && (
+				<Button
+					className="shrink-0"
+					onClick={() => onUpgradeAllRequest("nonBreakingStableLatest")}
+					disabled={isLoading}
+					variant={"success"}
+				>
+					{tc("projects:manage:button:upgrade all non-breaking")}
 				</Button>
 			)}
 
@@ -691,6 +709,14 @@ function ManagePackagesHeading({
 	);
 }
 
+function isStableLatestBreaking(row: PackageRowInfo): boolean {
+	return (
+		row.stableLatest.status === "upgradable" &&
+		(row.nonBreakingStableLatest.status !== "upgradable" ||
+			row.nonBreakingStableLatest.pkg !== row.stableLatest.pkg)
+	);
+}
+
 // if installed and not latest, can upgrade, reinstall or remove
 // if installed, can reinstall or remove
 // if not installed, can install
@@ -702,12 +728,16 @@ const possibleUpdateKind = [
 	"canInstallOrUpgrade",
 	"canReinstallOrRemove",
 	"canInstallOrUpgradeStable",
+	"canInstallOrUpgradeNonBreaking",
 ] as const;
 
 type BulkUpdateModeBase = {
 	[k in (typeof possibleUpdateKind)[number]]: boolean;
 };
-type PackageBulkUpdateMode = BulkUpdateModeBase & { latestIsStable: boolean };
+type PackageBulkUpdateMode = BulkUpdateModeBase & {
+	latestIsStable: boolean;
+	stableIsBreaking: boolean;
+};
 type BulkUpdateMode = BulkUpdateModeBase & { hasPackages: boolean };
 
 function updateModeFromPackageModes(
@@ -716,13 +746,17 @@ function updateModeFromPackageModes(
 	let canInstallOrUpgrade = true;
 	let canReinstallOrRemove = true;
 	let canInstallOrUpgradeStable = true;
+	let canInstallOrUpgradeNonBreaking = true;
 	let allLatestIsStable = true;
+	let someStableIsBreaking = false;
 
 	for (const mode of map) {
 		canInstallOrUpgrade &&= mode.canInstallOrUpgrade;
 		canReinstallOrRemove &&= mode.canReinstallOrRemove;
 		canInstallOrUpgradeStable &&= mode.canInstallOrUpgradeStable;
+		canInstallOrUpgradeNonBreaking &&= mode.canInstallOrUpgradeNonBreaking;
 		allLatestIsStable &&= mode.latestIsStable;
+		someStableIsBreaking ||= mode.stableIsBreaking;
 	}
 
 	return {
@@ -730,6 +764,9 @@ function updateModeFromPackageModes(
 		canReinstallOrRemove,
 		// if all packages latest is stable, installOrUpgrade is same as installOrUpgradeStable
 		canInstallOrUpgradeStable: !allLatestIsStable && canInstallOrUpgradeStable,
+		// if no stable latest is breaking, installOrUpgradeNonBreaking is same as installOrUpgradeStable
+		canInstallOrUpgradeNonBreaking:
+			someStableIsBreaking && canInstallOrUpgradeNonBreaking,
 		hasPackages: map.length > 0,
 	};
 }
@@ -743,13 +780,18 @@ function bulkUpdateModeForPackage(pkg: PackageRowInfo): PackageBulkUpdateMode {
 	const canInstallOrUpgradeStable: boolean = pkg.installed
 		? pkg.stableLatest.status === "upgradable"
 		: pkg.stableLatest.status !== "none";
+	const canInstallOrUpgradeNonBreaking: boolean = pkg.installed
+		? pkg.nonBreakingStableLatest.status === "upgradable"
+		: pkg.nonBreakingStableLatest.status !== "none";
 	const latestIsStable =
 		pkg.latest.status !== "none" && pkg.latest.pkg.version.pre === "";
 	return {
 		canInstallOrUpgrade,
 		canReinstallOrRemove,
 		canInstallOrUpgradeStable,
+		canInstallOrUpgradeNonBreaking,
 		latestIsStable,
+		stableIsBreaking: isStableLatestBreaking(pkg),
 	};
 }
 
@@ -808,9 +850,9 @@ function BulkUpdateCard({
 		});
 	};
 
-	const bulkInstallOrUpgradeAll = (stable: boolean) => {
-		const latestKey = stable ? "stableLatest" : "latest";
-
+	const bulkInstallOrUpgradeAll = (
+		latestKey: "latest" | "stableLatest" | "nonBreakingStableLatest",
+	) => {
 		const packageRowByPackageId = new Map(
 			packageRowsData.map((r) => [r.id, r]),
 		);
@@ -863,16 +905,25 @@ function BulkUpdateCard({
 				>
 					{displayMode.canInstallOrUpgrade && (
 						<ButtonDisabledIfLoading
-							onClick={() => bulkInstallOrUpgradeAll(false)}
+							onClick={() => bulkInstallOrUpgradeAll("latest")}
 						>
 							{tc("projects:manage:button:install selected latest")}
 						</ButtonDisabledIfLoading>
 					)}
 					{displayMode.canInstallOrUpgradeStable && (
 						<ButtonDisabledIfLoading
-							onClick={() => bulkInstallOrUpgradeAll(true)}
+							onClick={() => bulkInstallOrUpgradeAll("stableLatest")}
 						>
 							{tc("projects:manage:button:install selected stable latest")}
+						</ButtonDisabledIfLoading>
+					)}
+					{displayMode.canInstallOrUpgradeNonBreaking && (
+						<ButtonDisabledIfLoading
+							onClick={() => bulkInstallOrUpgradeAll("nonBreakingStableLatest")}
+						>
+							{tc(
+								"projects:manage:button:install selected non-breaking latest",
+							)}
 						</ButtonDisabledIfLoading>
 					)}
 					{displayMode.canReinstallOrRemove && (
