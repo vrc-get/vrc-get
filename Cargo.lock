@@ -5972,6 +5972,7 @@ dependencies = [
  "flate2",
  "fs_extra",
  "futures",
+ "gtk",
  "hex",
  "indexmap 2.14.2",
  "itertools 0.15.0",

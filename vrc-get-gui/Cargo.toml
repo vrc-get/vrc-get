@@ -78,6 +78,7 @@ dispatch2 = "0.3.0"
 rlimit = "0.12.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18" # same version as tao / tauri to get GtkWindow size without client-side decorations
 x11rb = { version = "0.14", default-features = false }
 wayland-client = "0.31"
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }

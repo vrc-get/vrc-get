@@ -13,7 +13,7 @@ use crate::commands::environment::unity_hub::update_unity_paths_from_unity_hub;
 use log::{error, info};
 use std::io;
 use tauri::async_runtime::spawn;
-use tauri::{App, AppHandle, LogicalSize, Manager, State, WebviewWindow, WindowEvent};
+use tauri::{App, AppHandle, Manager, State, WebviewWindow, WindowEvent};
 use vrc_get_vpm::io::DefaultEnvironmentIo;
 
 mod window_placement;
@@ -176,7 +176,7 @@ pub fn startup(app: &mut App) {
                 return Ok(());
             }
 
-            let size: LogicalSize<u32> = window.inner_size()?.to_logical(window.scale_factor()?);
+            let size = window_placement::get_size(&window).await?;
 
             if size.width < 100 || size.height < 100 {
                 // ignore too small sizes

@@ -80,6 +80,7 @@ The format is based on [Keep a Changelog].
 - ALCOM launched from Inno Setup cannot read junctions `#3384`
 - A dialog to retry or remove it from the list is shown when trashing a project fails `#3391`
 - Updater incompatibility with Smart App Control `#3385`
+- Window size might slightly increase every time the app is launched on Wayland `#3407`
 
 ### Security
 
