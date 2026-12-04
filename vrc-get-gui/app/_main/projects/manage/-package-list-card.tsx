@@ -734,14 +734,14 @@ function SplitButton({
 			</div>
 			<DropdownMenuContent>
 				{available.map((action, index) => (
-					<DropdownMenuItem
+					<DropdownMenuItemDisabledIfLoading
 						// biome-ignore lint/suspicious/noArrayIndexKey: items are stateless
 						key={index}
 						className={"p-3"}
 						onClick={action.onClick}
 					>
 						{action.label}
-					</DropdownMenuItem>
+					</DropdownMenuItemDisabledIfLoading>
 				))}
 			</DropdownMenuContent>
 		</DropdownMenu>
