@@ -787,7 +787,7 @@ pub struct TauriCreateBackupResult {
 #[derive(Serialize, specta::Type)]
 pub struct TauriProjectBackupInformation {
     recent_backup_locations: Vec<String>,
-    default_path: String
+    default_path: String,
 }
 
 #[tauri::command]
@@ -805,7 +805,7 @@ pub async fn project_backup_information(
 
     Ok(TauriProjectBackupInformation {
         recent_backup_locations,
-        default_path
+        default_path,
     })
 }
 
@@ -816,7 +816,7 @@ pub async fn project_create_backup(
     window: Window,
     channel: String,
     project_path: String,
-    backup_base_path: String
+    backup_base_path: String,
 ) -> Result<AsyncCallResult<TauriCreateBackupProgress, TauriCreateBackupResult>, RustError> {
     async_command(channel, window, async {
         let backup_format = config.get().backup_format.to_ascii_lowercase();
