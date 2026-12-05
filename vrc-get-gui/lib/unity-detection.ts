@@ -15,7 +15,7 @@ import { toastThrownError } from "@/lib/toast";
 
 export function useRecheckUnity<T>(
 	find: (unityVersions: TauriUnityVersions) => T | null,
-	onFound: (found: T) => void,
+	onFound?: (found: T) => void,
 ) {
 	const [notFound, setNotFound] = useState(false);
 
@@ -31,7 +31,7 @@ export function useRecheckUnity<T>(
 		onSuccess: (unityVersions) => {
 			const found = find(unityVersions);
 			if (found != null) {
-				onFound(found);
+				onFound?.(found);
 			} else {
 				setNotFound(true);
 			}

@@ -78,6 +78,11 @@
     "setup:unity-hub:detection failed collapse": "Have you installed Unity Hub?",
     "setup:unity-hub:detection failed description": "Please click the above \"Recheck Installation\" button to re-detect Unity Hub installation. If this doesn't work, ALCOM fails to detect your Unity Hub installation. Please set Unity Hub Manually below.",
     "setup:unity-hub:not found": "Unity Hub was not found.",
+    "setup:steps card:Unity": "Unity",
+    "setup:unity:heading": "Install Unity",
+    "setup:unity:unity required": "Unity is required to open and edit projects.",
+    "setup:unity:installed": "Unity {{unity}} is installed.",
+    "setup:unity:other versions": "If you need other versions of Unity, such as for purposes other than VRChat, you can install them with Unity Hub at any time.",
 
     "setup:steps card:ProjectPath": "Save Location",
     "setup:project-path:heading": "Project Save Location",
@@ -103,6 +108,15 @@
 
 // Side Bar
     "sidebar:bad hostname": "Bad hostname",
+
+    "sidebar:unity not installed": "Unity is not installed",
+    "sidebar:dialog:unity not installed": "Unity is not installed",
+    "sidebar:dialog:unity not installed description": "Unity is required to open and edit projects, but no Unity installation was found.",
+    "sidebar:dialog:vrchat recommends unity": "For VRChat, Unity {{unity}} is recommended.",
+    "sidebar:dialog:install with unity hub": "Install it with Unity Hub, and click \"Check Installation\" after the installation finishes.",
+    "sidebar:dialog:unity hub not found": "Unity Hub was not found. Unity Hub is required to install Unity, so please install it first if you haven't.",
+    "sidebar:toast:unity found": "Unity installation found.",
+
     "sidebar:dialog:bad hostname": "There are issues with your hostname",
     "sidebar:dialog:bad hostname description": "You're using non-ASCII characters in hostname (PC Name). <br/>This may cause issues with modern Unity.<br/>It's highly recommended to change your PC Name to alphanumeric characters.",
 

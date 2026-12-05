@@ -80,6 +80,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
 		};
 	}, [moveToRepositories]);
 
+	useTauriListen<null>("unity-installations-updated", () => {
+		void queryClient.invalidateQueries({
+			queryKey: ["environmentUnityVersions"],
+		});
+	});
+
 	useTauriListen<TauriImportTemplateResult>(
 		"templates-imported",
 		async ({ payload: result }) => {
