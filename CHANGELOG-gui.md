@@ -26,6 +26,9 @@ The format is based on [Keep a Changelog].
   - This is registered automatically on macOS, Windows, and linux package manager distributions.
   - For AppImage, this is registered along with `vcc://` when you enable the URL scheme setting.
 - ALCOM now checks for updates in the background and shows available updates on the sidebar `#3408`
+- ALCOM now guides you to install Unity when no Unity is installed `#3415`
+  - A warning is shown on the sidebar, and a step to install Unity is added to the initial setup.
+  - You can install the Unity version recommended for VRChat with Unity Hub from there.
 
 ### Changed
 - Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`
@@ -61,6 +64,8 @@ The format is based on [Keep a Changelog].
   - As a side effect, the hidden repositories become visible when the repository owner changed its id. This is expected behavior.
 - Hidden repositories are no longer fetched from remote if they have a local cache `#3392`
   - Hidden repositories are still fetched when you explicitly refetch packages.
+- You no longer need to restart ALCOM or reload Unity in the settings after installing Unity requested by a project or Unity migration `#3415`
+  - Click "Check Installation" after the installation finishes to continue opening the project or migrating it.
 
 ### Deprecated
 
