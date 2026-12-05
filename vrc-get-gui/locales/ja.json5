@@ -163,8 +163,10 @@
     "projects:toast:unity window not found": "このプロジェクトを開いているUnityウィンドウが見つかりませんでした。",
     "projects:toast:bring unity to front unsupported": "ご利用のプラットフォームでは、ALCOMからUnityを前面に表示させることができません。",
     "projects:dialog:unity not found": "Unityが見つかりません",
-    "projects:dialog:unity version of the project not found": "このプロジェクトで使用されているUnity {{unity}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、ALCOMを再起動してください。",
+    "projects:dialog:unity version of the project not found": "このプロジェクトで使用されているUnity {{unity}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、完了したら\"インストールを確認\"を押してください。",
     "projects:dialog:open unity hub": "Unity Hubを開く",
+    "projects:dialog:recheck unity": "インストールを確認",
+    "projects:dialog:unity still not found": "Unity {{unity}}はまだ見つかりません。インストール中の場合は、完了してからもう一度お試しください。",
     "projects:dialog:select unity header": "Unityを選択",
     "projects:dialog:multiple unity found": "プロジェクトのUnityバージョン指定に一致するUnityが複数見つかりました。<br>どのUnityでプロジェクトを開くか選択してください。",
     "projects:dialog:keep using this version": "選択を保存する",
@@ -315,7 +317,7 @@
 
     "projects:manage:dialog:unity migrate header": "Unityバージョンを移行",
     "projects:dialog:migrate unity2022 patch description": "プロジェクトをUnity {{unity}}に移行します。",
-    "projects:manage:dialog:exact version unity not found for patch migration description": "推奨バージョンに一致するUnity {{unityMajor}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、ALCOMを再起動してください。",
+    "projects:manage:dialog:exact version unity not found for patch migration description": "推奨バージョンに一致するUnity {{unityMajor}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、完了したら\"インストールを確認\"を押してください。",
     "projects:manage:dialog:unity migrate finalizing...": "Unity {{unityMajor}}をバックグラウンドで起動し、移行の完了処理を行っています...",
     "projects:toast:unity migrated": "プロジェクトをUnity {{unityMajor}}に移行しました。",
 

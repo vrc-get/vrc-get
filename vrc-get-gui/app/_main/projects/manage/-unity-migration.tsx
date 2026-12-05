@@ -8,8 +8,10 @@
  */
 
 import type { NavigateFn } from "@tanstack/react-router";
+import { LoaderCircle } from "lucide-react";
 import React, { Fragment, useEffect, useState } from "react";
 import { BackupProjectDialog } from "@/components/BackupProjectDialog";
+import { WarningMessage } from "@/components/common-setting-parts";
 import { Button } from "@/components/ui/button";
 import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
@@ -23,10 +25,11 @@ import type {
 import { commands } from "@/lib/bindings";
 import { callAsyncCommand } from "@/lib/call-async-command";
 import { VRCSDK_UNITY_VERSIONS } from "@/lib/constants";
-import { type DialogContext, openSingleDialog, showDialog } from "@/lib/dialog";
+import { type DialogContext, showDialog } from "@/lib/dialog";
 import { tc, tt } from "@/lib/i18n";
 import { queryClient } from "@/lib/query-client";
 import { toastError, toastSuccess, toastThrownError } from "@/lib/toast";
+import { useRecheckUnity } from "@/lib/unity-detection";
 import {
 	compareUnityVersionString,
 	parseUnityVersion,
@@ -61,22 +64,30 @@ export async function unityVersionChange({
 		}
 		const header = headerText(data);
 
-		const unityVersions = await commands.environmentUnityVersions();
-		const findResult = findUnityForUnityChange(
-			unityVersions,
-			targetUnityVersion,
-			mayUseChinaVariant,
-		);
+		const findUnity = (unityVersions: TauriUnityVersions) =>
+			findUnityForUnityChange(
+				unityVersions,
+				targetUnityVersion,
+				mayUseChinaVariant,
+			);
+		using dialog = showDialog();
+
+		let findResult = findUnity(await commands.environmentUnityVersions());
 		if (!findResult.found) {
-			await openSingleDialog(NoExactUnity2022Dialog, {
+			const installed = await dialog.ask(NoExactUnity2022Dialog, {
 				expectedVersion: targetUnityVersion,
 				installWithUnityHubLink: findResult.installLink,
+				findUnity,
 				header,
 			});
-			return;
+			if (installed == null) return;
+			// installing unity might take long time so check again
+			if (await commands.projectIsUnityLaunching(projectPath)) {
+				toastError(tt("projects:toast:close unity before migration"));
+				return;
+			}
+			findResult = installed;
 		}
-
-		using dialog = showDialog();
 
 		let backupTypePromise: Promise<ProjectBackupType | null>;
 		if (data.isVRC && data.isTargetVersionSupportedByVRC) {
@@ -215,14 +226,24 @@ function headerText(data: ChangeUnityData) {
 function NoExactUnity2022Dialog({
 	expectedVersion,
 	installWithUnityHubLink,
+	findUnity,
 	dialog,
 	header,
 }: {
 	expectedVersion: string;
 	installWithUnityHubLink?: string;
-	dialog: DialogContext<void>;
+	findUnity: (unityVersions: TauriUnityVersions) => FindUnityResult;
+	dialog: DialogContext<FindUnityFoundResult | null>;
 	header: React.ReactNode;
 }) {
+	const { rechecking, notFound, recheck } = useRecheckUnity(
+		(unityVersions) => {
+			const result = findUnity(unityVersions);
+			return result.found ? result : null;
+		},
+		(result) => dialog.close(result),
+	);
+
 	return (
 		<>
 			<DialogTitle>{header}</DialogTitle>
@@ -236,6 +257,15 @@ function NoExactUnity2022Dialog({
 						},
 					)}
 				</p>
+				{notFound && (
+					<div className={"mt-2"}>
+						<WarningMessage>
+							{tc("projects:dialog:unity still not found", {
+								unity: expectedVersion,
+							})}
+						</WarningMessage>
+					</div>
+				)}
 			</div>
 			<DialogFooter className={"gap-2"}>
 				{installWithUnityHubLink && (
@@ -247,7 +277,15 @@ function NoExactUnity2022Dialog({
 						{tc("projects:dialog:open unity hub")}
 					</Button>
 				)}
-				<Button onClick={() => dialog.close()} className="mr-1">
+				<Button onClick={recheck} disabled={rechecking} aria-busy={rechecking}>
+					<span className="inline-flex items-center gap-2">
+						{rechecking && (
+							<LoaderCircle className="size-4 animate-spin" aria-hidden />
+						)}
+						{tc("projects:dialog:recheck unity")}
+					</span>
+				</Button>
+				<Button onClick={() => dialog.close(null)} className="mr-1">
 					{tc("general:button:close")}
 				</Button>
 			</DialogFooter>
