@@ -65,7 +65,7 @@ module.exports = async ({github, context}) => {
 		return;
 	}
 
-	const body = buildComment(owner, repo, author, results);
+	const body = buildComment(owner, repo, results);
 
 	if (existing) {
 		if (existing.body !== body) {
@@ -114,12 +114,6 @@ async function collectLocaleChanges(github, owner, repo, pr, locales) {
 		const before = file.status === 'added' ? {} : await fetchTranslation(github, owner, repo, baseFileName, mergeBase);
 		const after = await fetchTranslation(github, owner, repo, file.filename, pr.head.sha);
 
-		if (before == null || after == null) {
-			// failed to parse; we cannot know the details so treat as changed
-			result.push({locale, added: 0, changed: NaN});
-			continue;
-		}
-
 		// An added key with the same value as a removed key is a rename (e.g. moving keys to another category),
 		// which is not a change of translation.
 		const removedValues = new Map();
@@ -147,7 +141,7 @@ async function collectLocaleChanges(github, owner, repo, pr, locales) {
 }
 
 /**
- * @return {Promise<Record<string, unknown> | null>} null if failed to parse
+ * @return {Promise<Record<string, unknown>>}
  */
 async function fetchTranslation(github, owner, repo, path, ref) {
 	const response = await github.rest.repos.getContent({
@@ -158,8 +152,7 @@ async function fetchTranslation(github, owner, repo, path, ref) {
 		const parsed = json5.parse(String(response.data));
 		return parsed?.translation ?? {};
 	} catch (e) {
-		console.warn(`failed to parse ${path}@${ref}: ${e}`);
-		return null;
+		throw new Error(`failed to parse ${path}@${ref}`, {cause: e});
 	}
 }
 
@@ -182,32 +175,27 @@ async function findExistingComment(github, owner, repo, issueNumber) {
 	return comments.find(c => c.user?.type === 'Bot' && c.body?.startsWith(COMMENT_MARKER));
 }
 
-function buildComment(owner, repo, author, results) {
+function buildComment(owner, repo, results) {
 	const lines = [
 		COMMENT_MARKER,
 		'### Localization changes',
 		'',
-		'This pull request adds or changes translations for the following languages.',
+		'This pull request changes translations for the following languages.',
 		'',
 	];
 
-	for (const {locale, added, changed, maintainers, isMaintainer} of results) {
+	for (const {locale, maintainers, isMaintainer} of results) {
 		const discussion = `https://github.com/${owner}/${repo}/discussions/${locale.discussionNumber}`;
-		const stats = Number.isNaN(changed) ? 'failed to parse the file' : `${added} added, ${changed} changed`;
-		lines.push(`#### \`${locale.id}\` (${stats})`);
-		lines.push('');
+		let status;
 		if (isMaintainer) {
-			lines.push(`The author (\`${author}\`) is a maintainer of this language.`);
+			status = 'the author is a maintainer';
 		} else if (maintainers.length === 0) {
-			lines.push(`The author is not a maintainer of this language, and no maintainers are registered in \`.github/scripts/locales.mjs\`. See the [tracking discussion](${discussion}).`);
+			status = 'no maintainers are registered in `.github/scripts/locales.mjs`';
 		} else {
-			lines.push(`The author is not a maintainer of this language. Maintainers ([tracking discussion](${discussion})):`);
-			lines.push('');
-			lines.push('```');
-			lines.push(maintainers.map(m => `@${m}`).join(' '));
-			lines.push('```');
+			const mentions = maintainers.map(m => `@${m}`).join(' ');
+			status = maintainers.length === 1 ? `\`${mentions}\` is the maintainer` : `\`${mentions}\` are the maintainers`;
 		}
-		lines.push('');
+		lines.push(`- [\`${locale.id}\`](${discussion}): ${status}`);
 	}
 
 	return lines.join('\n');
