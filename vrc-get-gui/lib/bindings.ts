@@ -199,7 +199,7 @@ export type RustError = ({ type: "Unrecoverable"; message: string }) & { body?: 
 	type: "Localizable",
 } & LocalizableRustError | { type: "Handleable"; message: string; body: HandleableRustError };
 
-export type SetupPages = "Appearance" | "UnityHub" | "ProjectPath" | "Backups" | "SystemSetting";
+export type SetupPages = "Appearance" | "UnityHub" | "Unity" | "ProjectPath" | "Backups" | "SystemSetting";
 
 export type TauriAddProjectWithPickerResult = "NoFolderSelected" | "InvalidSelection" | "AlreadyAdded" | "Successful";
 

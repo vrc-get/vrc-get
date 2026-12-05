@@ -7,6 +7,8 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
+import { LoaderCircle } from "lucide-react";
+import { WarningMessage } from "@/components/common-setting-parts";
 import { Button } from "@/components/ui/button";
 import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { UnitySelectorDialog } from "@/components/unity-selector-dialog";
@@ -14,7 +16,44 @@ import { commands, type TauriUnityVersions } from "@/lib/bindings";
 import { type DialogContext, openSingleDialog } from "@/lib/dialog";
 import i18next, { tc } from "@/lib/i18n";
 import { toastError, toastNormal, toastThrownError } from "@/lib/toast";
+import { useRecheckUnity } from "@/lib/unity-detection";
 import { parseUnityVersion } from "@/lib/version";
+
+type UnityInstallations = TauriUnityVersions["unity_paths"];
+
+type FoundUnity =
+	| { type: "exact"; installations: UnityInstallations }
+	| {
+			type: "alternative";
+			alternativeVersion: string;
+			installations: UnityInstallations;
+	  };
+
+function findUnityToOpen(
+	unityVersions: TauriUnityVersions,
+	unityVersion: string,
+): FoundUnity | null {
+	const installations = unityVersions.unity_paths.filter(
+		([_p, v, _i]) => v === unityVersion,
+	);
+	if (installations.length !== 0) return { type: "exact", installations };
+
+	const alternativeVersion =
+		parseUnityVersion(unityVersion)?.chinaIncrement == null
+			? `${unityVersion}c1`
+			: unityVersion.replace(/c\d+$/, "");
+	const altInstallations = unityVersions.unity_paths.filter(
+		([_p, v, _i]) => v === alternativeVersion,
+	);
+	if (altInstallations.length !== 0)
+		return {
+			type: "alternative",
+			alternativeVersion,
+			installations: altInstallations,
+		};
+
+	return null;
+}
 
 export async function openUnity(
 	projectPath: string,
@@ -38,66 +77,53 @@ export async function openUnity(
 		return;
 	}
 
-	let foundVersions = unityVersions.unity_paths.filter(
-		([_p, v, _i]) => v === unityVersion,
-	);
+	let found = findUnityToOpen(unityVersions, unityVersion);
 
-	if (foundVersions.length === 0) {
+	if (found?.type !== "exact") {
 		if (await commands.environmentIsLoadingFromUnityHubInProgress()) {
 			toastNormal(tc("projects:toast:loading unity from unity hub"));
 			await commands.environmentWaitForUnityHubUpdate();
 			unityVersions = await commands.environmentUnityVersions();
-			foundVersions = unityVersions.unity_paths.filter(
-				([_p, v, _i]) => v === unityVersion,
-			);
+			found = findUnityToOpen(unityVersions, unityVersion);
 		}
 	}
 
-	if (foundVersions.length === 0) {
-		// if requested version is not china version and china version is available, suggest to use china version
-		// if requested version is china version and international version is available, suggest to use international version
-		const askForChina = parseUnityVersion(unityVersion)?.chinaIncrement == null;
-		const altVersion = askForChina
-			? `${unityVersion}c1`
-			: unityVersion.replace(/c\d+$/, "");
-		const altInstalls = unityVersions.unity_paths.filter(
-			([, v]) => v === altVersion,
-		);
-		if (altInstalls.length !== 0) {
-			if (
-				await openSingleDialog(
-					askForChina ? AskForChinaRevision : AskForInternationalRevision,
-					{
-						expectedVersion: unityVersion,
-						alternativeVersion: altVersion,
-					},
-				)
-			) {
-				await openUnityWith(altInstalls, selectedPath, projectPath);
-			}
-			return;
-		}
+	if (found == null) {
 		// If there is revision information, we can ask unity hub for install
-		if (unityRevision) {
-			await openSingleDialog(UnityInstallWindow, {
-				expectedVersion: unityVersion,
-				installWithUnityHubLink: `unityhub://${unityVersion}/${unityRevision}`,
-			});
-		} else {
+		if (!unityRevision) {
 			toastError(
 				tc("projects:toast:match version unity not found", {
 					unity: unityVersion,
 				}),
 			);
+			return;
 		}
-		return;
+		found = await openSingleDialog(UnityInstallWindow, {
+			expectedVersion: unityVersion,
+			installWithUnityHubLink: `unityhub://${unityVersion}/${unityRevision}`,
+		});
+		if (found == null) return;
 	}
 
-	await openUnityWith(foundVersions, selectedPath, projectPath);
+	if (found.type === "alternative") {
+		// if requested version is not china version and china version is available, suggest using china version
+		// if requested version is china version and international version is available, suggest using international version
+		const askForChina = parseUnityVersion(unityVersion)?.chinaIncrement == null;
+		const useAlternative = await openSingleDialog(
+			askForChina ? AskForChinaRevision : AskForInternationalRevision,
+			{
+				expectedVersion: unityVersion,
+				alternativeVersion: found.alternativeVersion,
+			},
+		);
+		if (!useAlternative) return;
+	}
+
+	await openUnityWith(found.installations, selectedPath, projectPath);
 }
 
 async function openUnityWith(
-	foundVersions: TauriUnityVersions["unity_paths"],
+	foundVersions: UnityInstallations,
 	selectedPath: string | null,
 	projectPath: string,
 ) {
@@ -155,8 +181,13 @@ function UnityInstallWindow({
 }: {
 	expectedVersion: string;
 	installWithUnityHubLink: string;
-	dialog: DialogContext<void>;
+	dialog: DialogContext<FoundUnity | null>;
 }) {
+	const { rechecking, notFound, recheck } = useRecheckUnity(
+		(unityVersions) => findUnityToOpen(unityVersions, expectedVersion),
+		(found) => dialog.close(found),
+	);
+
 	const openUnityHub = async () => {
 		await commands.utilOpenUrlNocheck(installWithUnityHubLink);
 	};
@@ -170,12 +201,29 @@ function UnityInstallWindow({
 						unity: expectedVersion,
 					})}
 				</p>
+				{notFound && (
+					<div className={"mt-2"}>
+						<WarningMessage>
+							{tc("projects:dialog:unity still not found", {
+								unity: expectedVersion,
+							})}
+						</WarningMessage>
+					</div>
+				)}
 			</div>
 			<DialogFooter className={"gap-2"}>
 				<Button onClick={openUnityHub}>
 					{tc("projects:dialog:open unity hub")}
 				</Button>
-				<Button onClick={() => dialog.close()} className="mr-1">
+				<Button onClick={recheck} disabled={rechecking} aria-busy={rechecking}>
+					<span className="inline-flex items-center gap-2">
+						{rechecking && (
+							<LoaderCircle className="size-4 animate-spin" aria-hidden />
+						)}
+						{tc("projects:dialog:recheck unity")}
+					</span>
+				</Button>
+				<Button onClick={() => dialog.close(null)} className="mr-1">
 					{tc("general:button:close")}
 				</Button>
 			</DialogFooter>

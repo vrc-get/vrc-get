@@ -9,7 +9,7 @@
 
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	type RegisteredRouter,
 	useLocation,
@@ -21,6 +21,7 @@ import {
 	CircleArrowUp,
 	Info,
 	List,
+	LoaderCircle,
 	Package,
 	Settings,
 	Wrench,
@@ -31,6 +32,7 @@ import {
 	GuiCompactSwitch,
 	LanguageSelector,
 	ThemeSelector,
+	WarningMessage,
 } from "@/components/common-setting-parts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -40,6 +42,7 @@ import {
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
+	DialogTitle,
 	DialogTrigger,
 } from "@/components/ui/dialog";
 import {
@@ -52,14 +55,16 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { commands } from "@/lib/bindings";
+import { commands, type TauriUnityVersions } from "@/lib/bindings";
 import {
 	availableUpdateQuery,
 	checkForUpdateAndShowResult,
 } from "@/lib/check-for-update";
+import { type DialogContext, openSingleDialog } from "@/lib/dialog";
 import { useGlobalInfo } from "@/lib/global-info";
-import { tc } from "@/lib/i18n";
-import { toastNormal } from "@/lib/toast";
+import { tc, tt } from "@/lib/i18n";
+import { toastNormal, toastSuccess, toastThrownError } from "@/lib/toast";
+import { useRecheckUnity } from "@/lib/unity-detection";
 
 export function SideBar({ className }: { className?: string }) {
 	"use client";
@@ -77,6 +82,11 @@ export function SideBar({ className }: { className?: string }) {
 	});
 
 	const availableUpdate = useQuery(availableUpdateQuery);
+
+	const unityVersions = useQuery({
+		queryKey: ["environmentUnityVersions"],
+		queryFn: commands.environmentUnityVersions,
+	}).data;
 
 	const copyVersionName = () => {
 		if (globalInfo.version != null) {
@@ -101,6 +111,9 @@ export function SideBar({ className }: { className?: string }) {
 				<SideBarItem href={"/log"} text={tc("logs")} icon={AlignLeft} />
 				{isDev && <DevMenu />}
 				<div className={"grow"} />
+				{unityVersions?.unity_paths.length === 0 && (
+					<UnityNotInstalledButton unityVersions={unityVersions} />
+				)}
 				{isBadHostName.data && <BadHostNameDialogButton />}
 				{availableUpdate.data != null && (
 					<SideBarButton
@@ -180,6 +193,124 @@ function BadHostNameDialogButton() {
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+function UnityNotInstalledButton({
+	unityVersions,
+}: {
+	unityVersions: TauriUnityVersions;
+}) {
+	return (
+		<SideBarButton
+			icon={CircleAlert}
+			className="bg-warning/20 hover:bg-warning/30 dark:hover:bg-warning/30"
+			onClick={() =>
+				void openSingleDialog(UnityNotInstalledDialog, { unityVersions })
+			}
+		>
+			{tc("sidebar:unity not installed")}
+		</SideBarButton>
+	);
+}
+
+function UnityNotInstalledDialog({
+	unityVersions,
+	dialog,
+}: {
+	unityVersions: TauriUnityVersions;
+	dialog: DialogContext<void>;
+}) {
+	const queryClient = useQueryClient();
+	const unityVersion = unityVersions.recommended_6000_0_version;
+
+	const { data: unityHubInstalled } = useQuery({
+		queryKey: ["environmentGetSettings"],
+		queryFn: commands.environmentGetSettings,
+		select: (settings) => !!settings.unity_hub,
+	});
+
+	const { rechecking, notFound, recheck } = useRecheckUnity(
+		(unityVersions) => (unityVersions.unity_paths.length !== 0 ? true : null),
+		() => {
+			dialog.close();
+			toastSuccess(tc("sidebar:toast:unity found"));
+		},
+	);
+
+	const openUnityHub = async () => {
+		try {
+			await commands.utilOpenUrlNocheck(
+				unityVersions.install_recommended_6000_0_version_link,
+			);
+		} catch (e) {
+			console.error(e);
+			toastThrownError(e);
+		}
+	};
+
+	const checkInstallation = () => {
+		recheck();
+		// Unity Hub might be installed after the last check
+		void queryClient.invalidateQueries({
+			queryKey: ["environmentGetSettings"],
+		});
+	};
+
+	return (
+		<>
+			<DialogTitle>{tc("sidebar:dialog:unity not installed")}</DialogTitle>
+			<p className={"whitespace-normal"}>
+				{tc("sidebar:dialog:unity not installed description")}
+			</p>
+			<p className={"whitespace-normal"}>
+				{tc("sidebar:dialog:vrchat recommends unity", { unity: unityVersion })}
+			</p>
+			<p className={"whitespace-normal"}>
+				{tc("sidebar:dialog:install with unity hub")}
+			</p>
+			{unityHubInstalled === false && (
+				<WarningMessage>
+					{tc("sidebar:dialog:unity hub not found")}
+				</WarningMessage>
+			)}
+			{notFound && (
+				<WarningMessage>
+					{tc("projects:dialog:unity still not found", { unity: unityVersion })}
+				</WarningMessage>
+			)}
+			<div className={"flex flex-row flex-wrap gap-2"}>
+				{unityHubInstalled === false && (
+					<Button
+						onClick={() =>
+							commands.utilOpenUrl(tt("setup:unity-hub:unity hub link"))
+						}
+					>
+						{tc("setup:unity-hub:download unity hub from unity.com")}
+					</Button>
+				)}
+				<Button onClick={openUnityHub}>
+					{tc("projects:dialog:open unity hub")}
+				</Button>
+				<Button
+					onClick={checkInstallation}
+					disabled={rechecking}
+					aria-busy={rechecking}
+				>
+					<span className="inline-flex items-center gap-2">
+						{rechecking && (
+							<LoaderCircle className="size-4 animate-spin" aria-hidden />
+						)}
+						{tc("projects:dialog:recheck unity")}
+					</span>
+				</Button>
+			</div>
+			<DialogFooter>
+				<Button onClick={() => dialog.close()}>
+					{tc("general:button:close")}
+				</Button>
+			</DialogFooter>
+		</>
 	);
 }
 
