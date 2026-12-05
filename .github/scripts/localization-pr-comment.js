@@ -120,11 +120,26 @@ async function collectLocaleChanges(github, owner, repo, pr, locales) {
 			continue;
 		}
 
+		// An added key with the same value as a removed key is a rename (e.g. moving keys to another category),
+		// which is not a change of translation.
+		const removedValues = new Map();
+		for (const [key, value] of Object.entries(before)) {
+			if (Object.hasOwn(after, key)) continue;
+			const json = JSON.stringify(value);
+			removedValues.set(json, (removedValues.get(json) ?? 0) + 1);
+		}
+
 		let added = 0;
 		let changed = 0;
 		for (const [key, value] of Object.entries(after)) {
-			if (!Object.hasOwn(before, key)) added++;
-			else if (JSON.stringify(before[key]) !== JSON.stringify(value)) changed++;
+			const json = JSON.stringify(value);
+			if (Object.hasOwn(before, key)) {
+				if (JSON.stringify(before[key]) !== json) changed++;
+			} else if (removedValues.get(json) > 0) {
+				removedValues.set(json, removedValues.get(json) - 1);
+			} else {
+				added++;
+			}
 		}
 		result.push({locale, added, changed});
 	}
