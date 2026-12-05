@@ -29,48 +29,65 @@ export default [
 		id: 'ja',
 		discussionNumber: 855,
 		replyId: 'DC_kwDOIza9ks4AjSve',
-		maintainers: [],
+		maintainers: [
+			22656849, // anatawa12
+			61457993, // Sayamame-beans
+		],
 	},
 	{
 		id: 'de',
 		discussionNumber: 860,
 		replyId: 'DC_kwDOIza9ks4AjS5I',
-		maintainers: [],
+		maintainers: [
+			8122264, // JustBuddy
+		],
 	},
 	{
 		id: 'zh_hans',
 		discussionNumber: 888,
 		replyId: 'DC_kwDOIza9ks4AjUwo',
-		maintainers: [],
+		maintainers: [
+			63995099, // lonelyicer
+		],
 	},
 	{
 		id: 'fr',
 		discussionNumber: 909,
 		replyId: 'DC_kwDOIza9ks4Aji4V',
-		maintainers: [],
+		maintainers: [
+			4519853, // Spokeek
+		],
 	},
 	{
 		id: 'zh_hant',
 		discussionNumber: 1443,
 		replyId: 'DC_kwDOIza9ks4An6A8',
-		maintainers: [],
+		maintainers: [
+			97604181, // yelandiealma
+		],
 	},
 	{
 		id: 'ko',
 		discussionNumber: 1823,
 		replyId: 'DC_kwDOIza9ks4AswKE',
-		maintainers: [],
+		maintainers: [
+			17797795, // CirnoV
+		],
 	},
 	{
 		id: 'es',
 		discussionNumber: 3122,
 		replyId: 'DC_kwDOIza9ks4BEqzH',
-		maintainers: [],
+		maintainers: [
+			20586532, // xaeky
+		],
 	},
 	{
 		id: 'ru',
 		discussionNumber: 3123,
 		replyId: 'DC_kwDOIza9ks4BEqzG',
-		maintainers: [],
+		maintainers: [
+			97440819, // HugPhiluu
+		],
 	},
 ];
