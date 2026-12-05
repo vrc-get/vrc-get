@@ -235,8 +235,11 @@ export function ProjectRow({
 						<ButtonDisabledIfInvalid
 							onClick={async () => {
 								try {
+									const projectBackupInformation =
+										await commands.projectBackupInformation();
 									await openSingleDialog(BackupProjectDialog, {
 										projectPath: project.path,
+										projectBackupInformation,
 									});
 								} catch (e) {
 									console.error(e);
@@ -431,8 +434,11 @@ async function migrateVpm(projectPath: string) {
 			break;
 		}
 		case "backupArchive": {
+			const projectBackupInformation =
+				await commands.projectBackupInformation();
 			const result = await dialog.ask(BackupProjectDialog, {
 				projectPath,
+				projectBackupInformation,
 			});
 			if (result === "cancelled") {
 				return;

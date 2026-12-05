@@ -78,6 +78,7 @@
     "setup:project-path:description": "使用 ALCOM 创建项目时，项目将保存在此位置。<br/>稍后您可以在设置界面更改这个设置。",
 
     "setup:steps card:Backups": "备份设置",
+    "projects:dialog:select backup location": "选择备份保存位置",
     "setup:backups:heading": "项目备份设置",
     "setup:backups:location": "备份保存位置",
     "setup:backups:location description": "备份项目时，备份存档文件将保存在此路径下。<br/>稍后您可以在设置界面更改这个设置。",

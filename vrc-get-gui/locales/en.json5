@@ -202,6 +202,7 @@
     "projects:toast:project migrated": "Project was migrated successfully.",
 
     "projects:dialog:backup header": "Backup Project",
+    "projects:dialog:select backup location": "Select backup location",
     "projects:dialog:creating backup of...": "Creating a backup of <b>{{name}}</b> ...",
     "projects:dialog:proceed k/n": "Processing {{count}}/{{total}} entries",
     "projects:toast:backup canceled": "Backup was canceled.",

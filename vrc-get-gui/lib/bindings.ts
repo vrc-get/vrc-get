@@ -90,7 +90,8 @@ export const commands = {
 	projectIsUnityLaunching: (projectPath: string) => __TAURI_INVOKE<boolean>("project_is_unity_launching", { projectPath }),
 	projectUnityStatus: (projectPath: string) => __TAURI_INVOKE<TauriUnityProjectStatus>("project_unity_status", { projectPath }),
 	projectBringUnityToFront: (projectPath: string) => __TAURI_INVOKE<TauriUnityWindowActionResult>("project_bring_unity_to_front", { projectPath }),
-	projectCreateBackup: (channel: string, projectPath: string) => __TAURI_INVOKE<AsyncCallResult<TauriCreateBackupProgress, TauriCreateBackupResult>>("project_create_backup", { channel, projectPath }),
+	projectBackupInformation: () => __TAURI_INVOKE<TauriProjectBackupInformation>("project_backup_information"),
+	projectCreateBackup: (channel: string, projectPath: string, backupBasePath: string) => __TAURI_INVOKE<AsyncCallResult<TauriCreateBackupProgress, TauriCreateBackupResult>>("project_create_backup", { channel, projectPath, backupBasePath }),
 	projectGetCustomUnityArgs: (projectPath: string) => __TAURI_INVOKE<string[] | null>("project_get_custom_unity_args", { projectPath }),
 	projectSetCustomUnityArgs: (projectPath: string, args: string[] | null) => __TAURI_INVOKE<boolean>("project_set_custom_unity_args", { projectPath, args }),
 	projectGetUnityPath: (projectPath: string) => __TAURI_INVOKE<string | null>("project_get_unity_path", { projectPath }),
@@ -345,7 +346,7 @@ export type TauriPendingProjectChanges = {
 	conflicts: ([string, TauriConflictInfo])[],
 };
 
-export type TauriPickProjectBackupPathResult = { type: "NoFolderSelected" } | { type: "InvalidSelection" } | { type: "Successful" };
+export type TauriPickProjectBackupPathResult = { type: "NoFolderSelected" } | { type: "InvalidSelection" } | { type: "Successful"; new_path: string };
 
 export type TauriPickProjectDefaultPathResult = { type: "NoFolderSelected" } | { type: "InvalidSelection" } | { type: "Successful"; new_path: string };
 
@@ -367,6 +368,11 @@ export type TauriProject = {
 	favorite: boolean,
 	is_exists: boolean,
 	is_valid: boolean,
+};
+
+export type TauriProjectBackupInformation = {
+	recent_backup_locations: string[],
+	default_path: string,
 };
 
 export type TauriProjectCreationInformation = {

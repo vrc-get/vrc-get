@@ -753,8 +753,11 @@ function DropdownMenuContentBody({
 
 	const onBackup = async () => {
 		try {
+			const projectBackupInformation =
+				await commands.projectBackupInformation();
 			await openSingleDialog(BackupProjectDialog, {
 				projectPath,
+				projectBackupInformation,
 			});
 		} catch (e) {
 			console.error(e);
