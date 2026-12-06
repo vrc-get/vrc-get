@@ -22,3 +22,16 @@ pub async fn unity_dependency_check(
     let version = unity_version.as_deref().and_then(UnityVersion::parse);
     Ok(unity_dependency::check(Path::new(&unity_path), version, batch_mode).await)
 }
+
+#[tauri::command]
+#[specta::specta]
+pub async fn unity_dependency_install_rosetta() -> Result<(), RustError> {
+    cfg_select! {
+        target_os = "macos" => {
+            Ok(unity_dependency::rosetta::install().await?)
+        }
+        _ => {
+            Err(RustError::unrecoverable_str("Rosetta is only for macOS"))
+        }
+    }
+}

@@ -21,6 +21,7 @@ import {
 	openSingleDialog,
 } from "@/lib/dialog";
 import { tc } from "@/lib/i18n";
+import { toastThrownError } from "@/lib/toast";
 
 interface CheckTarget {
 	unityPath: string;
@@ -125,6 +126,11 @@ function MissingUnityDependencyDialog({
 }
 
 function RosettaBody({ stillMissing }: { stillMissing: boolean }) {
+	const install = useMutation({
+		mutationFn: commands.unityDependencyInstallRosetta,
+		onError: toastThrownError,
+	});
+
 	return (
 		<>
 			<DialogTitle>{tc("projects:dialog:rosetta required")}</DialogTitle>
@@ -137,6 +143,13 @@ function RosettaBody({ stillMissing }: { stillMissing: boolean }) {
 						</WarningMessage>
 					</div>
 				)}
+				<Button
+					className={"mt-2"}
+					onClick={() => install.mutate()}
+					disabled={install.isPending}
+				>
+					{tc("projects:dialog:install rosetta")}
+				</Button>
 			</div>
 		</>
 	);

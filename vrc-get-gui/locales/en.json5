@@ -199,6 +199,7 @@
     "projects:dialog:rosetta required": "Rosetta 2 Is Required",
     "projects:dialog:rosetta required description": "This Unity version uses components that require Rosetta 2, but Rosetta 2 is not installed. Without Rosetta 2, Unity freezes while opening the project.",
     "projects:dialog:rosetta still not installed": "Rosetta 2 is not installed yet. If the installation is in progress, please try again after it finishes.",
+    "projects:dialog:install rosetta": "Install Rosetta 2",
     "projects:dialog:recheck unity dependency": "Check Installation",
     "projects:dialog:continue without unity dependency": "Continue Anyway",
     "projects:toast:invalid project unity version": "We couldn't detect suitable Unity installations.",

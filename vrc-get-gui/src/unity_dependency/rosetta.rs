@@ -15,6 +15,9 @@ use std::path::Path;
 use tokio::io::AsyncReadExt;
 use vrc_get_vpm::version::{ReleaseType, UnityVersion};
 
+// x86_64-only app bundled by xtask/src/bundle_alcom/app.rs. Launching it makes macOS offer to install Rosetta.
+const HELPER_APP: &str = "../Helpers/ALCOM Rosetta Helper.app";
+
 // The same file Unity checks for.
 const ROSETTA_RUNTIME: &str = "/Library/Apple/usr/lib/libRosettaAot.dylib";
 
@@ -32,6 +35,28 @@ const UNITY_PROMPTS_ROSETTA_SINCE: &[UnityVersion] = &[
 
 const CPU_TYPE_X86_64: i32 = 0x0100_0007;
 const CPU_TYPE_ARM64: i32 = 0x0100_000c;
+
+pub async fn install() -> io::Result<()> {
+    let exe = std::env::current_exe()?;
+    let helper = exe
+        .parent()
+        .ok_or_else(|| io::Error::other("ALCOM executable has no parent"))?
+        .join(HELPER_APP);
+    if !helper.is_dir() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("Rosetta helper not found at {}", helper.display()),
+        ));
+    }
+    match crate::os::launch_app_bundle(&helper).await {
+        // Without Rosetta the launch always fails, but macOS asks the user to install Rosetta.
+        Err(e) if !Path::new(ROSETTA_RUNTIME).exists() => {
+            log::info!("launching the Rosetta helper failed as expected: {e}");
+            Ok(())
+        }
+        result => result,
+    }
+}
 
 pub(super) async fn is_missing(
     app_path: &Path,
