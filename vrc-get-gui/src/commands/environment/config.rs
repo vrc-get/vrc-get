@@ -74,6 +74,7 @@ pub async fn environment_set_project_sorting(
 pub enum SetupPages {
     Appearance,
     UnityHub,
+    Unity,
     ProjectPath,
     Backups,
     SystemSetting,
@@ -87,6 +88,7 @@ impl SetupPages {
             SetupPages::ProjectPath => 0x00000004,
             SetupPages::Backups => 0x00000008,
             SetupPages::SystemSetting => 0x00000010,
+            SetupPages::Unity => 0x00000020,
         }
     }
 
@@ -100,6 +102,7 @@ impl SetupPages {
             &[
                 SetupPages::Appearance,
                 SetupPages::UnityHub,
+                SetupPages::Unity,
                 SetupPages::ProjectPath,
                 SetupPages::Backups,
             ]
@@ -107,6 +110,7 @@ impl SetupPages {
             &[
                 SetupPages::Appearance,
                 SetupPages::UnityHub,
+                SetupPages::Unity,
                 SetupPages::ProjectPath,
                 SetupPages::Backups,
                 SetupPages::SystemSetting,
@@ -118,6 +122,7 @@ impl SetupPages {
         &[
             SetupPages::Appearance,
             SetupPages::UnityHub,
+            SetupPages::Unity,
             SetupPages::ProjectPath,
             SetupPages::Backups,
             SetupPages::SystemSetting,
@@ -128,6 +133,7 @@ impl SetupPages {
         match self {
             SetupPages::Appearance => "/setup/appearance/",
             SetupPages::UnityHub => "/setup/unity-hub/",
+            SetupPages::Unity => "/setup/unity/",
             SetupPages::ProjectPath => "/setup/project-path/",
             SetupPages::Backups => "/setup/backups/",
             SetupPages::SystemSetting => "/setup/system-setting/",

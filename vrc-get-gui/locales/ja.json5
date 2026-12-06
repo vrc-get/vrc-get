@@ -73,6 +73,12 @@
     "setup:unity-hub:detection failed description": "Unity Hubの有無をもう一度確認させるには、\"Unity Hubの有無を再確認する\"ボタンを押してください。これが機能しない場合、ALCOMはUnity Hubの検出に失敗していますので、手動でUnity Hubの場所を指定してください。",
     "setup:unity-hub:not found": "Unity Hubが見つかりませんでした。",
 
+    "setup:steps card:Unity": "Unityの設定",
+    "setup:unity:heading": "Unityのインストール",
+    "setup:unity:unity required": "プロジェクトを開くにはUnityが必要です。",
+    "setup:unity:installed": "Unity {{unity}}はインストール済みです。",
+    "setup:unity:other versions": "VRChat以外の用途などで他のバージョンのUnityが必要な場合は、Unity Hubからいつでもインストールできます。",
+
     "setup:steps card:ProjectPath": "保存先の設定",
     "setup:project-path:heading": "プロジェクト作成時の保存先",
     "setup:project-path:description": "ALCOMでプロジェクトを作成する場合、プロジェクトはこの場所に保存されます。",
@@ -97,8 +103,18 @@
 
 // Side Bar
     "sidebar:bad hostname": "PC名に問題あり",
+
     "sidebar:dialog:bad hostname": "PC名の設定に問題があります",
     "sidebar:dialog:bad hostname description": "PC名(ホスト名)に非ASCII文字(半角英数字や半角記号等ではない文字)が使用されています。<br>これはUnityで問題を引き起こす場合があります。<br>半角英数字のPC名(ホスト名)に変更することを強くお勧めします。",
+
+    "sidebar:unity not installed": "Unityがありません",
+
+    "sidebar:dialog:unity not installed": "Unityがインストールされていません",
+    "sidebar:dialog:unity not installed description": "プロジェクトを開くにはUnityが必要ですが、インストールされているUnityが1つも見つかりませんでした。",
+    "sidebar:dialog:vrchat recommends unity": "VRChat向けには、Unity {{unity}}が推奨されています。",
+    "sidebar:dialog:install with unity hub": "Unity Hubでインストールし、完了したら\"インストールを確認\"を押してください。",
+    "sidebar:dialog:unity hub not found": "Unity Hubが見つかりませんでした。UnityのインストールにはUnity Hubが必要です。<br>先にUnity Hubをインストールしてください。",
+    "sidebar:toast:unity found": "Unityが見つかりました。",
 
     "sidebar:update alcom": "ALCOMを更新する",
 
@@ -163,8 +179,10 @@
     "projects:toast:unity window not found": "このプロジェクトを開いているUnityウィンドウが見つかりませんでした。",
     "projects:toast:bring unity to front unsupported": "ご利用のプラットフォームでは、ALCOMからUnityを前面に表示させることができません。",
     "projects:dialog:unity not found": "Unityが見つかりません",
-    "projects:dialog:unity version of the project not found": "このプロジェクトで使用されているUnity {{unity}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、ALCOMを再起動してください。",
+    "projects:dialog:unity version of the project not found": "このプロジェクトで使用されているUnity {{unity}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、完了したら\"インストールを確認\"を押してください。",
     "projects:dialog:open unity hub": "Unity Hubを開く",
+    "projects:dialog:recheck unity": "インストールを確認",
+    "projects:dialog:unity still not found": "Unity {{unity}}を見つけることができませんでした。現在インストール中の場合は、完了してからもう一度お試しください。",
     "projects:dialog:select unity header": "Unityを選択",
     "projects:dialog:multiple unity found": "プロジェクトのUnityバージョン指定に一致するUnityが複数見つかりました。<br>どのUnityでプロジェクトを開くか選択してください。",
     "projects:dialog:keep using this version": "選択を保存する",
@@ -315,7 +333,7 @@
 
     "projects:manage:dialog:unity migrate header": "Unityバージョンを移行",
     "projects:dialog:migrate unity2022 patch description": "プロジェクトをUnity {{unity}}に移行します。",
-    "projects:manage:dialog:exact version unity not found for patch migration description": "推奨バージョンに一致するUnity {{unityMajor}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、ALCOMを再起動してください。",
+    "projects:manage:dialog:exact version unity not found for patch migration description": "推奨バージョンに一致するUnity {{unityMajor}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、完了したら\"インストールを確認\"を押してください。",
     "projects:manage:dialog:unity migrate finalizing...": "Unity {{unityMajor}}をバックグラウンドで起動し、移行の完了処理を行っています...",
     "projects:toast:unity migrated": "プロジェクトをUnity {{unityMajor}}に移行しました。",
 

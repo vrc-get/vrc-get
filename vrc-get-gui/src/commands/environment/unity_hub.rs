@@ -11,7 +11,7 @@ use crate::state::SettingsState;
 use log::debug;
 use std::io;
 use std::mem::forget;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 use tokio::spawn;
 use tokio::sync::Mutex;
 use tokio::sync::oneshot;
@@ -61,6 +61,7 @@ pub async fn is_loading_from_unity_hub_in_progress() -> bool {
 }
 
 pub async fn update_unity_paths_from_unity_hub(
+    app: &AppHandle,
     settings: &SettingsState,
     config: &GuiConfigState,
     io: &DefaultEnvironmentIo,
@@ -123,6 +124,7 @@ pub async fn update_unity_paths_from_unity_hub(
             for x in state.waiters {
                 x.send(tiny).ok();
             }
+            app.emit("unity-installations-updated", ()).ok();
             return result;
         }
     }
@@ -177,11 +179,12 @@ async fn update_unity_paths_from_unity_hub_impl(
 #[tauri::command]
 #[specta::specta]
 pub async fn environment_update_unity_paths_from_unity_hub(
+    app: AppHandle,
     settings: State<'_, SettingsState>,
     config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
 ) -> Result<bool, RustError> {
-    Ok(update_unity_paths_from_unity_hub(&settings, &config, &io).await?)
+    Ok(update_unity_paths_from_unity_hub(&app, &settings, &config, &io).await?)
 }
 
 #[tauri::command]
