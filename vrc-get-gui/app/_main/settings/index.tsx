@@ -826,12 +826,12 @@ function ExperimentalFeaturesCard() {
 	});
 
 	return (
-		<SettingsCard className={"flex flex-col gap-4"}>
+		<SettingsCard>
 			<h2>{tc("settings:experimental features")}</h2>
-			<p className={"text-sm whitespace-normal font-semibold"}>
+			<p className={"mt-2"}>
 				{tc("settings:experimental features description")}
 			</p>
-			<div className={"flex flex-col gap-2"}>
+			<div className={"mt-4 flex flex-col gap-2"}>
 				<h3>{tc("settings:packages")}</h3>
 				<label className={"flex items-center gap-2"}>
 					<Checkbox
