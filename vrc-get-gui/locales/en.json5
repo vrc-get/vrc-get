@@ -249,7 +249,6 @@
     "projects:manage:manage packages": "Manage Packages",
     "projects:manage:hidden packages": "Hidden Packages",
     "projects:manage:tooltip:refresh packages": "Refresh Packages",
-    "projects:manage:button:upgrade all": "Upgrade All (Latest)",
     "projects:manage:button:upgrade all stable": "Upgrade All (Stable)",
     "projects:manage:button:upgrade all non-breaking": "Upgrade All (Non-Breaking)",
     "projects:manage:button:upgrade all prerelease": "Upgrade All (Include Prerelease)",
@@ -275,7 +274,6 @@
     "projects:manage:menuitem:see documentation": "See Documentation",
     // note for translators: this key is used for button for installing or upgrading to the latest version of selected packages.
     //     It might be better to write both upgrade and latest depending on the language I think.
-    "projects:manage:button:install selected latest": "Install Selected (Latest)",
     "projects:manage:button:install selected stable latest": "Install Selected (Stable)",
     "projects:manage:button:install selected non-breaking": "Install Selected (Non-Breaking)",
     "projects:manage:button:install selected prerelease": "Install Selected (Include Prerelease)",
