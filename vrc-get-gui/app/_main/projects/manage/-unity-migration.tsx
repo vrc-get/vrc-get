@@ -29,6 +29,7 @@ import { type DialogContext, showDialog } from "@/lib/dialog";
 import { tc, tt } from "@/lib/i18n";
 import { queryClient } from "@/lib/query-client";
 import { toastError, toastSuccess, toastThrownError } from "@/lib/toast";
+import { confirmUnityDependencies } from "@/lib/unity-dependency";
 import { useRecheckUnity } from "@/lib/unity-detection";
 import {
 	compareUnityVersionString,
@@ -122,6 +123,16 @@ export async function unityVersionChange({
 			if (selected == null) return;
 			unityPath = selected.unityPath;
 		}
+
+		const unityVersion =
+			findResult.installations.find(([p]) => p === unityPath)?.[1] ?? null;
+		const confirmed = await confirmUnityDependencies(
+			unityPath,
+			unityVersion,
+			dialog,
+			{ batchMode: true },
+		);
+		if (!confirmed) return;
 
 		let migrateProjectPath: string;
 		switch (backupType) {

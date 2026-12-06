@@ -50,6 +50,7 @@ pub(crate) use async_command::AsyncCommandContext;
 mod environment;
 mod project;
 mod start;
+mod unity_dependency;
 mod uri_custom_scheme;
 mod util;
 
@@ -162,6 +163,7 @@ pub(crate) fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         project::project_set_unity_path,
         project::project_set_display_name,
         project::project_clear_display_name,
+        unity_dependency::unity_dependency_check,
         util::util_open,
         util::util_open_url,
         util::util_open_url_nocheck,
@@ -280,6 +282,7 @@ pub(crate) fn export_ts() {
             project::project_set_unity_path,
             project::project_set_display_name,
             project::project_clear_display_name,
+            unity_dependency::unity_dependency_check,
             util::util_open,
             util::util_open_url,
             util::util_open_url_nocheck,

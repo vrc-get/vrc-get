@@ -97,6 +97,7 @@ export const commands = {
 	projectSetUnityPath: (projectPath: string, unityPath: string | null) => __TAURI_INVOKE<boolean>("project_set_unity_path", { projectPath, unityPath }),
 	projectSetDisplayName: (projectPath: string, displayName: string) => __TAURI_INVOKE<boolean>("project_set_display_name", { projectPath, displayName }),
 	projectClearDisplayName: (projectPath: string) => __TAURI_INVOKE<boolean>("project_clear_display_name", { projectPath }),
+	unityDependencyCheck: (unityPath: string, unityVersion: string | null, batchMode: boolean) => __TAURI_INVOKE<MissingUnityDependency | null>("unity_dependency_check", { unityPath, unityVersion, batchMode }),
 	utilOpen: (path: string, ifNotExists: OpenOptions) => __TAURI_INVOKE<null>("util_open", { path, ifNotExists }),
 	utilOpenUrl: (url: string) => __TAURI_INVOKE<null>("util_open_url", { url }),
 	utilOpenUrlNocheck: (url: string) => __TAURI_INVOKE<null>("util_open_url_nocheck", { url }),
@@ -192,6 +193,8 @@ export type LogEntry_Serialize = {
 };
 
 export type LogLevel = "Error" | "Warn" | "Info" | "Debug" | "Trace";
+
+export type MissingUnityDependency = { type: "Rosetta" };
 
 export type OpenOptions = "ErrorIfNotExists" | "CreateFolderIfNotExists" | "OpenParentIfNotExists";
 

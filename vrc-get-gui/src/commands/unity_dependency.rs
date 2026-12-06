@@ -1,0 +1,24 @@
+/*
+ * Copyright (c) 2026 anatawa12 and other contributors
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org.
+ */
+
+use crate::commands::prelude::*;
+use crate::unity_dependency::{self, MissingUnityDependency};
+use std::path::Path;
+use vrc_get_vpm::version::UnityVersion;
+
+#[tauri::command]
+#[specta::specta]
+pub async fn unity_dependency_check(
+    unity_path: String,
+    unity_version: Option<String>,
+    batch_mode: bool,
+) -> Result<Option<MissingUnityDependency>, RustError> {
+    let version = unity_version.as_deref().and_then(UnityVersion::parse);
+    Ok(unity_dependency::check(Path::new(&unity_path), version, batch_mode).await)
+}
