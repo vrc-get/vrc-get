@@ -201,10 +201,9 @@ fn launch_new_app_with_ns_workspace(
                 &configuration,
                 Some(&*block2::RcBlock::new(
                     move |_: *mut NSRunningApplication, err: *mut NSError| {
-                        let result = if !err.is_null() {
-                            Err(io::Error::other(&*err))
-                        } else {
-                            Ok(())
+                        let result = match Retained::retain(err) {
+                            Some(err) => Err(io::Error::other(err)),
+                            None => Ok(()),
                         };
 
                         on_result(result);
