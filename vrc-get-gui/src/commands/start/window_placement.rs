@@ -19,6 +19,46 @@ use crate::config::WindowPosition;
 use sizes::{NativePosition, NativeRect, NativeSize};
 use tauri::{LogicalSize, WebviewWindow};
 
+/// 'fixed' version of [`WebviewWindow::inner_size`].
+/// Returns the logical size of the window to be saved and restored with
+/// [`tauri::WebviewWindowBuilder::inner_size`].
+///
+/// On Linux, tao uses the size of window received with `configure-event` in [`WebviewWindow::inner_size`],
+/// which includes title bar and shadows (client-side decorations) on Wayland,
+/// violating "excluding the title bar and borders" in [`WebviewWindow::inner_size`] documentation.
+/// On the other hand, [`tauri::WebviewWindowBuilder::inner_size`] works correctly:
+/// tao passes to (`gtk_window_set_default_size`), which does not include title bar and borders correctly.
+///
+/// ALCOM used to use [`WebviewWindow::inner_size`] as the source of window size and
+/// restore them with [`tauri::WebviewWindowBuilder::inner_size`].
+/// As a result, ALCOM window size becomes larger and larger as client-side decorations size. [`#3386`]
+///
+/// This is reported as [#1464], but I work around this by querying
+/// `gtk_window_get_size` through [`gtk::prelude::GtkWindowExt::size`] on the main thread for earlier fix.
+///
+/// [`#3386`]: https://github.com/vrc-get/vrc-get/issues/3386
+/// [#1464]: https://github.com/tauri-apps/tao/issues/1464
+pub(super) async fn get_size(window: &WebviewWindow) -> tauri::Result<LogicalSize<u32>> {
+    cfg_select! {
+        target_os = "linux" => {
+            use gtk::prelude::GtkWindowExt;
+
+            // GTK objects must be used on the main thread.
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            let cloned = window.clone();
+            window.run_on_main_thread(move || {
+                // we're on the main thread so this returns immediately
+                let _ = tx.send(cloned.gtk_window().map(|window| window.size()));
+            })?;
+            let (width, height) = rx
+                .await
+                .map_err(|_| tauri::Error::FailedToReceiveMessage)??;
+            Ok(LogicalSize::new(width.max(0) as u32, height.max(0) as u32))
+        }
+        _ => Ok(window.inner_size()?.to_logical(window.scale_factor()?)),
+    }
+}
+
 pub(super) fn get_position(window: &WebviewWindow) -> tauri::Result<Option<WindowPosition>> {
     let position = window.outer_position()?;
     if cfg!(windows) && (position.x <= -32000 || position.y <= -32000) {

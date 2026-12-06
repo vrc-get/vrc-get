@@ -246,14 +246,16 @@ pub async fn project_reinstall_packages(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     changes: State<'_, ChangesState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
     package_ids: Vec<String>,
 ) -> Result<TauriPendingProjectChanges, RustError> {
-    let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
+    let packages = packages
+        .load(settings.inner(), &io, &http, &config, app_handle)
+        .await?;
 
     changes!(packages, changes, |collection| {
         let unity_project = load_project(project_path).await?;
@@ -268,17 +270,20 @@ pub async fn project_reinstall_packages(
 
 #[tauri::command]
 #[specta::specta]
+#[allow(clippy::too_many_arguments)]
 pub async fn project_resolve(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     changes: State<'_, ChangesState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
 ) -> Result<TauriPendingProjectChanges, RustError> {
-    let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
+    let packages = packages
+        .load(settings.inner(), &io, &http, &config, app_handle)
+        .await?;
     changes!(packages, changes, |collection| {
         let unity_project = load_project(project_path).await?;
 
@@ -348,18 +353,21 @@ pub enum TauriMigrateVrcUnityVersion {
 
 #[tauri::command]
 #[specta::specta]
+#[allow(clippy::too_many_arguments)]
 pub async fn project_migrate_vrc_unity(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
     version: TauriMigrateVrcUnityVersion,
 ) -> Result<(), RustError> {
     {
-        let settings = settings.load(io.inner()).await?;
-        let packages = packages.load(&settings, &io, &http, app_handle).await?;
+        let packages = packages
+            .load(settings.inner(), &io, &http, &config, app_handle)
+            .await?;
         let mut unity_project = load_project(project_path).await?;
 
         let installer = PackageInstaller::new(io.inner(), Some(http.inner()));
@@ -521,12 +529,15 @@ pub async fn project_migrate_project_to_vpm(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
 ) -> Result<(), RustError> {
+    let packages = packages
+        .load(settings.inner(), &io, &http, &config, app_handle)
+        .await?;
     let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
 
     let mut unity_project = load_project(project_path).await?;
     let installer = PackageInstaller::new(io.inner(), Some(http.inner()));
@@ -801,7 +812,7 @@ pub async fn project_create_backup(
             let backup_name = format!(
                 "{project_name}-{timestamp}",
                 project_name = project_name,
-                timestamp = chrono::Local::now().format("%Y-%m-%dT%H-%M-%S"),
+                timestamp = jiff::ZonedDateTime::now().strftime("%Y-%m-%dT%H-%M-%S"),
             );
 
             super::create_dir_all_with_err(&backup_dir).await?;

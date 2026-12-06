@@ -36,11 +36,11 @@ jobs:
 
           - triple: x86_64-pc-windows-msvc
             on: windows-latest
-            bundles: setup-exe,setup-exe-zip,exe-updater
+            bundles: setup-exe
 
           - triple: aarch64-pc-windows-msvc
             on: windows-latest
-            bundles: setup-exe,setup-exe-zip,exe-updater
+            bundles: setup-exe
 
           - triple: universal-apple-darwin
             on: macos-26

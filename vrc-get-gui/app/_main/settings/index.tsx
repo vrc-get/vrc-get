@@ -19,7 +19,6 @@ import { RefreshCw } from "lucide-react";
 import type React from "react";
 import { Suspense, useEffect, useEffectEvent, useTransition } from "react";
 import Loading from "@/app/-loading";
-import { CheckForUpdateMessage } from "@/components/CheckForUpdateMessage";
 import {
 	BackupFormatSelect,
 	BackupPathWarnings,
@@ -61,15 +60,11 @@ import {
 import { assertNever } from "@/lib/assert-never";
 import type { OpenOptions, UnityHubAccessMethod } from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
+import { checkForUpdateAndShowResult } from "@/lib/check-for-update";
 import { type DialogContext, openSingleDialog } from "@/lib/dialog";
 import globalInfo, { useGlobalInfo } from "@/lib/global-info";
 import { tc, tt } from "@/lib/i18n";
-import {
-	toastError,
-	toastNormal,
-	toastSuccess,
-	toastThrownError,
-} from "@/lib/toast";
+import { toastError, toastSuccess, toastThrownError } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_main/settings/")({
@@ -988,22 +983,6 @@ function AlcomCard() {
 		},
 	});
 
-	const checkForUpdate = async () => {
-		try {
-			const checkVersion = await commands.utilCheckForUpdate();
-			if (checkVersion) {
-				await openSingleDialog(CheckForUpdateMessage, {
-					response: checkVersion,
-				});
-			} else {
-				toastNormal(tc("check update:toast:no updates"));
-			}
-		} catch (e) {
-			toastThrownError(e);
-			console.error(e);
-		}
-	};
-
 	const reportIssue = async () => {
 		const url = new URL("https://github.com/vrc-get/vrc-get/issues/new");
 		url.searchParams.append("labels", "bug,vrc-get-gui");
@@ -1026,7 +1005,7 @@ function AlcomCard() {
 			<h2>ALCOM</h2>
 			<div className={"flex flex-row flex-wrap gap-2"}>
 				{globalInfo.checkForUpdates && (
-					<Button onClick={checkForUpdate}>
+					<Button onClick={checkForUpdateAndShowResult}>
 						{tc("settings:check update")}
 					</Button>
 				)}

@@ -26,7 +26,7 @@ export const commands = {
 	environmentProjects: () => __TAURI_INVOKE<TauriProjects>("environment_projects"),
 	environmentFixProjectListMismatch: (pathsToRestoreProjectsFromLitedb: string[], pathsToRestoreProjectsFromSqlite: string[], pathsToRemoveProjectsFromLitedb: string[], pathsToRemoveProjectsFromSqlite: string[]) => __TAURI_INVOKE<null>("environment_fix_project_list_mismatch", { pathsToRestoreProjectsFromLitedb, pathsToRestoreProjectsFromSqlite, pathsToRemoveProjectsFromLitedb, pathsToRemoveProjectsFromSqlite }),
 	environmentAddProjectWithPicker: () => __TAURI_INVOKE<TauriAddProjectWithPickerResult>("environment_add_project_with_picker"),
-	environmentRemoveProjectByPath: (projectPath: string, directory: boolean) => __TAURI_INVOKE<null>("environment_remove_project_by_path", { projectPath, directory }),
+	environmentRemoveProjectByPath: (projectPath: string, directory: boolean) => __TAURI_INVOKE<TauriRemoveProjectResult>("environment_remove_project_by_path", { projectPath, directory }),
 	environmentCopyProjectForMigration: (channel: string, sourcePath: string) => __TAURI_INVOKE<AsyncCallResult<TauriCopyProjectProgress, string>>("environment_copy_project_for_migration", { channel, sourcePath }),
 	environmentCopyProject: (channel: string, sourcePath: string, newPath: string) => __TAURI_INVOKE<AsyncCallResult<TauriCopyProjectProgress, string>>("environment_copy_project", { channel, sourcePath, newPath }),
 	environmentSetFavoriteProject: (projectPath: string, favorite: boolean) => __TAURI_INVOKE<null>("environment_set_favorite_project", { projectPath, favorite }),
@@ -112,6 +112,7 @@ export const commands = {
 	update_description: string | null,
 	updater_disabled_messages: { [key in string]: string } | null,
 } | null>("util_check_for_update"),
+	utilCheckForUpdateBackground: () => __TAURI_INVOKE<string | null>("util_check_for_update_background"),
 	utilInstallAndUpgrade: (channel: string, version: number) => __TAURI_INVOKE<AsyncCallResult<InstallUpgradeProgress, null>>("util_install_and_upgrade", { channel, version }),
 	utilIsBadHostname: () => __TAURI_INVOKE<boolean>("util_is_bad_hostname"),
 	utilPickDirectory: (current: string) => __TAURI_INVOKE<TauriPickProjectDefaultPathResult>("util_pick_directory", { current }),
@@ -416,6 +417,8 @@ export type TauriRemoteRepositoryInfo = {
 	url: string,
 	packages: TauriBasePackageInfo[],
 };
+
+export type TauriRemoveProjectResult = { type: "Successful" } | { type: "DirectoryRemovalFailed"; message: string };
 
 export type TauriRemoveReason = "Requested" | "Legacy" | "Unused";
 

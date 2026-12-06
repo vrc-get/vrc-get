@@ -459,6 +459,21 @@ function ManagePackagesHeading({
 	const { projectPath } = Route.useSearch();
 	const packageChange = useMutation(applyChangesMutation(projectPath));
 
+	// Hidden repositories may not be fetched, so when some repository is shown,
+	// we reload packages after closing the filter menu to fetch them.
+	const hiddenRepositoriesOnOpen = useRef<Set<string>>(new Set());
+	const onPackageFilterOpenChange = (open: boolean) => {
+		if (open) {
+			hiddenRepositoriesOnOpen.current = hiddenUserRepositories;
+		} else if (
+			[...hiddenRepositoriesOnOpen.current].some(
+				(id) => !hiddenUserRepositories.has(id),
+			)
+		) {
+			void queryClient.invalidateQueries({ queryKey: ["environmentPackages"] });
+		}
+	};
+
 	const setShowPrereleasePackages = useMutation({
 		mutationFn: async (shown: boolean) => {
 			await commands.environmentSetShowPrereleasePackages(shown);
@@ -606,7 +621,7 @@ function ManagePackagesHeading({
 				</DropdownMenuContent>
 			</DropdownMenu>
 
-			<DropdownMenu>
+			<DropdownMenu onOpenChange={onPackageFilterOpenChange}>
 				<DropdownMenuTrigger asChild>
 					<Button className={"shrink-0 p-3"}>
 						{tc("projects:manage:button:package filters")}
@@ -1021,7 +1036,7 @@ const PackageRow = memo(function PackageRow({
 	bulkUpdateAvailable: boolean;
 	onBulkUpdateCheckboxClick: (pkg: PackageRowInfo, shiftKey: boolean) => void;
 }) {
-	const cellClass = "p-3.5 compact:py-1";
+	const cellClass = "px-2.5 py-3 compact:py-1";
 	const noGrowCellClass = `${cellClass} w-1`;
 	const versionNames = [...pkg.unityCompatible.keys()];
 	const latestVersion: string | undefined = versionNames[0];
@@ -1080,7 +1095,7 @@ const PackageRow = memo(function PackageRow({
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<div
-							className={`flex flex-col ${pkg.installed ? "" : "opacity-50"}`}
+							className={`flex flex-col ${pkg.installed ? "" : "opacity-50"} -my-1`}
 						>
 							<p className="font-normal">{pkg.displayName}</p>
 							<p className="font-normal opacity-50 text-sm compact:hidden">

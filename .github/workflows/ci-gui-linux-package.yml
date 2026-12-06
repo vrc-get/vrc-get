@@ -3,13 +3,7 @@ name: CI (Build GUI Linux Packages)
 on:
   push:
     branches: [ "master" ]
-  pull_request:
-    paths:
-      - '.github/workflows/ci-gui-linux-package.yml'
-      - 'vrc-get-gui/**'
-      - 'vrc-get-vpm/**'
-      - 'Cargo.lock'
-      - 'Cargo.toml'
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always

@@ -174,9 +174,12 @@ pub fn extract_path_from_executable(executable_path: &std::path::Path) -> Option
 /// Check whether a newer version is available at `endpoint`.
 ///
 /// Returns `Ok(None)` when the current version is already up to date.
+///
+/// `gui_toast` controls whether failures are shown to the user as a toast.
 pub async fn check_for_update<R: Runtime>(
     app: &AppHandle<R>,
     endpoint: Url,
+    gui_toast: bool,
 ) -> Result<Option<Update>> {
     let current_version = app.package_info().version.clone();
 
@@ -203,7 +206,7 @@ pub async fn check_for_update<R: Runtime>(
     let client = app.state::<reqwest::Client>();
 
     let response = client.get(url).headers(headers).send().await.map_err(|e| {
-        log::error!("failed to check for updates: {e}");
+        log::error!(gui_toast = gui_toast; "failed to check for updates: {e}");
         Error::Reqwest(e)
     })?;
 
@@ -214,7 +217,7 @@ pub async fn check_for_update<R: Runtime>(
 
     if !response.status().is_success() {
         let status = response.status();
-        log::error!("update endpoint returned {status}");
+        log::error!(gui_toast = gui_toast; "update endpoint returned {status}");
         return Err(Error::Network(format!(
             "update endpoint returned status {status}"
         )));

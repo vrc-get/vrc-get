@@ -96,6 +96,9 @@ where
     // The requirer can be replaced or stop being used later, so we keep the requirer
     // to report only the dependencies of the packages we actually install.
     missing: Vec<(&'a str, &'a str, &'a VersionRange)>,
+    // Whether we gave up settling the versions. After that, we never replace selected versions
+    // and only add the packages not selected yet, so the resolution finishes.
+    gave_up: bool,
 }
 
 struct Legacy<'env>(&'env [Box<str>]);
@@ -193,6 +196,7 @@ impl<'env> ResolutionContext<'env, '_> {
             requested,
             unused: Vec::new(),
             missing: Vec::new(),
+            gave_up: false,
         };
 
         for pkg in &this.pending_queue.pending_queue {
@@ -760,6 +764,13 @@ where
         }
 
         let selected = self.selected_version(dependency);
+        if self.gave_up && selected.is_some() {
+            log::debug!(
+                "processing package {name}: dependency {dependency} version {range}: \
+                gave up replacing versions"
+            );
+            return;
+        }
         let Some(found) =
             self.select_version(requirer, dependency, range, env, unity_version, selected)
         else {
@@ -1041,14 +1052,14 @@ pub(crate) fn collect_adding_packages<'a, 'env>(
         context.add_dependency(&requirer, name, range, env, unity_version);
     }
 
-    // Replacing versions can cycle forever, so we give up after enough iterations.
+    // Replacing versions can cycle forever, so we stop replacing after enough iterations.
     // Each package is usually processed once or twice.
     let mut iterations = 0;
     while let Some((x, force)) = context.pending_queue.next_package() {
         iterations += 1;
-        if iterations > context.dependencies.len() * 5 {
-            log::warn!("package resolution did not settle; giving up");
-            break;
+        if iterations > context.dependencies.len() * 5 && !context.gave_up {
+            log::warn!("package resolution did not settle; giving up replacing versions");
+            context.gave_up = true;
         }
         log::debug!("processing package {} version {}", x.name(), x.version());
         let vpm_dependencies = &x.vpm_dependencies();

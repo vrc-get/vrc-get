@@ -26,9 +26,10 @@ The format is based on [Keep a Changelog].
   - This is intended for repositories entirely depends on vrc-get extension of VPM.
   - This is registered automatically on macOS, Windows, and linux package manager distributions.
   - For AppImage, this is registered along with `vcc://` when you enable the URL scheme setting.
+- ALCOM now checks for updates in the background and shows available updates on the sidebar `#3408`
 
 ### Changed
-- Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143)
+- Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`
 - Changed license of this project to MPL-2.0 `#3231`
 - Changed how the Project List is managed `#3184` `#3347` `#3353`
   - Added a project list for ALCOM and logic to sync it with VCC's project list.
@@ -40,7 +41,7 @@ The format is based on [Keep a Changelog].
   - ALCOM had support for sandboxed AppData, but Unity has disabled sandboxed AppData in Unity Hub 4.0.
 - VPM Repositories with invalid version name will be accepted `#3325`
   - Package versions with invalid version names wll be ignored instead.
-- Improved how packages and their dependencies are installed, upgraded, and removed `#3358` `#3378`
+- Improved how packages and their dependencies are installed, upgraded, and removed `#3358` `#3378` `#3379`
   - Versions of packages no longer change unexpectedly when installing or upgrading packages.
     - Other packages in your project are no longer downgraded, unless you downgrade the package that requires them.
     - Packages are always installed with the version you selected.
@@ -56,6 +57,11 @@ The format is based on [Keep a Changelog].
   - Versions that work with the Unity version of your project are preferred, even if they conflict with other packages.
     - For example, VRChat SDK 3.11.x-beta for Unity 6 is installed even if another package requires an older SDK.
     - Prerelease versions are installed this way only if no stable version works with the Unity version.
+- The environment folder path is now recorded in `vrc-get/settings.json` for future improvements `#3380`
+- Repository ids in the VCC settings are now updated when a repository changes its id `#3392`
+  - As a side effect, the hidden repositories become visible when the repository owner changed its id. This is expected behavior.
+- Hidden repositories are no longer fetched from remote if they have a local cache `#3392`
+  - Hidden repositories are still fetched when you explicitly refetch packages.
 
 ### Deprecated
 
@@ -73,6 +79,10 @@ The format is based on [Keep a Changelog].
 - Project backups now honor the low and high ZIP compression settings `#3324`
 - Migrating Unity version hangs forever when Unity outputs non UTF-8 text `#3356`
   - This typically happens on Windows with non-English system locale.
+- ALCOM launched from Inno Setup cannot read junctions `#3384`
+- A dialog to retry or remove it from the list is shown when trashing a project fails `#3391`
+- Updater incompatibility with Smart App Control `#3385`
+- Window size might slightly increase every time the app is launched on Wayland `#3407`
 
 ### Security
 

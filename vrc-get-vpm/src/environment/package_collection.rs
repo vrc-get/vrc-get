@@ -50,8 +50,19 @@ impl PackageCollection {
         io: &DefaultEnvironmentIo,
         http: Option<&impl HttpClient>,
     ) -> io::Result<Self> {
+        Self::load_with_refetch_filter(settings, io, http, |_| true).await
+    }
+
+    /// Same as [`Self::load`], but remote repositories with local cache are fetched
+    /// only if `refetch_filter` returns true for the cache.
+    pub async fn load_with_refetch_filter(
+        settings: &Settings,
+        io: &DefaultEnvironmentIo,
+        http: Option<&impl HttpClient>,
+        refetch_filter: impl Fn(&LocalCachedRepository) -> bool + Sync,
+    ) -> io::Result<Self> {
         let (repositories, user_packages) = futures::try_join!(
-            RepoHolder::load(settings, io, http),
+            RepoHolder::load(settings, io, http, refetch_filter),
             UserPackageCollection::load(settings, io).map(Ok)
         )?;
 
@@ -62,7 +73,21 @@ impl PackageCollection {
     }
 
     pub async fn update_cache(&mut self, io: &DefaultEnvironmentIo, http: &impl HttpClient) {
-        self.repositories.update_cache(io, http).await
+        self.update_cache_with_refetch_filter(io, http, |_| true)
+            .await
+    }
+
+    /// Same as [`Self::update_cache`], but remote repositories with local cache are fetched
+    /// only if `refetch_filter` returns true for the cache.
+    pub async fn update_cache_with_refetch_filter(
+        &mut self,
+        io: &DefaultEnvironmentIo,
+        http: &impl HttpClient,
+        refetch_filter: impl Fn(&LocalCachedRepository) -> bool + Sync,
+    ) {
+        self.repositories
+            .update_cache(io, http, refetch_filter)
+            .await
     }
 
     pub async fn remove_repositories(

@@ -20,6 +20,7 @@ import { CheckForUpdateMessage } from "@/components/CheckForUpdateMessage";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { LogEntry, TauriImportTemplateResult } from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
+import { checkForUpdate } from "@/lib/check-for-update";
 import { DialogRoot, openSingleDialog } from "@/lib/dialog";
 import { isFindKey, isLanguageCycleKey, useDocumentEvent } from "@/lib/events";
 import { cycleLanguage, tc } from "@/lib/i18n";
@@ -107,7 +108,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 		(async () => {
 			try {
 				if (import.meta.env.DEV) return;
-				const checkVersion = await commands.utilCheckForUpdate();
+				const checkVersion = await checkForUpdate();
 				if (cancel) return;
 				if (checkVersion) {
 					await openSingleDialog(CheckForUpdateMessage, {

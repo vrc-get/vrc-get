@@ -19,7 +19,7 @@ The format is based on [Keep a Changelog].
   - Package versions with invalid version names wll be ignored instead.
 - VCC 2.5.0 Features compatibility `#3336`
   - This release adds Unity 6.0 VRCSDK support.
-- Improved how packages and their dependencies are installed, upgraded, and removed `#3358` `#3378`
+- Improved how packages and their dependencies are installed, upgraded, and removed `#3358` `#3378` `#3379`
   - Versions of packages no longer change unexpectedly when installing or upgrading packages.
     - Other packages in your project are no longer downgraded, unless you downgrade the package that requires them.
     - Packages are always installed with the version you selected.
@@ -35,8 +35,15 @@ The format is based on [Keep a Changelog].
   - Versions that work with the Unity version of your project are preferred, even if they conflict with other packages.
     - For example, VRChat SDK 3.11.x-beta for Unity 6 is installed even if another package requires an older SDK.
     - Prerelease versions are installed this way only if no stable version works with the Unity version.
+- The environment folder path is now recorded in `vrc-get/settings.json` for future improvements `#3380`
+- `vrc-get search` now also searches package keywords `#3389`
+- The id of a repository in the settings is no longer cleared when the repository becomes no id `#3392`
+  - Previously, id is cleared instead.
 
 ### Deprecated
+- `vrc-get install --name` option and `vrc-get.aliases` property of packages `#3389`
+  - They may be removed in a future minor version since they have been experimental.
+  - Use `vrc-get search` to find the name (id) of the package instead.
 
 ### Removed
 

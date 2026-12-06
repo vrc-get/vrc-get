@@ -91,7 +91,7 @@ export function ProjectRow({
 	project: TauriProject;
 	loading?: boolean;
 }) {
-	const cellClass = "p-2.5 compact:py-1";
+	const cellClass = "px-2.5 py-3 compact:py-1";
 	const noGrowCellClass = `${cellClass} w-1`;
 	const typeIconClass = "w-5 h-5";
 
@@ -144,7 +144,7 @@ export function ProjectRow({
 							<div className="flex flex-col">
 								<Tooltip>
 									<TooltipTriggerIfValid
-										className={"text-left select-text cursor-auto w-full"}
+										className={"text-left select-text cursor-auto w-full -my-1"}
 									>
 										<p className="font-normal whitespace-pre">
 											{project.display_name || project.name}
@@ -313,7 +313,7 @@ export function ProjectRowWidthSizer() {
 			<td />
 			<td />
 			<td />
-			<td className="p-2.5 compact:py-1 w-1">
+			<td className="px-2.5 py-3 compact:py-1 w-1">
 				<div className="flex flex-row gap-2 items-center">
 					<OpenUnityButtonWidthSizer className="flex-1" />
 					<Button variant="info">{tc("projects:button:manage")}</Button>
@@ -563,7 +563,7 @@ export const TooltipTriggerIfValid = ({
 }: ComponentProps<typeof TooltipTrigger>) => {
 	const rowContext = useContext(ProjectContext);
 	if (rowContext.removed || !(rowContext.is_valid ?? true)) {
-		return children;
+		return <div className={props.className}>{children}</div>;
 	} else {
 		return <TooltipTrigger {...props}>{children}</TooltipTrigger>;
 	}
