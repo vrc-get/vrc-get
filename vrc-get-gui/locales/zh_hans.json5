@@ -21,6 +21,7 @@
     "general:button:select": "选择",
     "general:button:open location": "打开所在位置",
     "general:button:continue": "继续",
+    "general:button:check installation": "重新检查 Unity 是否安装",
 
     // Used in place of date part but not known
     "general:unknown date": "未知日期",
@@ -64,14 +65,21 @@
 
     "setup:steps card:UnityHub": "Unity Hub",
     "setup:unity-hub:heading": "安装 Unity Hub",
-    "setup:unity-hub:description": "在开始之前，您需要先安装 Untiy Hub，它可以很方便地安装和管理 Unity 版本。<br/>如果您还没有项目，ALCOM 会建议您使用 Unity Hub 安装 Unity。",
+    "setup:unity-hub:description": "在开始之前，您需要先安装 Unity Hub，它可以很方便地安装和管理 Unity 版本。<br/>如果您还没有项目，ALCOM 会建议您使用 Unity Hub 安装 Unity。",
     "setup:unity-hub:using this unity hub": "Unity Hub 路径",
-    "setup:unity-hub:download unity hub from unity.com": "从 unity.com 下载 Unity Hub。",
+    // Remove period since it was use in a button (sidebar > unity not found > dialog)
+    "setup:unity-hub:download unity hub from unity.com": "从 unity.com 下载 Unity Hub",
     "setup:unity-hub:unity hub link": "https://unity.com/cn/download",
     "setup:unity-hub:recheck installation": "重新检测",
     "setup:unity-hub:detection failed collapse": "您是否确定您已经安装了 Unity Hub?",
     "setup:unity-hub:detection failed description": "请点击上面的 \"重新检测\" 按钮重新检测 Unity Hub。如果不起作用，说明 ALCOM 无法检测到您的 Unity Hub。请在下面手动设置 Unity Hub。",
     "setup:unity-hub:not found": "没有找到 Unity Hub。",
+
+    "setup:steps card:Unity": "Unity",
+    "setup:unity:heading": "安装 Unity",
+    "setup:unity:unity required": "您必须安装 Unity 才能打开和编辑项目。",
+    "setup:unity:installed": "Unity {{unity}} 已安装",
+    "setup:unity:other versions": "如果出于特殊原因（如：需要用于非 VRChat 项目）您需要安装其他版本的 Unity，您可以随时通过 Unity Hub 安装。",
 
     "setup:steps card:ProjectPath": "保存位置",
     "setup:project-path:heading": "项目保存位置",
@@ -99,6 +107,16 @@
     "sidebar:bad hostname": "异常的设备名称",
     "sidebar:dialog:bad hostname": "您的设备名称存在问题",
     "sidebar:dialog:bad hostname description": "您在设备名称中使用了非 ASCII 字符。<br/>这可能会导致版本较新的 Unity 出现问题。<br/>强烈建议您使用数字与字母组合来命名设备。",
+
+    "sidebar:unity not installed": "未安装 Unity",
+
+    "sidebar:dialog:unity not installed": "未安装 Unity",
+    "sidebar:dialog:unity not installed description": "您必须安装 Unity 才能打开和编辑项目，但是我们没有找到已安装的 Unity。",
+    // This was alos use in onboarding (install unity)
+    "sidebar:dialog:vrchat recommends unity": "对于 VRChat 项目，我们推荐使用 Unity {{unity}}。",
+    "sidebar:dialog:install with unity hub": "使用 Unity Hub 安装后，请点击“重新检查 Unity 是否安装”按钮。",
+    "sidebar:dialog:unity hub not found": "找不到已安装的 Unity Hub。您需要 Unity Hub 才能安装 Unity，所以请先安装 Unity Hub（如果没有）。",
+    "sidebar:toast:unity found": "已找到 Unity",
 
     "sidebar:update alcom": "更新 ALCOM",
 
@@ -165,6 +183,7 @@
     "projects:dialog:unity not found": "Unity 不存在",
     "projects:dialog:unity version of the project not found": "无法找到该项目使用的 Unity {{unity}} 。<br>请使用 Unity Hub 安装 Unity {{unity}} 然后重启 ALCOM。",
     "projects:dialog:open unity hub": "打开 Unity Hub",
+    "projects:dialog:unity still not found": "找不到已安装的 Unity {{unity}}。如果 Unity 正在安装，请等待安装完成后重试。",
     "projects:dialog:select unity header": "选择 Unity",
     "projects:dialog:multiple unity found": "发现该版本有多个 Unity 安装。",
     "projects:dialog:keep using this version": "继续使用此版本",
@@ -174,6 +193,11 @@
     "projects:dialog:unity not found but international found": "未找到匹配的 Unity 版本，但找到了对应的国际版 Unity",
     "projects:dialog:unity version of the project not found but international found": "无法找到该项目使用的 Unity {{expectedUnity}} 。<br>但是，我们在您的设备中找到了对应的国际版 Unity {{internationalUnity}} 。<br>要让这个项目使用国际版 Unity 吗？",
     "projects:dialog:use international version": "使用国际版 Unity",
+    "projects:dialog:rosetta required": "需要安装 Rosetta 2",
+    "projects:dialog:rosetta required description": "该项目使用的 Unity 版本需要使用 Rosetta 2，但是 Rosetta 2 未安装。<br>如果不安装 Rosetta 2，Unity 会在打开项目时冻结.",
+    "projects:dialog:rosetta still not installed": "未检测到 Rosetta 2 已安装。如果正在安装，请等待安装完成后重试",
+    "projects:dialog:install rosetta": "安装 Rosetta 2",
+    "projects:dialog:continue without unity dependency": "我已知晓风险，继续操作",
     "projects:toast:invalid project unity version": "我们没有检测到合适的 Unity 版本",
     "projects:toast:loading unity from unity hub": "正在从 Unity Hub 获取已安装的 Unity...",
     "projects:toast:match version unity not found": "未找到匹配的 Unity 版本。请在 ALCOM 设置中安装或添加 Unity 版本",
@@ -243,8 +267,9 @@
     "projects:manage:manage packages": "管理软件包",
     "projects:manage:hidden packages": "隐藏的软件包",
     "projects:manage:tooltip:refresh packages": "刷新软件包",
-    "projects:manage:button:upgrade all": "升级所有软件包（最新）",
     "projects:manage:button:upgrade all stable": "升级所有软件包（稳定）",
+    "projects:manage:button:upgrade all non-breaking": "升级所有软件包（不包括破坏性更改）",
+    "projects:manage:button:upgrade all prerelease": "升级所有软件包（包括预发布版）",
     "projects:manage:button:reinstall all": "重新安装所有软件包",
     "projects:manage:button:package filters": "筛选软件包",
     "projects:manage:menu:repository filter": "存储库过滤项",
@@ -267,8 +292,9 @@
     "projects:manage:menuitem:see documentation": "查看文档",
     // note for translators: this key is used for button for installing or upgrading to the latest version of selected packages.
     //     It might be better to write both upgrade and latest depending on the language I think.
-    "projects:manage:button:install selected latest": "安装所选软件包（最新）",
     "projects:manage:button:install selected stable latest": "安装所选软件包（稳定）",
+    "projects:manage:button:install selected non-breaking": "安装所选软件包（不包括破坏性更改）",
+    "projects:manage:button:install selected prerelease": "升级所有软件包（包括预发布版）",
     "projects:manage:button:reinstall selected": "重装所选软件包",
     "projects:manage:button:uninstall selected": "卸载所选软件包",
     "projects:manage:button:clear selection": "清空选择",
@@ -491,9 +517,9 @@
     "settings:unity cli path": "Unity CLI 路径",
     "settings:unity cli not found": "在您的电脑上找不到 Unity CLI",
 
-    "settings:default unity arguments": "默认的 Untiy 命令行参数",
+    "settings:default unity arguments": "默认的 Unity 命令行参数",
     "settings:default unity arguments description": "ALCOM 启动 Unity 时将使用这些命令行参数。",
-    "settings:dialog:default launch arguments": "默认的 Untiy 命令行参数",
+    "settings:dialog:default launch arguments": "默认的 Unity 命令行参数",
 
     "settings:project management": "项目管理",
 
