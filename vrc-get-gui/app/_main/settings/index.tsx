@@ -255,6 +255,9 @@ function UnityInstallationsCard({
 		},
 		onSettled: async () => {
 			await queryClient.invalidateQueries(environmentGetSettings);
+			await queryClient.invalidateQueries({
+				queryKey: ["environmentUnityVersions"],
+			});
 		},
 	});
 	const setAccessMethod = useMutation({

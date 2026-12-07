@@ -79,6 +79,12 @@
     "setup:unity-hub:detection failed description": "Please click the above \"Recheck Installation\" button to re-detect Unity Hub installation. If this doesn't work, ALCOM fails to detect your Unity Hub installation. Please set Unity Hub Manually below.",
     "setup:unity-hub:not found": "Unity Hub was not found.",
 
+    "setup:steps card:Unity": "Unity",
+    "setup:unity:heading": "Install Unity",
+    "setup:unity:unity required": "Unity is required to open and edit projects.",
+    "setup:unity:installed": "Unity {{unity}} is installed.",
+    "setup:unity:other versions": "If you need other versions of Unity for reasons such as non-VRChat purposes, you can install them with Unity Hub at any time.",
+
     "setup:steps card:ProjectPath": "Save Location",
     "setup:project-path:heading": "Project Save Location",
     "setup:project-path:description": "When you create project with ALCOM, the project will be saved in this location.",
@@ -103,8 +109,18 @@
 
 // Side Bar
     "sidebar:bad hostname": "Bad hostname",
+
     "sidebar:dialog:bad hostname": "There are issues with your hostname",
     "sidebar:dialog:bad hostname description": "You're using non-ASCII characters in hostname (PC Name). <br/>This may cause issues with modern Unity.<br/>It's highly recommended to change your PC Name to alphanumeric characters.",
+
+    "sidebar:unity not installed": "Unity is not installed",
+
+    "sidebar:dialog:unity not installed": "Unity is not installed",
+    "sidebar:dialog:unity not installed description": "Unity is required to open and edit projects, but no Unity installation was found.",
+    "sidebar:dialog:vrchat recommends unity": "For VRChat, Unity {{unity}} is recommended.",
+    "sidebar:dialog:install with unity hub": "Install it with Unity Hub, and click \"Check Installation\" after the installation finishes.",
+    "sidebar:dialog:unity hub not found": "Unity Hub was not found. Unity Hub is required to install Unity, so please install it first if you haven't.",
+    "sidebar:toast:unity found": "Unity installation found.",
 
     "sidebar:update alcom": "Update ALCOM",
 
@@ -169,8 +185,10 @@
     "projects:toast:unity window not found": "No Unity window was found for this project.",
     "projects:toast:bring unity to front unsupported": "Bringing Unity to the front is not supported on your platform.",
     "projects:dialog:unity not found": "Unity was not found",
-    "projects:dialog:unity version of the project not found": "The project is using Unity {{unity}} but it was not found.<br>Please install Unity {{unity}} with Unity Hub and restart ALCOM.",
+    "projects:dialog:unity version of the project not found": "The project is using Unity {{unity}} but it was not found.<br>Please install Unity {{unity}} with Unity Hub, and click \"Check Installation\" after the installation finishes.",
     "projects:dialog:open unity hub": "Open Unity Hub",
+    "projects:dialog:recheck unity": "Check Installation",
+    "projects:dialog:unity still not found": "Unity {{unity}} was not found yet. If the installation is in progress, please try again after it finishes.",
     "projects:dialog:select unity header": "Select Unity",
     "projects:dialog:multiple unity found": "Multiple Unity installations of the version were found.",
     "projects:dialog:keep using this version": "Keep using this version",
@@ -323,7 +341,7 @@
 
     "projects:manage:dialog:unity migrate header": "Unity Migration",
     "projects:dialog:migrate unity2022 patch description": "The project will be migrated to Unity {{unity}}.",
-    "projects:manage:dialog:exact version unity not found for patch migration description": "We could not find exact recommended version of Unity {{unityMajor}} for patch migration.<br>Please install Unity {{unity}} with Unity Hub and restart ALCOM.",
+    "projects:manage:dialog:exact version unity not found for patch migration description": "We could not find exact recommended version of Unity {{unityMajor}} for patch migration.<br>Please install Unity {{unity}} with Unity Hub, and click \"Check Installation\" after the installation finishes.",
     "projects:manage:dialog:unity migrate finalizing...": "Launching Unity {{unityMajor}} in background to finalize the migration...",
     "projects:toast:unity migrated": "The project was migrated to Unity {{unityMajor}}",
 

@@ -40,6 +40,21 @@ impl WindowExt for WebviewWindow {
         }
     }
 }
+
+async fn migrate_setup_process_progress(app: &AppHandle) -> io::Result<()> {
+    use super::environment::config::SetupPages;
+
+    let config = app.state::<GuiConfigState>();
+    let progress = config.get().setup_process_progress;
+    // Unity page was added after UnityHub page
+    if SetupPages::UnityHub.is_finished(progress) && !SetupPages::Unity.is_finished(progress) {
+        let mut config = config.load_mut().await?;
+        config.setup_process_progress |= SetupPages::Unity.as_flag();
+        config.save().await?;
+    }
+    Ok(())
+}
+
 pub fn startup(app: &mut App) {
     let handle = app.handle().clone();
     spawn(async move {
@@ -49,13 +64,14 @@ pub fn startup(app: &mut App) {
     });
 
     async fn update_unity_hub(
+        app: &AppHandle,
         settings: State<'_, SettingsState>,
         config: State<'_, GuiConfigState>,
         io: State<'_, DefaultEnvironmentIo>,
     ) -> Result<(), io::Error> {
         tokio::time::sleep(tokio::time::Duration::from_secs(1)).await;
 
-        if update_unity_paths_from_unity_hub(&settings, &config, &io).await? {
+        if update_unity_paths_from_unity_hub(app, &settings, &config, &io).await? {
             info!("finished updating unity from unity hub");
         } else {
             error!("Unity Hub not found");
@@ -74,10 +90,12 @@ pub fn startup(app: &mut App) {
             let state = handle.state();
             let config = handle.state();
             let io = handle.state();
-            if let Err(e) = update_unity_hub(state, config, io).await {
+            if let Err(e) = update_unity_hub(&handle, state, config, io).await {
                 error!("failed to update unity from unity hub: {e}");
             }
         });
+
+        migrate_setup_process_progress(&app).await?;
 
         let config = app.state::<GuiConfigState>();
         let config = config.get().clone();
