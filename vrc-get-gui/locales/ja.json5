@@ -72,11 +72,12 @@
     "setup:unity-hub:detection failed collapse": "Unity Hubがインストール済みですか？",
     "setup:unity-hub:detection failed description": "Unity Hubの有無をもう一度確認させるには、\"Unity Hubの有無を再確認する\"ボタンを押してください。これが機能しない場合、ALCOMはUnity Hubの検出に失敗していますので、手動でUnity Hubの場所を指定してください。",
     "setup:unity-hub:not found": "Unity Hubが見つかりませんでした。",
-    "setup:steps card:Unity": "Unityのインストール",
+
+    "setup:steps card:Unity": "Unityの設定",
     "setup:unity:heading": "Unityのインストール",
-    "setup:unity:unity required": "プロジェクトを開いて編集するにはUnityが必要です。",
+    "setup:unity:unity required": "プロジェクトを開くにはUnityが必要です。",
     "setup:unity:installed": "Unity {{unity}}はインストール済みです。",
-    "setup:unity:other versions": "VRChat以外の用途など、ほかのバージョンのUnityが必要な場合は、Unity Hubからいつでもインストールできます。",
+    "setup:unity:other versions": "VRChat以外の用途などで他のバージョンのUnityが必要な場合は、Unity Hubからいつでもインストールできます。",
 
     "setup:steps card:ProjectPath": "保存先の設定",
     "setup:project-path:heading": "プロジェクト作成時の保存先",
@@ -103,16 +104,17 @@
 // Side Bar
     "sidebar:bad hostname": "PC名に問題あり",
 
-    "sidebar:unity not installed": "Unityが未インストール",
-    "sidebar:dialog:unity not installed": "Unityがインストールされていません",
-    "sidebar:dialog:unity not installed description": "プロジェクトを開いて編集するにはUnityが必要ですが、Unityが1つも見つかりませんでした。",
-    "sidebar:dialog:vrchat recommends unity": "VRChat向けには、Unity {{unity}}が推奨されています。",
-    "sidebar:dialog:install with unity hub": "Unity Hubでインストールし、完了したら\"インストールを確認\"を押してください。",
-    "sidebar:dialog:unity hub not found": "Unity Hubが見つかりませんでした。UnityのインストールにはUnity Hubが必要なので、まだの場合は先にインストールしてください。",
-    "sidebar:toast:unity found": "Unityが見つかりました。",
-
     "sidebar:dialog:bad hostname": "PC名の設定に問題があります",
     "sidebar:dialog:bad hostname description": "PC名(ホスト名)に非ASCII文字(半角英数字や半角記号等ではない文字)が使用されています。<br>これはUnityで問題を引き起こす場合があります。<br>半角英数字のPC名(ホスト名)に変更することを強くお勧めします。",
+
+    "sidebar:unity not installed": "Unityがありません",
+
+    "sidebar:dialog:unity not installed": "Unityがインストールされていません",
+    "sidebar:dialog:unity not installed description": "プロジェクトを開くにはUnityが必要ですが、インストールされているUnityが1つも見つかりませんでした。",
+    "sidebar:dialog:vrchat recommends unity": "VRChat向けには、Unity {{unity}}が推奨されています。",
+    "sidebar:dialog:install with unity hub": "Unity Hubでインストールし、完了したら\"インストールを確認\"を押してください。",
+    "sidebar:dialog:unity hub not found": "Unity Hubが見つかりませんでした。UnityのインストールにはUnity Hubが必要です。<br>先にUnity Hubをインストールしてください。",
+    "sidebar:toast:unity found": "Unityが見つかりました。",
 
     "sidebar:update alcom": "ALCOMを更新する",
 
@@ -180,7 +182,7 @@
     "projects:dialog:unity version of the project not found": "このプロジェクトで使用されているUnity {{unity}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、完了したら\"インストールを確認\"を押してください。",
     "projects:dialog:open unity hub": "Unity Hubを開く",
     "projects:dialog:recheck unity": "インストールを確認",
-    "projects:dialog:unity still not found": "Unity {{unity}}はまだ見つかりません。インストール中の場合は、完了してからもう一度お試しください。",
+    "projects:dialog:unity still not found": "Unity {{unity}}を見つけることができませんでした。現在インストール中の場合は、完了してからもう一度お試しください。",
     "projects:dialog:select unity header": "Unityを選択",
     "projects:dialog:multiple unity found": "プロジェクトのUnityバージョン指定に一致するUnityが複数見つかりました。<br>どのUnityでプロジェクトを開くか選択してください。",
     "projects:dialog:keep using this version": "選択を保存する",
@@ -265,8 +267,9 @@
     "projects:manage:manage packages": "パッケージ管理",
     "projects:manage:hidden packages": "非表示のパッケージ",
     "projects:manage:tooltip:refresh packages": "パッケージリストを再読み込み",
-    "projects:manage:button:upgrade all": "すべて更新(最新)",
     "projects:manage:button:upgrade all stable": "すべて更新(安定版)",
+    "projects:manage:button:upgrade all non-breaking": "すべて更新(Major更新を除く)",
+    "projects:manage:button:upgrade all prerelease": "すべて更新(プレリリース版を含む)",
     "projects:manage:button:reinstall all": "すべて入れ直す",
     "projects:manage:button:package filters": "パッケージフィルター",
     "projects:manage:menu:repository filter": "リポジトリ",
@@ -289,8 +292,9 @@
     "projects:manage:menuitem:see documentation": "ドキュメントを見る",
     // note for translators: this key is used for button for installing or upgrading to the latest version of selected packages.
     //     It might be better to write both upgrade and latest depending on the language I think.
-    "projects:manage:button:install selected latest": "選択したものをインストール(最新)",
     "projects:manage:button:install selected stable latest": "選択したものをインストール(安定版)",
+    "projects:manage:button:install selected non-breaking": "選択したものをインストール(Major更新を除く)",
+    "projects:manage:button:install selected prerelease": "選択したものをインストール(プレリリース版を含む)",
     "projects:manage:button:reinstall selected": "選択したものを入れ直す",
     "projects:manage:button:uninstall selected": "選択したものをアンインストール",
     "projects:manage:button:clear selection": "選択を解除",
