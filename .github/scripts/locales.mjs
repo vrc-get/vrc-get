@@ -48,6 +48,7 @@ export default [
 		replyId: 'DC_kwDOIza9ks4AjUwo',
 		maintainers: [
 			63995099, // lonelyicer
+			42287372, // Misaka-L
 		],
 	},
 	{
