@@ -21,6 +21,7 @@
     "general:button:select": "Auswählen",
     "general:button:open location": "Pfad öffnen",
     "general:button:continue": "Weiter",
+    "general:button:check installation": "Installation prüfen",
 
     // Used in place of date part but not known
     "general:unknown date": "Unbekanntes Datum",
@@ -79,6 +80,12 @@
     "setup:unity-hub:detection failed description": "Bitte klicke die \"Prüfe Installation\" Schaltfläche um die Unity Hub Installation zu erkennen. Funktioniert dies nicht, kann ALCOM deine Unity Hub Installation nicht erkennen. Bitte definiere den Unity Hub-Pfad manuell.",
     "setup:unity-hub:not found": "Unity Hub nicht gefunden.",
 
+    "setup:steps card:Unity": "Unity",
+    "setup:unity:heading": "Installiere Unity",
+    "setup:unity:unity required": "Unity wird benötigt, um Projekte zu öffnen und zu bearbeiten.",
+    "setup:unity:installed": "Unity {{unity}} ist installiert.",
+    "setup:unity:other versions": "Falls du weitere Unity-Versionen benötigst, z. B. für Projekte außerhalb von VRChat, kannst du diese jederzeit über Unity Hub installieren.",
+
     "setup:steps card:ProjectPath": "Speicherpfad",
     "setup:project-path:heading": "Projekt Speicherpfad",
     "setup:project-path:description": "Über ALCOM erstellte Projekte werden hier gespeichert.<br/>Dies kann später in den Einstellungen geändert werden.",
@@ -103,8 +110,20 @@
 
 // Side Bar
     "sidebar:bad hostname": "Ungültiger Hostname",
+
     "sidebar:dialog:bad hostname": "Es gibt Probleme mit dem Hostnamen",
     "sidebar:dialog:bad hostname description": "Du verwendest nicht-ASCII Zeichen im Hostnamen (PC Name). <br/>Dies könnte zu Problemen mit neueren Unity Versionen führen.<br/>Es wird empfohlen deinen Hostnamen zu Alphanumerischen Zeichen zu ändern.",
+
+    "sidebar:unity not installed": "Unity ist nicht installiert",
+
+    "sidebar:dialog:unity not installed": "Unity ist nicht installiert",
+    "sidebar:dialog:unity not installed description": "Unity wird benötigt, um Projekte zu öffnen und zu bearbeiten, aber es wurde keine Unity-Installation gefunden.",
+    "sidebar:dialog:vrchat recommends unity": "Für VRChat wird Unity {{unity}} empfohlen.",
+    "sidebar:dialog:install with unity hub": "Installiere diese Version über Unity Hub und klicke nach Abschluss der Installation auf \"Installation prüfen\".",
+    "sidebar:dialog:unity hub not found": "Unity Hub wurde nicht gefunden. Unity Hub wird benötigt, um Unity zu installieren. Bitte installiere es zuerst, falls noch nicht geschehen.",
+    "sidebar:toast:unity found": "Unity-Installation gefunden.",
+
+    "sidebar:update alcom": "ALCOM aktualisieren",
 
     "sidebar:toast:version copied": "Versionsnummer kopiert",
 
@@ -167,8 +186,9 @@
     "projects:toast:unity window not found": "Kein Unity Fenster für dieses Projekt gefunden.",
     "projects:toast:bring unity to front unsupported": "Das Hervorholen eines Unity-Fensters wird auf dieser Plattform nicht unterstützt.",
     "projects:dialog:unity not found": "Unity wurde nicht gefunden",
-    "projects:dialog:unity version of the project not found": "Dieses Projekt verwendet Unity {{unity}}, welches nicht installiert ist.<br>Bitte installiere Unity {{unity}} über Unity Hub und starte ALCOM neu.",
+    "projects:dialog:unity version of the project not found": "Dieses Projekt verwendet Unity {{unity}}, welches nicht installiert ist.<br>Bitte installiere Unity {{unity}} über Unity Hub und klicke nach Abschluss der Installation auf \"Installation prüfen\".",
     "projects:dialog:open unity hub": "Öffne Unity Hub",
+    "projects:dialog:unity still not found": "Unity {{unity}} wurde noch nicht gefunden. Falls die Installation noch läuft, versuche es nach deren Abschluss erneut.",
     "projects:dialog:select unity header": "Wähle Unity",
     "projects:dialog:multiple unity found": "Es wurden mehrere Unity Installationen mit dieser Version gefunden.",
     "projects:dialog:keep using this version": "Diese Version weiterhin verwenden",
@@ -178,6 +198,11 @@
     "projects:dialog:unity not found but international found": "Internationale Unity-Version gefunden",
     "projects:dialog:unity version of the project not found but international found": "Die Unity Version {{expectedUnity}}, welche für dieses Projekt verwendet wurde, konnte nicht gefunden werden.<br>Allerdings konnten wir die internationale Unity-Version {{internationalUnity}} finden.<br>Möchtest du diese für das Projekt verwenden?",
     "projects:dialog:use international version": "Verwende Internationale Unity-Version",
+    "projects:dialog:rosetta required": "Rosetta 2 wird benötigt",
+    "projects:dialog:rosetta required description": "Diese Unity-Version benötigt Rosetta 2, aber Rosetta 2 ist nicht installiert.<br>Ohne Rosetta 2 friert Unity beim Öffnen des Projekts ein.",
+    "projects:dialog:rosetta still not installed": "Rosetta 2 ist noch nicht installiert. Falls die Installation noch läuft, versuche es nach deren Abschluss erneut.",
+    "projects:dialog:install rosetta": "Rosetta 2 installieren",
+    "projects:dialog:continue without unity dependency": "Trotzdem fortfahren",
     "projects:toast:invalid project unity version": "Wir konnten keine gültige Unity Installation finden",
     "projects:toast:loading unity from unity hub": "Lade Unity von Unity Hub...",
     "projects:toast:match version unity not found": "Unity Version {{unity}} nicht gefunden. Bitte installiere diese oder füge sie in den Einstellungen hinzu.",
@@ -207,7 +232,9 @@
 
     "projects:dialog:warn removing project": "Du bist dabei, das Projekt <b>{{name}}</b> zu entfernen. Bist du sicher?",
     "projects:button:remove from list": "Von Liste entfernen",
-    "projects:button:remove directory": "Dauerhaft löschen",
+    "projects:button:remove directory": "Ordner löschen",
+    "projects:button:retry remove directory": "Löschen erneut versuchen",
+    "projects:dialog:remove directory failed description": "Der Projektordner <b>{{name}}</b> konnte nicht in den Papierkorb verschoben werden.<br>Einige Dateien wurden möglicherweise bereits entfernt.",
     "projects:dialog:removing project...": "Entferne Projekt <b>{{name}}</b> ...",
     "projects:toast:project removed": "Projekt erfolgreich entfernt",
 
@@ -245,8 +272,9 @@
     "projects:manage:manage packages": "Pakete verwalten",
     "projects:manage:hidden packages": "Versteckte Pakete",
     "projects:manage:tooltip:refresh packages": "Pakete aktualisieren",
-    "projects:manage:button:upgrade all": "Alle aktualisieren",
     "projects:manage:button:upgrade all stable": "Alle aktualisieren (Stabil)",
+    "projects:manage:button:upgrade all non-breaking": "Alle aktualisieren (Ohne Hauptversion)",
+    "projects:manage:button:upgrade all prerelease": "Alle aktualisieren (Inkl. Vorschau)",
     "projects:manage:button:reinstall all": "Alle Pakete neu installieren",
     "projects:manage:button:package filters": "Paketquellen filtern",
     "projects:manage:menu:repository filter": "Paketquellen",
@@ -269,8 +297,9 @@
     "projects:manage:menuitem:see documentation": "Dokumentation anzeigen",
     // note for translators: this key is used for button for installing or upgrading to the latest version of selected packages.
     //     It might be better to write both upgrade and latest depending on the language I think.
-    "projects:manage:button:install selected latest": "Installieren",
     "projects:manage:button:install selected stable latest": "Installieren (Nur Stabile Versionen)",
+    "projects:manage:button:install selected non-breaking": "Installieren (Ohne Hauptversion)",
+    "projects:manage:button:install selected prerelease": "Installieren (Inkl. Vorschau)",
     "projects:manage:button:reinstall selected": "Neu installieren",
     "projects:manage:button:uninstall selected": "Deinstallieren",
     "projects:manage:button:clear selection": "Auswahl aufheben",
@@ -317,7 +346,7 @@
 
     "projects:manage:dialog:unity migrate header": "Unity Migration",
     "projects:dialog:migrate unity2022 patch description": "Das Projekt wird zu Unity {{unity}} migriert.",
-    "projects:manage:dialog:exact version unity not found for patch migration description": "Wir konnten nicht die genaue Unity {{unityMajor}} Version finden. <br>Bitte installiere Unity {{unity}} über Unity Hub und starte ALCOM neu.",
+    "projects:manage:dialog:exact version unity not found for patch migration description": "Wir konnten die empfohlene Version von Unity {{unityMajor}} für die Patch-Migration nicht finden.<br>Bitte installiere Unity {{unity}} über Unity Hub und klicke nach Abschluss der Installation auf \"Installation prüfen\".",
     "projects:manage:dialog:unity migrate finalizing...": "Starte Unity {{unityMajor}} im Hintergrund, um die Migration abzuschließen...",
     "projects:toast:unity migrated": "Das Projekt wurde zu Unity {{unityMajor}} migriert",
 
