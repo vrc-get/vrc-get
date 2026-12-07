@@ -20,6 +20,7 @@ pub mod rosetta;
 
 #[derive(Clone, Debug, Serialize, specta::Type)]
 #[serde(tag = "type")]
+#[allow(dead_code)]
 pub enum MissingUnityDependency {
     Rosetta,
 }
