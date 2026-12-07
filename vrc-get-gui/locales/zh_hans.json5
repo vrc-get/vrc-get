@@ -65,7 +65,7 @@
 
     "setup:steps card:UnityHub": "Unity Hub",
     "setup:unity-hub:heading": "安装 Unity Hub",
-    "setup:unity-hub:description": "在开始之前，您需要先安装 Untiy Hub，它可以很方便地安装和管理 Unity 版本。<br/>如果您还没有项目，ALCOM 会建议您使用 Unity Hub 安装 Unity。",
+    "setup:unity-hub:description": "在开始之前，您需要先安装 Unity Hub，它可以很方便地安装和管理 Unity 版本。<br/>如果您还没有项目，ALCOM 会建议您使用 Unity Hub 安装 Unity。",
     "setup:unity-hub:using this unity hub": "Unity Hub 路径",
     // Remove period since it was use in a button (sidebar > unity not found > dialog)
     "setup:unity-hub:download unity hub from unity.com": "从 unity.com 下载 Unity Hub",
@@ -517,9 +517,9 @@
     "settings:unity cli path": "Unity CLI 路径",
     "settings:unity cli not found": "在您的电脑上找不到 Unity CLI",
 
-    "settings:default unity arguments": "默认的 Untiy 命令行参数",
+    "settings:default unity arguments": "默认的 Unity 命令行参数",
     "settings:default unity arguments description": "ALCOM 启动 Unity 时将使用这些命令行参数。",
-    "settings:dialog:default launch arguments": "默认的 Untiy 命令行参数",
+    "settings:dialog:default launch arguments": "默认的 Unity 命令行参数",
 
     "settings:project management": "项目管理",
 
