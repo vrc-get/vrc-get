@@ -261,8 +261,9 @@
     "projects:manage:manage packages": "パッケージ管理",
     "projects:manage:hidden packages": "非表示のパッケージ",
     "projects:manage:tooltip:refresh packages": "パッケージリストを再読み込み",
-    "projects:manage:button:upgrade all": "すべて更新(最新)",
     "projects:manage:button:upgrade all stable": "すべて更新(安定版)",
+    "projects:manage:button:upgrade all non-breaking": "すべて更新(Major更新を除く)",
+    "projects:manage:button:upgrade all prerelease": "すべて更新(プレリリース版を含む)",
     "projects:manage:button:reinstall all": "すべて入れ直す",
     "projects:manage:button:package filters": "パッケージフィルター",
     "projects:manage:menu:repository filter": "リポジトリ",
@@ -285,8 +286,9 @@
     "projects:manage:menuitem:see documentation": "ドキュメントを見る",
     // note for translators: this key is used for button for installing or upgrading to the latest version of selected packages.
     //     It might be better to write both upgrade and latest depending on the language I think.
-    "projects:manage:button:install selected latest": "選択したものをインストール(最新)",
     "projects:manage:button:install selected stable latest": "選択したものをインストール(安定版)",
+    "projects:manage:button:install selected non-breaking": "選択したものをインストール(Major更新を除く)",
+    "projects:manage:button:install selected prerelease": "選択したものをインストール(プレリリース版を含む)",
     "projects:manage:button:reinstall selected": "選択したものを入れ直す",
     "projects:manage:button:uninstall selected": "選択したものをアンインストール",
     "projects:manage:button:clear selection": "選択を解除",

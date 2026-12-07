@@ -30,55 +30,21 @@ module.exports = async ({github, context}) => {
 	if (context.repo.owner !== 'vrc-get') return;
 
 	const {owner, repo} = context.repo;
-
-	const locales = [
-		{
-			id: 'ja',
-			discussionNumber: 855,
-			replyId: 'DC_kwDOIza9ks4AjSve',
-		},
-		{
-			id: 'de',
-			discussionNumber: 860,
-			replyId: 'DC_kwDOIza9ks4AjS5I',
-		},
-		{
-			id: 'zh_hans',
-			discussionNumber: 888,
-			replyId: 'DC_kwDOIza9ks4AjUwo',
-		},
-		{
-			id: 'fr',
-			discussionNumber: 909,
-			replyId: 'DC_kwDOIza9ks4Aji4V',
-		},
-		{
-			id: 'zh_hant',
-			discussionNumber: 1443,
-			replyId: 'DC_kwDOIza9ks4An6A8'
-		},
-		{
-			id: 'ko',
-			discussionNumber: 1823,
-			replyId: 'DC_kwDOIza9ks4AswKE'
-		},
-		{
-			id: 'es',
-			discussionNumber: 3122,
-			replyId: 'DC_kwDOIza9ks4BEqzH'
-		},
-		{
-			id: 'ru',
-			discussionNumber: 3123,
-			replyId: 'DC_kwDOIza9ks4BEqzG'
-		},
-	];
+	const {default: locales} = await import('./locales.mjs');
 
 	/** @type {{missingCount: number, extraCount: number, id: string, discussionNumber: number}[]}  */
 	const localeData = [];
 
+	/** @type {Map<number, Promise<string>>} */
+	const loginCache = new Map();
+	const fetchLoginCached = id => {
+		if (!loginCache.has(id)) loginCache.set(id, fetchLogin(github, id));
+		return loginCache.get(id);
+	};
+
 	for (const locale of locales) {
-		const proceed = await processOneLocale(github, owner, repo, locale.discussionNumber, locale.replyId, locale.id);
+		const maintainers = await Promise.all(locale.maintainers.map(fetchLoginCached));
+		const proceed = await processOneLocale(github, owner, repo, locale.discussionNumber, locale.replyId, locale.id, maintainers);
 		localeData.push({
 			id: locale.id,
 			discussionNumber: locale.discussionNumber,
@@ -99,9 +65,10 @@ module.exports = async ({github, context}) => {
  * @param number {number}
  * @param replyToId {string}
  * @param localeId {string}
+ * @param maintainers {string[]} usernames of the maintainers
  * @return {Promise<{missingCount: number, extraCount: number}>}
  */
-async function processOneLocale(github, owner, repo, number, replyToId, localeId) {
+async function processOneLocale(github, owner, repo, number, replyToId, localeId, maintainers) {
 	const enJson = json5.parse(await fs.readFile(`vrc-get-gui/locales/en.json5`, "utf8"));
 	const enKeys = normalizeKeys(Object.keys(enJson.translation));
 	const transJson = json5.parse(await fs.readFile(`vrc-get-gui/locales/${localeId}.json5`, "utf8"));
@@ -116,7 +83,7 @@ async function processOneLocale(github, owner, repo, number, replyToId, localeId
 
 	const newAutoPart = `**Missing Keys:**\n${listToMarkdown(missingKeys)}\n\n**Excess Keys:**\n${listToMarkdown(extraKeys)}\n`;
 
-	const {discussionId, previousJson: dataJson} = await updateComment(github, owner, repo, number, newAutoPart, newData);
+	const {discussionId, previousJson: dataJson} = await updateComment(github, owner, repo, number, newAutoPart, newData, {maintainers});
 	dataJson.missingKeys ??= [];
 	dataJson.extraKeys ??= [];
 
@@ -198,6 +165,8 @@ function listToMarkdown(values) {
  * @param number {number}
  * @param content {string} the updated content
  * @param newData {object} data stored in the comment
+ * @param options {{maintainers?: string[]}}
+ *   maintainers: if specified, the mentions between maintainers markers in the manual part are replaced.
  * @return {Promise<{previousJson: object, discussionId:string}>}
  */
 async function updateComment(
@@ -205,6 +174,7 @@ async function updateComment(
 	owner, repo, number,
 	content,
 	newData,
+	{maintainers} = {},
 ) {
 	/** @type {{data: {repository: {discussion: {body: string}}}}} */
 	const result = await github.graphql(`
@@ -226,7 +196,10 @@ async function updateComment(
 	const autoPartEnd = "<!-- github actions update end -->";
 
 	const split = body.split(autoPartStart, 2);
-	const manualPart = split[0];
+	let manualPart = split[0];
+	if (maintainers) {
+		manualPart = replaceMaintainers(manualPart, maintainers, number);
+	}
 	const temp = split[1] ?? '';
 	const split1 = temp.split(autoPartEnd, 2);
 	const autoPart = split1[0];
@@ -242,20 +215,69 @@ ${dataJsonLinePrefix}${JSON.stringify(newData)}
 -->
 ${autoPartEnd}${postAutoPart}`;
 
-	await github.graphql(`
-		mutation($discussionId: ID!, $body: String!) {
-			updateDiscussion(input: {discussionId: $discussionId, body: $body}) {
-				discussion {
-					body
+	// skip if unchanged to avoid unnecessary edit history
+	if (newBody !== body) {
+		await github.graphql(`
+			mutation($discussionId: ID!, $body: String!) {
+				updateDiscussion(input: {discussionId: $discussionId, body: $body}) {
+					discussion {
+						body
+					}
 				}
 			}
-		}
-	`, {discussionId, body: newBody});
+		`, {discussionId, body: newBody});
+	}
 
 	return {
 		previousJson,
 		discussionId,
 	}
+}
+
+const maintainersStart = "<!-- maintainers start -->";
+const maintainersEnd = "<!-- maintainers end -->";
+
+/**
+ * Replaces the mentions between maintainers markers with the maintainers in locales.mjs.
+ * The markers look like:
+ * `The maintainers of Japanese localization are <!-- maintainers start -->@foo and @bar<!-- maintainers end -->.`
+ *
+ * @param text {string}
+ * @param maintainers {string[]}
+ * @param number {number} discussion number for logging
+ * @return {string}
+ */
+function replaceMaintainers(text, maintainers, number) {
+	const start = text.indexOf(maintainersStart);
+	const end = text.indexOf(maintainersEnd, start);
+	if (start === -1 || end === -1) {
+		console.warn(`maintainers markers not found in discussion #${number}`);
+		return text;
+	}
+	return text.slice(0, start + maintainersStart.length) + formatMentions(maintainers) + text.slice(end);
+}
+
+/**
+ * @param names {string[]}
+ * @return {string} like "@foo", "@foo and @bar", "@foo, @bar and @baz"
+ */
+function formatMentions(names) {
+	const mentions = names.map(n => `@${n}`);
+	if (mentions.length === 0) return 'not assigned yet';
+	if (mentions.length === 1) return mentions[0];
+	return `${mentions.slice(0, -1).join(', ')} and ${mentions[mentions.length - 1]}`;
+}
+
+/**
+ * Resolves the current username from the numeric user id, since usernames can be changed.
+ *
+ * @param github {import('@octokit/rest').Octokit}
+ * @param id {number}
+ * @return {Promise<string>}
+ */
+async function fetchLogin(github, id) {
+	const response = await github.request('GET /user/{account_id}', {account_id: id});
+	return response.data.login;
 }
 
 /**
