@@ -119,6 +119,13 @@ pub(crate) async fn start_command(name: &OsStr, path: &OsStr, args: &[&OsStr]) -
     }
 }
 
+pub(crate) async fn launch_app_bundle(app_bundle: &Path) -> io::Result<()> {
+    let app_bundle = app_bundle
+        .to_str()
+        .ok_or_else(|| io::Error::other("non-UTF-8 app bundle path"))?;
+    launch_new_app_with_ns_workspace(app_bundle, &[]).await
+}
+
 fn launch_new_app_with_ns_workspace(
     app_bundle_path: &str,
     args: &[&str],
@@ -201,10 +208,9 @@ fn launch_new_app_with_ns_workspace(
                 &configuration,
                 Some(&*block2::RcBlock::new(
                     move |_: *mut NSRunningApplication, err: *mut NSError| {
-                        let result = if !err.is_null() {
-                            Err(io::Error::other(&*err))
-                        } else {
-                            Ok(())
+                        let result = match Retained::retain(err) {
+                            Some(err) => Err(io::Error::other(err)),
+                            None => Ok(()),
                         };
 
                         on_result(result);

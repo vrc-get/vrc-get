@@ -30,6 +30,11 @@ The format is based on [Keep a Changelog].
 - ALCOM now guides you to install Unity when no Unity is installed `#3415`
   - A warning is shown on the sidebar, and a step to install Unity is added to the initial setup.
   - You can install the Unity version recommended for VRChat with Unity Hub from there.
+- ALCOM now checks system dependencies that Unity needs before opening Unity
+  - Rosetta 2 on Apple Silicon Macs `#3417`
+    - Unity versions before 2022.3.63f1, 6000.0.50f1, and 6000.1.4f1 freeze while opening a project without Rosetta 2 instead of asking to install it.
+    - Unity migration checks every Unity version, since Unity cannot ask to install Rosetta 2 in batch mode.
+    - You can install Rosetta 2 from the dialog ALCOM shows.
 
 ### Changed
 - Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`

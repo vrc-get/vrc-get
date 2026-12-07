@@ -91,4 +91,6 @@ pub fn os_info() -> &'static str {
 
 pub use os_more::initialize;
 pub use os_more::is_noexec;
+#[cfg(target_os = "macos")]
+pub(crate) use os_more::launch_app_bundle;
 pub use os_more::open_that;

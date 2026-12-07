@@ -21,6 +21,7 @@
     "general:button:select": "Select",
     "general:button:open location": "Open Location",
     "general:button:continue": "Continue",
+    "general:button:check installation": "Check Installation",
 
     // Used in place of date part but not known
     "general:unknown date": "Unknown Date",
@@ -187,7 +188,6 @@
     "projects:dialog:unity not found": "Unity was not found",
     "projects:dialog:unity version of the project not found": "The project is using Unity {{unity}} but it was not found.<br>Please install Unity {{unity}} with Unity Hub, and click \"Check Installation\" after the installation finishes.",
     "projects:dialog:open unity hub": "Open Unity Hub",
-    "projects:dialog:recheck unity": "Check Installation",
     "projects:dialog:unity still not found": "Unity {{unity}} was not found yet. If the installation is in progress, please try again after it finishes.",
     "projects:dialog:select unity header": "Select Unity",
     "projects:dialog:multiple unity found": "Multiple Unity installations of the version were found.",
@@ -198,6 +198,11 @@
     "projects:dialog:unity not found but international found": "Unity was not found but international version of Unity was found",
     "projects:dialog:unity version of the project not found but international found": "The Unity {{expectedUnity}} which is used in the project was not found.<br>However, we found international version of Unity {{internationalUnity}} in your computer.<br>Do you want to use the international version of Unity for this project?",
     "projects:dialog:use international version": "Use international Version of Unity",
+    "projects:dialog:rosetta required": "Rosetta 2 is Required",
+    "projects:dialog:rosetta required description": "This Unity version requires Rosetta 2, but Rosetta 2 is not installed.<br>Without Rosetta 2, Unity freezes while opening the project.",
+    "projects:dialog:rosetta still not installed": "Rosetta 2 is not installed yet. If the installation is in progress, please try again after it finishes.",
+    "projects:dialog:install rosetta": "Install Rosetta 2",
+    "projects:dialog:continue without unity dependency": "Continue Anyway",
     "projects:toast:invalid project unity version": "We couldn't detect suitable Unity installations.",
     "projects:toast:loading unity from unity hub": "Loading Unity from Unity Hub...",
     "projects:toast:match version unity not found": "Unity {{unity}} is not found. Please install Unity in your computer or add a Unity version in the ALCOM settings.",

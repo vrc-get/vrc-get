@@ -16,6 +16,7 @@ import { commands, type TauriUnityVersions } from "@/lib/bindings";
 import { type DialogContext, openSingleDialog } from "@/lib/dialog";
 import i18next, { tc } from "@/lib/i18n";
 import { toastError, toastNormal, toastThrownError } from "@/lib/toast";
+import { confirmUnityDependencies } from "@/lib/unity-dependency";
 import { useRecheckUnity } from "@/lib/unity-detection";
 import { parseUnityVersion } from "@/lib/version";
 
@@ -135,22 +136,12 @@ async function openUnityWith(
 					void commands.projectSetUnityPath(projectPath, null);
 				}
 			}
-			const result = await commands.projectOpenUnity(
-				projectPath,
-				foundVersions[0][0],
-			);
-			if (result) toastNormal(i18next.t("projects:toast:opening unity..."));
-			else toastError(i18next.t("projects:toast:unity already running"));
+			await launchUnity(projectPath, foundVersions[0]);
 		} else {
 			if (selectedPath) {
 				const found = foundVersions.find(([p, _v, _i]) => p === selectedPath);
 				if (found) {
-					const result = await commands.projectOpenUnity(
-						projectPath,
-						selectedPath,
-					);
-					if (result) toastNormal(i18next.t("projects:toast:opening unity..."));
-					else toastError(i18next.t("projects:toast:unity already running"));
+					await launchUnity(projectPath, found);
 					return;
 				}
 			}
@@ -162,16 +153,27 @@ async function openUnityWith(
 			if (selected.keepUsingThisVersion) {
 				void commands.projectSetUnityPath(projectPath, selected.unityPath);
 			}
-			const result = await commands.projectOpenUnity(
+			await launchUnity(
 				projectPath,
-				selected.unityPath,
+				foundVersions.find(([p]) => p === selected.unityPath) ?? [
+					selected.unityPath,
+					null,
+				],
 			);
-			if (result) toastNormal(i18next.t("projects:toast:opening unity..."));
-			else toastError(i18next.t("projects:toast:unity already running"));
 		}
 	} catch (e) {
 		toastThrownError(e);
 	}
+}
+
+async function launchUnity(
+	projectPath: string,
+	[unityPath, unityVersion]: readonly [string, string | null, ...unknown[]],
+) {
+	if (!(await confirmUnityDependencies(unityPath, unityVersion))) return;
+	const result = await commands.projectOpenUnity(projectPath, unityPath);
+	if (result) toastNormal(i18next.t("projects:toast:opening unity..."));
+	else toastError(i18next.t("projects:toast:unity already running"));
 }
 
 function UnityInstallWindow({
@@ -220,7 +222,7 @@ function UnityInstallWindow({
 						{rechecking && (
 							<LoaderCircle className="size-4 animate-spin" aria-hidden />
 						)}
-						{tc("projects:dialog:recheck unity")}
+						{tc("general:button:check installation")}
 					</span>
 				</Button>
 				<Button onClick={() => dialog.close(null)} className="mr-1">
