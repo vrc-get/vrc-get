@@ -21,6 +21,7 @@
     "general:button:select": "选择",
     "general:button:open location": "打开所在位置",
     "general:button:continue": "继续",
+    "general:button:check installation": "重新检查 Unity 是否安装",
 
     // Used in place of date part but not known
     "general:unknown date": "未知日期",
@@ -182,7 +183,6 @@
     "projects:dialog:unity not found": "Unity 不存在",
     "projects:dialog:unity version of the project not found": "无法找到该项目使用的 Unity {{unity}} 。<br>请使用 Unity Hub 安装 Unity {{unity}} 然后重启 ALCOM。",
     "projects:dialog:open unity hub": "打开 Unity Hub",
-    "projects:dialog:recheck unity": "重新检查 Unity 是否安装",
     "projects:dialog:unity still not found": "找不到已安装的 Unity {{unity}}。如果 Unity 正在安装，请稍后重试。",
     "projects:dialog:select unity header": "选择 Unity",
     "projects:dialog:multiple unity found": "发现该版本有多个 Unity 安装。",
@@ -193,6 +193,11 @@
     "projects:dialog:unity not found but international found": "未找到匹配的 Unity 版本，但找到了对应的国际版 Unity",
     "projects:dialog:unity version of the project not found but international found": "无法找到该项目使用的 Unity {{expectedUnity}} 。<br>但是，我们在您的设备中找到了对应的国际版 Unity {{internationalUnity}} 。<br>要让这个项目使用国际版 Unity 吗？",
     "projects:dialog:use international version": "使用国际版 Unity",
+    "projects:dialog:rosetta required": "需要安装 Rosetta 2",
+    "projects:dialog:rosetta required description": "该项目使用的 Unity 版本需要使用 Rosetta 2，但是 Rosetta 2 未安装。<br>如果不安装 Rosetta 2，Unity 会在打开项目时冻结.",
+    "projects:dialog:rosetta still not installed": "未检测到 Rosetta 2 已安装。如果正在安装，请等待安装完成后重试",
+    "projects:dialog:install rosetta": "安装 Rosetta 2",
+    "projects:dialog:continue without unity dependency": "我已知晓风险，继续操作",
     "projects:toast:invalid project unity version": "我们没有检测到合适的 Unity 版本",
     "projects:toast:loading unity from unity hub": "正在从 Unity Hub 获取已安装的 Unity...",
     "projects:toast:match version unity not found": "未找到匹配的 Unity 版本。请在 ALCOM 设置中安装或添加 Unity 版本",
