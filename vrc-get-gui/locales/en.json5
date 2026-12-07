@@ -558,6 +558,11 @@
     "settings:theme:light": "Light",
     "settings:theme:dark": "Dark",
 
+    "settings:experimental features": "Experimental Features",
+    "settings:experimental features description": "The following options are experimental and may change in the future.",
+    "settings:disable official repository": "Disable built-in VRChat Official repository",
+    "settings:disable curated repository": "Disable built-in VRChat Curated repository",
+
     "settings:files and directories": "Files & Directories",
     "settings:files and directories:description": "Quickly access ALCOM related files and directories.",
     "settings:button:open settings.json": "settings.json",

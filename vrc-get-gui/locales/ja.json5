@@ -546,6 +546,11 @@
     "settings:theme:light": "ライト",
     "settings:theme:dark": "ダーク",
 
+    "settings:experimental features": "実験的な機能",
+    "settings:experimental features description": "以下の設定は実験段階であり、今後変更される可能性があります。",
+    "settings:disable official repository": "VRChat Officialリポジトリを無効にする",
+    "settings:disable curated repository": "VRChat Curatedリポジトリを無効にする",
+
     "settings:files and directories": "設定ファイル",
     "settings:files and directories:description": "ALCOMの設定ファイルや関連するフォルダを開くことができます。",
     "settings:button:open settings.json": "settings.jsonを開く",
