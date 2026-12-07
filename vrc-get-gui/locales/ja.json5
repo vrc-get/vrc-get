@@ -193,7 +193,7 @@
     "projects:dialog:unity version of the project not found but international found": "このプロジェクトで使用されているUnity {{expectedUnity}}が見つかりませんでした。<br>しかし、対応する通常版Unity {{internationalUnity}}はインストールされているようです。<br>このプロジェクトで使用するUnityを通常版に切り替えますか？",
     "projects:dialog:use international version": "通常版に切り替える",
     "projects:dialog:rosetta required": "Rosetta 2が必要です",
-    "projects:dialog:rosetta required description": "このバージョンのUnityはRosetta 2が必要なコンポーネントを使用していますが、Rosetta 2がインストールされていません。Rosetta 2がない場合、Unityはプロジェクトを開く途中で停止します。",
+    "projects:dialog:rosetta required description": "このバージョンのUnityの起動にはRosetta 2が必要ですが、Rosetta 2がインストールされていません。<br>Rosetta 2がない場合、Unityはプロジェクトを開く途中で停止します。",
     "projects:dialog:rosetta still not installed": "Rosetta 2はまだインストールされていません。インストール中の場合は、完了してからもう一度お試しください。",
     "projects:dialog:install rosetta": "Rosetta 2をインストール",
     "projects:dialog:recheck unity dependency": "インストールを確認",
