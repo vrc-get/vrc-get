@@ -183,7 +183,7 @@
     "projects:dialog:unity not found": "Unity 不存在",
     "projects:dialog:unity version of the project not found": "无法找到该项目使用的 Unity {{unity}} 。<br>请使用 Unity Hub 安装 Unity {{unity}} 然后重启 ALCOM。",
     "projects:dialog:open unity hub": "打开 Unity Hub",
-    "projects:dialog:unity still not found": "找不到已安装的 Unity {{unity}}。如果 Unity 正在安装，请稍后重试。",
+    "projects:dialog:unity still not found": "找不到已安装的 Unity {{unity}}。如果 Unity 正在安装，请等待安装完成后重试。",
     "projects:dialog:select unity header": "选择 Unity",
     "projects:dialog:multiple unity found": "发现该版本有多个 Unity 安装。",
     "projects:dialog:keep using this version": "继续使用此版本",
