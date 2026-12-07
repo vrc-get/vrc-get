@@ -66,12 +66,19 @@
     "setup:unity-hub:heading": "安装 Unity Hub",
     "setup:unity-hub:description": "在开始之前，您需要先安装 Untiy Hub，它可以很方便地安装和管理 Unity 版本。<br/>如果您还没有项目，ALCOM 会建议您使用 Unity Hub 安装 Unity。",
     "setup:unity-hub:using this unity hub": "Unity Hub 路径",
-    "setup:unity-hub:download unity hub from unity.com": "从 unity.com 下载 Unity Hub。",
+    // Remove period since it was use in a button (sidebar > unity not found > dialog)
+    "setup:unity-hub:download unity hub from unity.com": "从 unity.com 下载 Unity Hub",
     "setup:unity-hub:unity hub link": "https://unity.com/cn/download",
     "setup:unity-hub:recheck installation": "重新检测",
     "setup:unity-hub:detection failed collapse": "您是否确定您已经安装了 Unity Hub?",
     "setup:unity-hub:detection failed description": "请点击上面的 \"重新检测\" 按钮重新检测 Unity Hub。如果不起作用，说明 ALCOM 无法检测到您的 Unity Hub。请在下面手动设置 Unity Hub。",
     "setup:unity-hub:not found": "没有找到 Unity Hub。",
+
+    "setup:steps card:Unity": "Unity",
+    "setup:unity:heading": "安装 Unity",
+    "setup:unity:unity required": "您必须安装 Unity 才能打开和编辑项目。",
+    "setup:unity:installed": "Unity {{unity}} 已安装",
+    "setup:unity:other versions": "如果出于特殊原因（如：需要用于非 VRChat 项目）您需要安装其他版本的 Unity，您可以随时通过 Unity Hub 安装。",
 
     "setup:steps card:ProjectPath": "保存位置",
     "setup:project-path:heading": "项目保存位置",
@@ -99,6 +106,16 @@
     "sidebar:bad hostname": "异常的设备名称",
     "sidebar:dialog:bad hostname": "您的设备名称存在问题",
     "sidebar:dialog:bad hostname description": "您在设备名称中使用了非 ASCII 字符。<br/>这可能会导致版本较新的 Unity 出现问题。<br/>强烈建议您使用数字与字母组合来命名设备。",
+
+    "sidebar:unity not installed": "未安装 Unity",
+
+    "sidebar:dialog:unity not installed": "未安装 Unity",
+    "sidebar:dialog:unity not installed description": "您必须安装 Unity 才能打开和编辑项目，但是我们没有找到已安装的 Unity。",
+    // This was alos use in onboarding (install unity)
+    "sidebar:dialog:vrchat recommends unity": "对于 VRChat 项目，我们推荐使用 Unity {{unity}}。",
+    "sidebar:dialog:install with unity hub": "使用 Unity Hub 安装后，请点击“重新检查 Unity 是否安装”按钮。",
+    "sidebar:dialog:unity hub not found": "找不到已安装的 Unity Hub。您需要 Unity Hub 才能安装 Unity，所以请先安装 Unity Hub（如果没有）。",
+    "sidebar:toast:unity found": "已找到 Unity",
 
     "sidebar:update alcom": "更新 ALCOM",
 
@@ -165,6 +182,8 @@
     "projects:dialog:unity not found": "Unity 不存在",
     "projects:dialog:unity version of the project not found": "无法找到该项目使用的 Unity {{unity}} 。<br>请使用 Unity Hub 安装 Unity {{unity}} 然后重启 ALCOM。",
     "projects:dialog:open unity hub": "打开 Unity Hub",
+    "projects:dialog:recheck unity": "重新检查 Unity 是否安装",
+    "projects:dialog:unity still not found": "找不到已安装的 Unity {{unity}}。如果 Unity 正在安装，请稍后重试。",
     "projects:dialog:select unity header": "选择 Unity",
     "projects:dialog:multiple unity found": "发现该版本有多个 Unity 安装。",
     "projects:dialog:keep using this version": "继续使用此版本",
