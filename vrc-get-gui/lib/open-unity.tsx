@@ -222,7 +222,7 @@ function UnityInstallWindow({
 						{rechecking && (
 							<LoaderCircle className="size-4 animate-spin" aria-hidden />
 						)}
-						{tc("projects:dialog:recheck unity")}
+						{tc("general:button:check installation")}
 					</span>
 				</Button>
 				<Button onClick={() => dialog.close(null)} className="mr-1">
