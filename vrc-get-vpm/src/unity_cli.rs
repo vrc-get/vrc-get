@@ -39,6 +39,7 @@ async fn call_unity_cli(unity_cli_path: &OsStr, args: &[&OsStr]) -> io::Result<O
     let mut command = Command::new(unity_cli_path);
     command
         .args(args)
+        .env("DO_NOT_TRACK", "1")
         .env("UNITY_NON_INTERACTIVE", "1")
         .env("UNITY_NO_BANNER", "1")
         .env("UNITY_NO_UPDATE_CHECK", "1")
