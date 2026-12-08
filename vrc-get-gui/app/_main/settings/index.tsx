@@ -58,7 +58,11 @@ import {
 	useUnityArgumentsSettings,
 } from "@/components/unity-arguments-settings";
 import { assertNever } from "@/lib/assert-never";
-import type { OpenOptions, UnityHubAccessMethod } from "@/lib/bindings";
+import type {
+	Libxml2MissingAction,
+	OpenOptions,
+	UnityHubAccessMethod,
+} from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
 import { checkForUpdateAndShowResult } from "@/lib/check-for-update";
 import { type DialogContext, openSingleDialog } from "@/lib/dialog";
@@ -130,6 +134,7 @@ function Settings() {
 					updateUnityPaths={updateUnityPaths}
 				/>
 				<UnityLaunchArgumentsCard />
+				{globalInfo.osType === "Linux" && <Libxml2MissingActionCard />}
 				<DefaultProjectPathCard />
 				<BackupCard />
 				<PackagesCard />
@@ -525,6 +530,67 @@ function LaunchArgumentsEditDialogBody({
 				</Button>
 			</DialogFooter>
 		</>
+	);
+}
+
+function Libxml2MissingActionCard() {
+	const queryClient = useQueryClient();
+	const { data: action } = useSuspenseQuery({
+		...environmentGetSettings,
+		select: (data) => data.libxml2_missing_action,
+	});
+
+	const setAction = useMutation({
+		mutationFn: async (action: Libxml2MissingAction) =>
+			await commands.environmentSetLibxml2MissingAction(action),
+		onMutate: async (action) => {
+			await queryClient.cancelQueries(environmentGetSettings);
+			const current = queryClient.getQueryData(environmentGetSettings.queryKey);
+			if (current != null) {
+				queryClient.setQueryData(environmentGetSettings.queryKey, {
+					...current,
+					libxml2_missing_action: action,
+				});
+			}
+			return current;
+		},
+		onError: (e, _, prev) => {
+			console.error(e);
+			toastThrownError(e);
+			queryClient.setQueryData(environmentGetSettings.queryKey, prev);
+		},
+		onSettled: async () => {
+			await queryClient.invalidateQueries(environmentGetSettings);
+		},
+	});
+
+	return (
+		<SettingsCard className={"flex flex-col gap-2"}>
+			<h2>{tc("settings:libxml2 missing action")}</h2>
+			<p className={"whitespace-normal"}>
+				{tc("settings:libxml2 missing action description")}
+			</p>
+			<Select
+				value={action}
+				onValueChange={(value) =>
+					setAction.mutate(value as Libxml2MissingAction)
+				}
+			>
+				<SelectTrigger>
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectGroup>
+						<SelectItem value={"Ask"}>
+							{tc("settings:libxml2 missing action:ask")}
+						</SelectItem>
+						<SelectItem value={"Ignore"}>
+							{tc("settings:libxml2 missing action:ignore")}
+						</SelectItem>
+					</SelectGroup>
+				</SelectContent>
+			</Select>
+		</SettingsCard>
 	);
 }
 

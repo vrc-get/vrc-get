@@ -22,6 +22,7 @@
     "general:button:open location": "Open Location",
     "general:button:continue": "Continue",
     "general:button:check installation": "Check Installation",
+    "general:button:copy": "Copy",
 
     // Used in place of date part but not known
     "general:unknown date": "Unknown Date",
@@ -203,6 +204,14 @@
     "projects:dialog:rosetta still not installed": "Rosetta 2 is not installed yet. If the installation is in progress, please try again after it finishes.",
     "projects:dialog:install rosetta": "Install Rosetta 2",
     "projects:dialog:continue without unity dependency": "Continue Anyway",
+    "projects:dialog:libxml2 required": "libxml2.so.2 is required",
+    "projects:dialog:libxml2 required description": "This Unity version requires libxml2.so.2, but it is not installed because recent Linux systems have moved to libxml2.so.16.<br>One of the following workarounds may help",
+    "projects:dialog:libxml2 required description without workarounds": "This Unity version requires libxml2.so.2, but it is not installed because recent Linux systems have moved to libxml2.so.16.<br>ALCOM does not know a workaround suitable for this system.",
+    "projects:dialog:libxml2 still not installed": "libxml2.so.2 is not installed yet. Please try again after running the command.",
+    "projects:dialog:libxml2 create symlink title": "Create a symlink manually",
+    "projects:dialog:libxml2 create symlink": "Make libxml2.so.16 available as libxml2.so.2 by running the following command in a terminal:",
+    "projects:dialog:button:always continue": "Continue and Don't Ask Again",
+    "projects:toast:command copied": "The command was copied.",
     "projects:toast:invalid project unity version": "We couldn't detect suitable Unity installations.",
     "projects:toast:loading unity from unity hub": "Loading Unity from Unity Hub...",
     "projects:toast:match version unity not found": "Unity {{unity}} is not found. Please install Unity in your computer or add a Unity version in the ALCOM settings.",
@@ -529,6 +538,11 @@
     "settings:default unity arguments": "Default Unity Command-line Arguments",
     "settings:default unity arguments description": "Those command-line arguments will be used when opening Unity from ALCOM.",
     "settings:dialog:default launch arguments": "Default Unity Command-line Arguments",
+
+    "settings:libxml2 missing action": "Missing libxml2.so.2",
+    "settings:libxml2 missing action description": "Older Unity versions need libxml2.so.2, which recent Linux distributions no longer provide. This setting decides what ALCOM does when it is missing.",
+    "settings:libxml2 missing action:ask": "Ask every time",
+    "settings:libxml2 missing action:ignore": "Open Unity without doing anything",
 
     "settings:project management": "Project Management",
 

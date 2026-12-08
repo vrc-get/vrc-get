@@ -10,11 +10,14 @@
 //! System components some Unity versions need but the OS does not provide by default.
 //! Unity fails to start in confusing ways without them, so we check before launching Unity.
 
+use crate::config::Libxml2MissingAction;
 use serde::Serialize;
 use std::path::Path;
 use vrc_get_vpm::unity_hub;
 use vrc_get_vpm::version::UnityVersion;
 
+#[allow(dead_code)]
+pub mod libxml2;
 #[cfg(target_os = "macos")]
 pub mod rosetta;
 
@@ -23,6 +26,9 @@ pub mod rosetta;
 #[allow(dead_code)]
 pub enum MissingUnityDependency {
     Rosetta,
+    Libxml2 {
+        solutions: Vec<libxml2::Libxml2Solution>,
+    },
 }
 
 /// `version` is taken from the caller if known, since some platforms can only guess it from the path.
@@ -31,6 +37,7 @@ pub async fn check(
     unity_path: &Path,
     version: Option<UnityVersion>,
     batch_mode: bool,
+    libxml2_action: Libxml2MissingAction,
 ) -> Option<MissingUnityDependency> {
     let app_path = unity_hub::get_app_path(unity_path)?;
     let version = match version {
@@ -49,15 +56,20 @@ pub async fn check(
         return Some(MissingUnityDependency::Rosetta);
     }
 
-    #[cfg(not(target_os = "macos"))]
-    let _ = (version, batch_mode);
+    #[cfg(target_os = "linux")]
+    if libxml2_action == Libxml2MissingAction::Ask
+        && let Some(solutions) = libxml2::find_solutions_if_missing(version).await
+    {
+        return Some(MissingUnityDependency::Libxml2 { solutions });
+    }
+
+    let _ = (version, batch_mode, libxml2_action);
 
     None
 }
 
 /// `fixed` lists the first fixed version of each minor release line.
 /// Release lines newer than all of them are fixed, and lines between them are not.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn fixed_in(version: Option<UnityVersion>, fixed: &[UnityVersion]) -> bool {
     let Some(version) = version else {
         return false;

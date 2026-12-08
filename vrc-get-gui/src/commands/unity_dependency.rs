@@ -10,17 +10,20 @@
 use crate::commands::prelude::*;
 use crate::unity_dependency::{self, MissingUnityDependency};
 use std::path::Path;
+use tauri::State;
 use vrc_get_vpm::version::UnityVersion;
 
 #[tauri::command]
 #[specta::specta]
 pub async fn unity_dependency_check(
+    config: State<'_, GuiConfigState>,
     unity_path: String,
     unity_version: Option<String>,
     batch_mode: bool,
 ) -> Result<Option<MissingUnityDependency>, RustError> {
     let version = unity_version.as_deref().and_then(UnityVersion::parse);
-    Ok(unity_dependency::check(Path::new(&unity_path), version, batch_mode).await)
+    let libxml2_action = config.get().libxml2_missing_action;
+    Ok(unity_dependency::check(Path::new(&unity_path), version, batch_mode, libxml2_action).await)
 }
 
 #[tauri::command]

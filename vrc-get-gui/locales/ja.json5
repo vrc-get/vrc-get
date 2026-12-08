@@ -22,6 +22,7 @@
     "general:button:open location": "開く",
     "general:button:continue": "続ける",
     "general:button:check installation": "インストールを確認",
+    "general:button:copy": "コピー",
 
     // Used in place of date part but not known
     "general:unknown date": "不明",
@@ -197,6 +198,14 @@
     "projects:dialog:rosetta still not installed": "Rosetta 2はまだインストールされていません。インストール中の場合は、完了してからもう一度お試しください。",
     "projects:dialog:install rosetta": "Rosetta 2をインストール",
     "projects:dialog:continue without unity dependency": "このまま続行",
+    "projects:dialog:libxml2 required": "libxml2.so.2が必要です",
+    "projects:dialog:libxml2 required description": "このバージョンのUnityにはlibxml2.so.2が必要ですが、最近のLinuxはlibxml2.so.16に移行したため、インストールされていません。<br>以下のいずれかの方法で回避できる可能性があります。",
+    "projects:dialog:libxml2 required description without workarounds": "このバージョンのUnityにはlibxml2.so.2が必要ですが、最近のLinuxはlibxml2.so.16に移行したため、インストールされていません。<br>このシステムでALCOMが案内できる回避策はありません。",
+    "projects:dialog:libxml2 still not installed": "libxml2.so.2はまだインストールされていません。コマンドを実行してからもう一度お試しください。",
+    "projects:dialog:libxml2 create symlink title": "手動でシンボリックリンクを作る",
+    "projects:dialog:libxml2 create symlink": "ターミナルで次のコマンドを実行して、libxml2.so.16をlibxml2.so.2として使えるようにしてください:",
+    "projects:dialog:button:always continue": "今後は確認せずに続行",
+    "projects:toast:command copied": "コマンドをコピーしました。",
     "projects:toast:invalid project unity version": "プロジェクトのUnityバージョン指定が不正です。",
     "projects:toast:loading unity from unity hub": "Unity HubからUnityの情報を取得しています...",
     "projects:toast:match version unity not found": "Unity {{unity}}が見つかりませんでした。該当するUnityをインストールするか、ALCOMに登録してください。",
@@ -518,6 +527,11 @@
     "settings:default unity arguments": "デフォルトのUnityコマンドライン引数",
     "settings:default unity arguments description": "これらのコマンドライン引数は、ALCOMからUnityを起動する際に使用されます。",
     "settings:dialog:default launch arguments": "デフォルトのUnityコマンドライン引数",
+
+    "settings:libxml2 missing action": "libxml2.so.2がない場合",
+    "settings:libxml2 missing action description": "古いバージョンのUnityには、最近のLinuxディストリビューションでは提供されていないlibxml2.so.2が必要です。見つからない場合にALCOMがどうするかを設定します。",
+    "settings:libxml2 missing action:ask": "毎回確認する",
+    "settings:libxml2 missing action:ignore": "何もせずにUnityを開く",
 
     "settings:project management": "プロジェクト管理",
     "settings:default project path": "プロジェクト作成時の保存先",

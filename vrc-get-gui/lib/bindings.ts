@@ -22,6 +22,7 @@ export const commands = {
 	environmentProjectViewMode: () => __TAURI_INVOKE<string>("environment_project_view_mode"),
 	environmentSetProjectViewMode: (projectViewMode: string) => __TAURI_INVOKE<null>("environment_set_project_view_mode", { projectViewMode }),
 	environmentSetUnityHubAccessMethod: (unityHubAccessMethod: UnityHubAccessMethod) => __TAURI_INVOKE<null>("environment_set_unity_hub_access_method", { unityHubAccessMethod }),
+	environmentSetLibxml2MissingAction: (libxml2MissingAction: Libxml2MissingAction) => __TAURI_INVOKE<null>("environment_set_libxml2_missing_action", { libxml2MissingAction }),
 	environmentSetTemplateFavorite: (templateId: string, favorite: boolean) => __TAURI_INVOKE<null>("environment_set_template_favorite", { templateId, favorite }),
 	environmentProjects: () => __TAURI_INVOKE<TauriProjects>("environment_projects"),
 	environmentFixProjectListMismatch: (pathsToRestoreProjectsFromLitedb: string[], pathsToRestoreProjectsFromSqlite: string[], pathsToRemoveProjectsFromLitedb: string[], pathsToRemoveProjectsFromSqlite: string[]) => __TAURI_INVOKE<null>("environment_fix_project_list_mismatch", { pathsToRestoreProjectsFromLitedb, pathsToRestoreProjectsFromSqlite, pathsToRemoveProjectsFromLitedb, pathsToRemoveProjectsFromSqlite }),
@@ -97,7 +98,7 @@ export const commands = {
 	projectSetUnityPath: (projectPath: string, unityPath: string | null) => __TAURI_INVOKE<boolean>("project_set_unity_path", { projectPath, unityPath }),
 	projectSetDisplayName: (projectPath: string, displayName: string) => __TAURI_INVOKE<boolean>("project_set_display_name", { projectPath, displayName }),
 	projectClearDisplayName: (projectPath: string) => __TAURI_INVOKE<boolean>("project_clear_display_name", { projectPath }),
-	unityDependencyCheck: (unityPath: string, unityVersion: string | null, batchMode: boolean) => __TAURI_INVOKE<MissingUnityDependency | null>("unity_dependency_check", { unityPath, unityVersion, batchMode }),
+	unityDependencyCheck: (unityPath: string, unityVersion: string | null, batchMode: boolean) => __TAURI_INVOKE<{ type: "Rosetta" } | { type: "Libxml2"; solutions: Libxml2Solution[] } | null>("unity_dependency_check", { unityPath, unityVersion, batchMode }),
 	unityDependencyInstallRosetta: () => __TAURI_INVOKE<null>("unity_dependency_install_rosetta"),
 	utilOpen: (path: string, ifNotExists: OpenOptions) => __TAURI_INVOKE<null>("util_open", { path, ifNotExists }),
 	utilOpenUrl: (url: string) => __TAURI_INVOKE<null>("util_open_url", { url }),
@@ -170,6 +171,16 @@ export type HandleableRustError = { type: "MissingDependencies"; dependencies: (
 
 export type InstallUpgradeProgress = { type: "DownloadProgress"; received: number; total: number | null } | { type: "DownloadComplete" };
 
+/**  What to do when Unity needs libxml2.so.2 which is missing on Linux. */
+export type Libxml2MissingAction = 
+/**  Shows the dialog with the ways to fix */
+"Ask" | 
+/**  Launches Unity without doing anything */
+"Ignore";
+
+/**  Ways to fix the missing libxml2.so.2, in the recommended order. */
+export type Libxml2Solution = { type: "ManualSymlink"; command: string };
+
 export type LocalizableRustError = {
 	id: string,
 	args: { [key in string]: string },
@@ -195,7 +206,7 @@ export type LogEntry_Serialize = {
 
 export type LogLevel = "Error" | "Warn" | "Info" | "Debug" | "Trace";
 
-export type MissingUnityDependency = { type: "Rosetta" };
+export type MissingUnityDependency = { type: "Rosetta" } | { type: "Libxml2"; solutions: Libxml2Solution[] };
 
 export type OpenOptions = "ErrorIfNotExists" | "CreateFolderIfNotExists" | "OpenParentIfNotExists";
 
@@ -279,6 +290,7 @@ export type TauriEnvironmentSettings = {
 	unity_hub_access_method: UnityHubAccessMethod,
 	exclude_vpm_packages_from_backup: boolean,
 	project_list_sync_mode: TauriSyncWithLitedbMode,
+	libxml2_missing_action: Libxml2MissingAction,
 };
 
 export type TauriImportDuplicated = TauriImportDuplicated_Serialize | TauriImportDuplicated_Deserialize;

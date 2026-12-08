@@ -13,7 +13,7 @@ use std::path::Path;
 
 use crate::commands::DEFAULT_UNITY_ARGUMENTS;
 use crate::commands::prelude::*;
-use crate::config::UnityHubAccessMethod;
+use crate::config::{Libxml2MissingAction, UnityHubAccessMethod};
 use crate::utils::{default_project_path, find_existing_parent_dir_or_home, project_backup_path};
 use log::info;
 use serde::{Deserialize, Serialize};
@@ -84,6 +84,7 @@ pub struct TauriEnvironmentSettings {
     unity_hub_access_method: UnityHubAccessMethod,
     exclude_vpm_packages_from_backup: bool,
     project_list_sync_mode: TauriSyncWithLitedbMode,
+    libxml2_missing_action: Libxml2MissingAction,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, specta::Type)]
@@ -133,6 +134,7 @@ pub async fn environment_get_settings(
     let gui_compact;
     let unity_hub_access_method;
     let exclude_vpm_packages_from_backup;
+    let libxml2_missing_action;
     let project_list_sync_mode;
 
     {
@@ -145,6 +147,7 @@ pub async fn environment_get_settings(
         gui_compact = config.gui_compact;
         unity_hub_access_method = config.unity_hub_access_method;
         exclude_vpm_packages_from_backup = config.exclude_vpm_packages_from_backup;
+        libxml2_missing_action = config.libxml2_missing_action;
     }
 
     {
@@ -194,6 +197,7 @@ pub async fn environment_get_settings(
         unity_hub_access_method,
         exclude_vpm_packages_from_backup,
         project_list_sync_mode,
+        libxml2_missing_action,
     })
 }
 

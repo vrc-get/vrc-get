@@ -255,3 +255,10 @@ pub fn is_noexec(path: &Path) -> bool {
         .map(|s| s.flags().contains(MntFlags::MNT_NOEXEC))
         .unwrap_or(false)
 }
+
+pub(crate) fn is_read_only_mount(path: &Path) -> bool {
+    use nix::mount::MntFlags;
+    nix::sys::statfs::statfs(path)
+        .map(|s| s.flags().contains(MntFlags::MNT_RDONLY))
+        .unwrap_or(false)
+}

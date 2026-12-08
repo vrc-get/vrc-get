@@ -230,3 +230,23 @@ pub fn is_noexec(path: &Path) -> bool {
         .map(|s| s.flags().contains(FsFlags::ST_NOEXEC))
         .unwrap_or(false)
 }
+
+pub(crate) fn is_read_only_mount(path: &Path) -> bool {
+    use std::os::unix::fs::OpenOptionsExt;
+
+    // Creating an unnamed temporary file reports EROFS before checking the permission for read-only
+    // mounts and read-only btrfs subvolumes so we can check without the root privileges.
+    // O_TMPFILE does not create an entry even if it succeeded, so this code does not alter
+    // the system state except for the unnamed inode entry created for a short time.
+    // We need to support btrfs subvolumes for SteamOS, but statvfs does not report read-only btrfs subvolumes.
+
+    // statvfs does not report read-only btrfs subvolumes, which SteamOS uses.
+    // Linux reports EROFS for them before checking the permission, so we can check without
+    // the root privileges. O_TMPFILE does not create an entry even if it succeeded.
+    std::fs::OpenOptions::new()
+        .write(true)
+        .custom_flags(nix::libc::O_TMPFILE)
+        .mode(0o600)
+        .open(path)
+        .is_err_and(|e| e.raw_os_error() == Some(nix::libc::EROFS))
+}
