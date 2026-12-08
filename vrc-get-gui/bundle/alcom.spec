@@ -14,6 +14,13 @@ BuildRequires:  nodejs
 BuildRequires:  npm
 BuildRequires:  pkgconfig(gtk+-3.0)
 BuildRequires:  pkgconfig(webkit2gtk-4.1)
+# for the bundled libxml2, which is built only for x86_64 since it's for x86_64 Unity
+%ifarch x86_64
+BuildRequires:  curl
+BuildRequires:  make
+BuildRequires:  tar
+BuildRequires:  xz
+%endif
 
 # we download rust toolchain manually when building inside mock container
 %if ! 0%{?install_rust:1}
@@ -50,7 +57,12 @@ EOF
 
 %build
 %{?install_rust: source ./load_rust_env.sh}
-cargo xtask build-alcom --release
+%ifarch x86_64
+cargo xtask build-alcom --release --no-libxml2-arch-legacy-package --libxml2-rpm-package --libxml2-bundled
+%else
+# rpm has no multiarch, so x86_64 libxml2 for x86_64 Unity cannot be installed with rpm on other hosts
+cargo xtask build-alcom --release --no-libxml2-arch-legacy-package
+%endif
 
 %install
 %{?install_rust: source ./load_rust_env.sh}
