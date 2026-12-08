@@ -74,6 +74,13 @@ static SPEC: cli::Spec = cli::Spec {
             ///
             /// This is offered only if rpm manages libxml2.so.16.
             flag("libxml2-rpm-package").negatable();
+            /// Downloads, builds, and embeds libxml2.so.2 for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This needs curl, tar with xz, make, and a C compiler for x86_64 Linux.
+            /// On other hosts, x86_64-linux-gnu-gcc is used by default or can be overridden with the CC_x86_64-unknown-linux-gnu environment variable.
+            /// To build without network access or with patched libxml2, set LIBXML2_13_SOURCE_TARBALL environment variable
+            /// to the source tarball of libxml2 that produces libxml2.so.2. If LIBXML2_13_SOURCE_TARBALL is set, curl won't be used.
+            flag("libxml2-bundled").negatable();
             /// Enables devtools for ALCOM frontend.
             ///
             /// This allows debugging frontend with distribution build of ALCOM, but this is only for debugging
@@ -109,6 +116,7 @@ impl cli::Args for Command {
                 .toggle("libxml2-arch-legacy-package", x86_64_or_not_linux),
             libxml2_deb_package: matches.toggle("libxml2-deb-package", false),
             libxml2_rpm_package: matches.toggle("libxml2-rpm-package", false),
+            libxml2_bundled: matches.toggle("libxml2-bundled", false),
         };
         if config.updater && !config.updater_instruction_message.is_empty() {
             return Err(cli::Error::usage(
@@ -132,6 +140,7 @@ struct BuildConfig {
     libxml2_arch_legacy_package: bool,
     libxml2_deb_package: bool,
     libxml2_rpm_package: bool,
+    libxml2_bundled: bool,
 }
 
 impl crate::Command for Command {
@@ -257,6 +266,9 @@ fn build_cargo(
     }
     if config.libxml2_rpm_package {
         features.push("libxml2-rpm-package");
+    }
+    if config.libxml2_bundled {
+        features.push("libxml2-bundled");
     }
 
     cmd.arg("--features").arg(features.iter().join(","));

@@ -19,6 +19,8 @@ fn main() {
     build_libxml2_deb();
     #[cfg(feature = "libxml2-rpm-package")]
     build_libxml2_rpm();
+    #[cfg(feature = "libxml2-bundled")]
+    build_bundled_libxml2();
     get_commit_hash();
 }
 
@@ -262,4 +264,182 @@ fn build_libxml2_rpm() {
     let path = PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join(FILE_NAME);
     std::fs::write(&path, rpm).unwrap();
     println!("cargo:rustc-env=LIBXML2_RPM_PATH={}", path.display());
+}
+
+/// Builds libxml2.so.2 for Unity versions that need it. See src/unity_dependency/libxml2.rs.
+/// Unity editor for Linux is x86_64 only, so this is always built for x86_64 even for aarch64 ALCOM,
+/// which might run Unity with an x86_64 emulator.
+#[cfg(feature = "libxml2-bundled")]
+fn build_bundled_libxml2() {
+    use sha2::Digest as _;
+    use std::path::Path;
+    use std::process::Command;
+
+    // 2.13 is the last release line that provides libxml2.so.2
+    const VERSION: &str = "2.13.9";
+    const URL: &str = "https://download.gnome.org/sources/libxml2/2.13/libxml2-2.13.9.tar.xz";
+    const SHA256: &str = "a2c9ae7b770da34860050c309f903221c67830c86e4a7e760692b803df95143a";
+
+    // Unity uses only the tree, parser, and saving API so others are disabled for less attack surface.
+    // Without ICU, lzma, and zlib, the library depends only on libc so it should work on any distribution.
+    const CONFIGURE_OPTIONS: &[&str] = &[
+        "--disable-static",
+        "--without-icu",
+        "--without-lzma",
+        "--without-zlib",
+        "--without-python",
+        "--without-readline",
+        "--without-http",
+        "--without-ftp",
+        "--without-html",
+        "--without-xpath",
+        "--without-xptr",
+        "--without-schemas",
+        "--without-schematron",
+        "--without-c14n",
+        "--without-catalog",
+        "--without-debug",
+        "--without-modules",
+        "--with-sax1",
+        "--with-output",
+        "--with-threads",
+        "--with-tree",
+    ];
+
+    if std::env::var("CARGO_CFG_TARGET_OS").unwrap() != "linux" {
+        return;
+    }
+    let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+
+    // Checking with clippy (like lint CI with --all-features) does not need the real library,
+    // so we skip downloading and building it.
+    if cfg!(clippy) {
+        let placeholder = out_dir.join("libxml2.so.2.clippy-placeholder");
+        std::fs::write(&placeholder, b"").unwrap();
+        println!(
+            "cargo:rustc-env=LIBXML2_BUNDLED_PATH={}",
+            placeholder.display()
+        );
+        return;
+    }
+
+    let library = out_dir.join("libxml2.so.2");
+    let stamp = out_dir.join("libxml2.so.2.stamp");
+
+    // We use the same variables as the cc crate, but only ones for x86_64 Linux since others
+    // like CC are for the target of ALCOM, which might not be x86_64.
+    let compiler_vars = ["CC_x86_64-unknown-linux-gnu", "CC_x86_64_unknown_linux_gnu"];
+    for name in compiler_vars {
+        println!("cargo:rerun-if-env-changed={name}");
+    }
+    let compiler = compiler_vars
+        .iter()
+        .find_map(|name| std::env::var(name).ok())
+        .unwrap_or_else(|| {
+            if std::env::var("HOST").unwrap().starts_with("x86_64-") {
+                "cc".to_string()
+            } else {
+                "x86_64-linux-gnu-gcc".to_string()
+            }
+        });
+
+    // For builds without network access, or with patched libxml2 2.13 or earlier.
+    // We trust the tarball given by the builder, so we do not check its checksum.
+    println!("cargo:rerun-if-env-changed=LIBXML2_13_SOURCE_TARBALL");
+    let provided_tarball = std::env::var_os("LIBXML2_13_SOURCE_TARBALL").map(PathBuf::from);
+    if let Some(tarball) = &provided_tarball {
+        println!("cargo:rerun-if-changed={}", tarball.display());
+    }
+
+    let sha256 = |path: &Path| match std::fs::read(path) {
+        Ok(bytes) => hex(&sha2::Sha256::digest(bytes)),
+        Err(_) => String::new(),
+    };
+    let source_hash = match &provided_tarball {
+        Some(tarball) => sha256(tarball),
+        None => SHA256.to_string(),
+    };
+    let stamp_content = format!("{source_hash} {compiler} {}", CONFIGURE_OPTIONS.join(" "));
+
+    if !(library.exists() && std::fs::read_to_string(&stamp).ok().as_ref() == Some(&stamp_content))
+    {
+        let tarball = if let Some(tarball) = provided_tarball {
+            tarball
+        } else {
+            let tarball = out_dir.join(format!("libxml2-{VERSION}.tar.xz"));
+            if sha256(&tarball) != SHA256 {
+                run(Command::new("curl")
+                    .args(["-fsSL", "--retry", "3", "-o"])
+                    .arg(&tarball)
+                    .arg(URL));
+                let actual = sha256(&tarball);
+                assert_eq!(actual, SHA256, "checksum mismatch for {URL}");
+            }
+            tarball
+        };
+
+        let extracted = out_dir.join("libxml2-source");
+        let build = out_dir.join("libxml2-build");
+        for dir in [&extracted, &build] {
+            let _ = std::fs::remove_dir_all(dir);
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        run(Command::new("tar")
+            .arg("-xf")
+            .arg(&tarball)
+            .arg("-C")
+            .arg(&extracted));
+        // The provided tarball can be another version, so we cannot know the directory name.
+        let source = std::fs::read_dir(&extracted)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| {
+                path.is_dir()
+                    && (path.file_name().unwrap().to_string_lossy()).starts_with("libxml2-")
+            })
+            .expect("libxml2-* directory is not found in the source tarball");
+
+        // Environment variables for the target of ALCOM like CC and CFLAGS must not leak to the build
+        let clean_command = |program: &Path| {
+            let mut command = Command::new(program);
+            command.env_clear().current_dir(&build).env("LC_ALL", "C");
+            for name in ["PATH", "TMPDIR"] {
+                if let Some(value) = std::env::var_os(name) {
+                    command.env(name, value);
+                }
+            }
+            command
+        };
+        run(clean_command(&source.join("configure"))
+            .arg("--host=x86_64-linux-gnu")
+            .arg(format!("CC={compiler}"))
+            .arg("CFLAGS=-O2")
+            .arg("LDFLAGS=-Wl,--strip-all")
+            .args(CONFIGURE_OPTIONS));
+        run(clean_command(Path::new("make"))
+            .arg(format!(
+                "-j{}",
+                std::env::var("NUM_JOBS").unwrap_or("1".into())
+            ))
+            .arg("libxml2.la"));
+
+        std::fs::copy(build.join(".libs/libxml2.so.2"), &library).unwrap();
+        std::fs::write(&stamp, stamp_content).unwrap();
+    }
+
+    println!("cargo:rustc-env=LIBXML2_BUNDLED_PATH={}", library.display());
+
+    fn hex(bytes: &[u8]) -> String {
+        bytes.iter().fold(String::new(), |mut s, b| {
+            write!(s, "{b:02x}").unwrap();
+            s
+        })
+    }
+
+    fn run(command: &mut Command) {
+        let status = command
+            .status()
+            .unwrap_or_else(|e| panic!("failed to run {command:?}: {e}"));
+        assert!(status.success(), "{command:?} failed with {status}");
+    }
 }

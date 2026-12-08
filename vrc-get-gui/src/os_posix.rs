@@ -19,7 +19,7 @@ use std::sync::OnceLock;
 
 use nix::fcntl::{Flock, FlockArg};
 
-pub(crate) use os_more::{CAN_DETECT_UNITY_EDITOR_READY, start_command};
+pub(crate) use os_more::{CAN_DETECT_UNITY_EDITOR_READY, apply_start_options, start_command};
 
 pub(crate) fn can_bring_unity_to_front() -> bool {
     cfg_select! {
@@ -53,10 +53,16 @@ impl UnityRuntimeCache {
     pub(crate) fn invalidate(&mut self) {}
 }
 
-async fn start_command_posix(_: &OsStr, path: &OsStr, args: &[&OsStr]) -> std::io::Result<()> {
+async fn start_command_posix(
+    _: &OsStr,
+    path: &OsStr,
+    args: &[&OsStr],
+    options: &super::StartOptions,
+) -> std::io::Result<()> {
     let mut command = Command::new(path);
     command.args(args);
     os_more::fix_env_variables(&mut command);
+    os_more::apply_start_options(&mut command, options);
     command.process_group(0);
     let mut process = command.spawn()?;
     std::thread::spawn(move || process.wait());

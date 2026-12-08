@@ -209,6 +209,10 @@
     "projects:dialog:libxml2 symlink package": "libxml2.so.16をlibxml2.so.2として使えるようにする小さなパッケージをインストールします。手動でシンボリックリンクを作る場合と違い、パッケージマネージャーで管理・削除できます。",
     "projects:dialog:button:save package": "パッケージを保存",
     "projects:dialog:libxml2 install saved package": "ターミナルで次のコマンドを実行して、保存したパッケージをインストールしてください:",
+    "projects:dialog:libxml2 bundled title": "ALCOMに同梱されたlibxml2を使う",
+    "projects:dialog:libxml2 bundled": "今後、libxml2.so.2が見つからない場合は、ALCOMに同梱されたlibxml2.so.2を使ってUnityを開きます。管理者権限は不要ですが、ALCOMからUnityを開いた場合にのみ有効です。<br>この回避策はあとから設定画面で無効にできます。",
+    "projects:dialog:libxml2 bundled warning": "同梱のlibxml2は古いバージョン(2.13)のため、最新のセキュリティ修正が含まれていない可能性があります。",
+    "projects:dialog:button:use bundled libxml2": "同梱のlibxml2を使う",
     "projects:dialog:libxml2 create symlink title": "手動でシンボリックリンクを作る",
     "projects:dialog:libxml2 create symlink": "ターミナルで次のコマンドを実行して、libxml2.so.16をlibxml2.so.2として使えるようにしてください:",
     "projects:dialog:button:always continue": "今後は確認せずに続行",
@@ -538,6 +542,7 @@
     "settings:libxml2 missing action": "libxml2.so.2がない場合",
     "settings:libxml2 missing action description": "古いバージョンのUnityには、最近のLinuxディストリビューションでは提供されていないlibxml2.so.2が必要です。見つからない場合にALCOMがどうするかを設定します。",
     "settings:libxml2 missing action:ask": "毎回確認する",
+    "settings:libxml2 missing action:use bundled": "ALCOMに同梱されたlibxml2.so.2を使う",
     "settings:libxml2 missing action:ignore": "何もせずにUnityを開く",
 
     "settings:project management": "プロジェクト管理",

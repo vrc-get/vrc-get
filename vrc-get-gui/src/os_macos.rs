@@ -61,7 +61,12 @@ pub(crate) fn bring_unity_to_front(project_path: &Path) -> io::Result<BringUnity
 
 /// On macOS, we try opening with NSWorkspace openApplicationAtURL:configuration:completionHandler:
 /// if the path is executable of the application bundle, and fallback to start_command_posix if not
-pub(crate) async fn start_command(name: &OsStr, path: &OsStr, args: &[&OsStr]) -> io::Result<()> {
+pub(crate) async fn start_command(
+    name: &OsStr,
+    path: &OsStr,
+    args: &[&OsStr],
+    options: &crate::os::StartOptions,
+) -> io::Result<()> {
     return if let (Some(app_bundle_path), Some(args)) = (
         app_bundle_path(path).await,
         args.iter()
@@ -74,7 +79,7 @@ pub(crate) async fn start_command(name: &OsStr, path: &OsStr, args: &[&OsStr]) -
     } else {
         // The path is not executable of an app bundle.
         // We use normal app part.
-        super::start_command_posix(name, path, args).await
+        super::start_command_posix(name, path, args, options).await
     };
 
     /// Check if the path ends with `AppName.app/Contents/MacOS/Executable` and the `Executable` is
@@ -247,6 +252,12 @@ pub fn initialize(_: tauri::AppHandle) {
 
 pub(crate) fn fix_env_variables(_: &mut Command) {
     // nothing to do
+}
+
+pub(crate) fn apply_start_options(
+    _command: &mut std::process::Command,
+    _options: &crate::os::StartOptions,
+) {
 }
 
 pub fn is_noexec(path: &Path) -> bool {

@@ -129,6 +129,7 @@ function MissingUnityDependencyDialog({
 				<Libxml2Body
 					solutions={missing.solutions}
 					stillMissing={stillMissing}
+					continueLaunch={() => dialog.close("continue")}
 				/>
 			);
 			extraButtons = (
@@ -208,9 +209,11 @@ function RosettaBody({ stillMissing }: { stillMissing: boolean }) {
 function Libxml2Body({
 	solutions,
 	stillMissing,
+	continueLaunch,
 }: {
 	solutions: Libxml2Solution[];
 	stillMissing: boolean;
+	continueLaunch: () => void;
 }) {
 	return (
 		<>
@@ -230,7 +233,11 @@ function Libxml2Body({
 				)}
 				<Accordion type="single" collapsible defaultValue={solutions[0]?.type}>
 					{solutions.map((solution) => (
-						<Libxml2SolutionView key={solution.type} solution={solution} />
+						<Libxml2SolutionView
+							key={solution.type}
+							solution={solution}
+							continueLaunch={continueLaunch}
+						/>
 					))}
 				</Accordion>
 			</div>
@@ -238,7 +245,13 @@ function Libxml2Body({
 	);
 }
 
-function Libxml2SolutionView({ solution }: { solution: Libxml2Solution }) {
+function Libxml2SolutionView({
+	solution,
+	continueLaunch,
+}: {
+	solution: Libxml2Solution;
+	continueLaunch: () => void;
+}) {
 	switch (solution.type) {
 		case "PacmanLibxml2Legacy":
 			return (
@@ -270,6 +283,27 @@ function Libxml2SolutionView({ solution }: { solution: Libxml2Solution }) {
 					<Libxml2SavePackage
 						savePackage={commands.unityDependencySaveLibxml2RpmPackage}
 					/>
+				</Libxml2SolutionItem>
+			);
+		case "Bundled":
+			return (
+				<Libxml2SolutionItem
+					value={solution.type}
+					title={tc("projects:dialog:libxml2 bundled title")}
+				>
+					<p>{tc("projects:dialog:libxml2 bundled")}</p>
+					<WarningMessage>
+						{tc("projects:dialog:libxml2 bundled warning")}
+					</WarningMessage>
+					<Button
+						className={"self-start"}
+						onClick={async () => {
+							// Unity is launched with the bundled one only if this is saved
+							if (await setLibxml2MissingAction("UseBundled")) continueLaunch();
+						}}
+					>
+						{tc("projects:dialog:button:use bundled libxml2")}
+					</Button>
 				</Libxml2SolutionItem>
 			);
 		case "ManualSymlink":

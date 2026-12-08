@@ -535,9 +535,14 @@ function LaunchArgumentsEditDialogBody({
 
 function Libxml2MissingActionCard() {
 	const queryClient = useQueryClient();
-	const { data: action } = useSuspenseQuery({
+	const {
+		data: { action, bundledAvailable },
+	} = useSuspenseQuery({
 		...environmentGetSettings,
-		select: (data) => data.libxml2_missing_action,
+		select: (data) => ({
+			action: data.libxml2_missing_action,
+			bundledAvailable: data.libxml2_bundled_available,
+		}),
 	});
 
 	const setAction = useMutation({
@@ -584,6 +589,11 @@ function Libxml2MissingActionCard() {
 						<SelectItem value={"Ask"}>
 							{tc("settings:libxml2 missing action:ask")}
 						</SelectItem>
+						{(bundledAvailable || action === "UseBundled") && (
+							<SelectItem value={"UseBundled"}>
+								{tc("settings:libxml2 missing action:use bundled")}
+							</SelectItem>
+						)}
 						<SelectItem value={"Ignore"}>
 							{tc("settings:libxml2 missing action:ignore")}
 						</SelectItem>

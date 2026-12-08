@@ -85,6 +85,7 @@ pub struct TauriEnvironmentSettings {
     exclude_vpm_packages_from_backup: bool,
     project_list_sync_mode: TauriSyncWithLitedbMode,
     libxml2_missing_action: Libxml2MissingAction,
+    libxml2_bundled_available: bool,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, specta::Type)]
@@ -198,6 +199,7 @@ pub async fn environment_get_settings(
         exclude_vpm_packages_from_backup,
         project_list_sync_mode,
         libxml2_missing_action,
+        libxml2_bundled_available: crate::unity_dependency::libxml2::bundled_available(),
     })
 }
 

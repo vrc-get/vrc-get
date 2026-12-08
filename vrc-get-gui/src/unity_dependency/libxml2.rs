@@ -16,6 +16,7 @@
 //! The Unity editor for Linux is x86_64 only, so we look for x86_64 libraries even on other hosts,
 //! which might run Unity with an x86_64 emulator.
 
+use crate::config::Libxml2MissingAction;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -29,6 +30,9 @@ use vrc_get_vpm::version::{ReleaseType, UnityVersion};
     not(target_arch = "x86_64")
 ))]
 compile_error!("libxml2-arch-legacy-package is only for x86_64 Linux");
+
+#[cfg(all(feature = "libxml2-bundled", not(target_os = "linux")))]
+compile_error!("libxml2-bundled is only for Linux");
 
 // The first version of each release line that no longer needs libxml2.so.2.
 // https://discussions.unity.com/t/unity-editor-unable-to-start-on-ubuntu-26-04-lts-due-to-missing-dependency/1719686/4
@@ -50,6 +54,7 @@ pub enum Libxml2Solution {
     DebPackage,
     RpmPackage,
     ManualSymlink { command: String },
+    Bundled,
 }
 
 #[derive(Serialize, specta::Type, Debug, Clone)]
@@ -88,6 +93,37 @@ pub(super) async fn find_solutions_if_missing(
     Some(solutions(&probes))
 }
 
+/// The directory to add to `LD_LIBRARY_PATH` when launching Unity, if the bundled libxml2 is used.
+/// The bundled one is used only when the system lacks libxml2.so.2 since the system one is preferred.
+#[cfg(target_os = "linux")]
+pub async fn libxml2_library_dir_for_launch(
+    libxml2_action: Libxml2MissingAction,
+) -> Option<PathBuf> {
+    #[cfg(feature = "libxml2-bundled")]
+    if effective_libxml2_action(libxml2_action) == Libxml2MissingAction::UseBundled
+        && bundled::is_missing().await
+    {
+        match bundled::prepare().await {
+            Ok(dir) => return Some(dir),
+            Err(e) => log::error!("preparing the bundled libxml2: {e}"),
+        }
+    }
+    let _ = libxml2_action;
+    None
+}
+
+/// UseBundled cannot work if this build does not bundle libxml2, so we ask the user instead.\
+pub(crate) fn effective_libxml2_action(action: Libxml2MissingAction) -> Libxml2MissingAction {
+    match action {
+        Libxml2MissingAction::UseBundled if !bundled_available() => Libxml2MissingAction::Ask,
+        action => action,
+    }
+}
+
+pub fn bundled_available() -> bool {
+    cfg!(feature = "libxml2-bundled")
+}
+
 struct Probes<'a> {
     // Only package managers need writable /usr, which are optional features
     #[allow(dead_code)]
@@ -122,6 +158,8 @@ fn solutions(probes: &Probes) -> Vec<Libxml2Solution> {
     {
         solutions.push(Libxml2Solution::RpmPackage);
     }
+    #[cfg(feature = "libxml2-bundled")]
+    solutions.push(Libxml2Solution::Bundled);
     if probes.so16_dir_writable {
         solutions.push(Libxml2Solution::ManualSymlink {
             command: format!(
@@ -420,6 +458,82 @@ pub mod rpm_package {
     }
 }
 
+/// libxml2.so.2 built by build.rs, used with `LD_LIBRARY_PATH` when ALCOM launches Unity
+#[cfg(feature = "libxml2-bundled")]
+pub mod bundled {
+    use super::*;
+    use std::io;
+
+    const LIBRARY: &[u8] = include_bytes!(env!("LIBXML2_BUNDLED_PATH"));
+
+    /// Whether x86_64 libxml2.so.2 is missing, regardless of the Unity version.
+    pub async fn is_missing() -> bool {
+        !detect_libxml2().await.so2_found
+    }
+
+    /// Extracts the bundled libxml2.so.2 and returns the directory to add to `LD_LIBRARY_PATH`.
+    ///
+    /// The library is copied out of the executable so that Unity keeps working after ALCOM exits,
+    /// and the directory contains nothing else so that Unity does not see unrelated libraries.
+    pub async fn prepare() -> io::Result<PathBuf> {
+        // The path is the same for all ALCOM versions, and the library is never removed, since
+        // Unity and its subprocesses started later keep using this path through LD_LIBRARY_PATH.
+        let dir = base_dir()?.join("alcom/libxml2");
+        let library = dir.join("libxml2.so.2");
+
+        if tokio::fs::read(&library).await.ok().as_deref() != Some(LIBRARY) {
+            tokio::fs::create_dir_all(&dir).await?;
+            // Replacing with rename keeps the old file for processes using it, and no process sees
+            // a partially written library. Any libxml2.so.2 works for Unity since the ABI is kept.
+            let temp = dir.join(format!("libxml2.so.2.{}.tmp", std::process::id()));
+            tokio::fs::write(&temp, LIBRARY).await?;
+            tokio::fs::rename(&temp, &library).await?;
+        }
+        // The XDG spec allows removing files in `$XDG_RUNTIME_DIR` not accessed for 6 hours
+        // unless the sticky bit is set.
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::Permissions::from_mode(0o1755);
+            let _ = tokio::fs::set_permissions(&library, mode).await;
+        }
+
+        Ok(dir)
+    }
+
+    /// `$XDG_RUNTIME_DIR` is preferred since it's private and cleared on logout.
+    /// `$XDG_STATE_HOME` is used if it's not available or cannot load libraries from.
+    fn base_dir() -> io::Result<PathBuf> {
+        let absolute = |name: &str| {
+            std::env::var_os(name)
+                .map(PathBuf::from)
+                .filter(|path| path.is_absolute())
+        };
+        if let Some(runtime) = absolute("XDG_RUNTIME_DIR")
+            && runtime.is_dir()
+            && !crate::os::is_noexec(&runtime)
+        {
+            return Ok(runtime);
+        }
+        absolute("XDG_STATE_HOME")
+            .or_else(|| absolute("HOME").map(|home| home.join(".local/state")))
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "HOME is not set"))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn library() {
+            assert!(is_x86_64_elf_header(LIBRARY[..20].try_into().unwrap()));
+            let contains = |needle: &[u8]| LIBRARY.windows(needle.len()).any(|w| w == needle);
+            // the soname and the symbol version Unity requires
+            assert!(contains(b"libxml2.so.2\0"));
+            assert!(contains(b"LIBXML2_2.4.30\0"));
+        }
+    }
+}
+
 fn shell_quote(path: &Path) -> String {
     let path = path.to_string_lossy();
     if path
@@ -512,11 +626,27 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
         }
     }
 
+    /// The bundled libxml2 comes right before the manual symlink, the last way, if it's built in.
+    fn with_bundled(solutions: Vec<Libxml2Solution>) -> Vec<Libxml2Solution> {
+        cfg_select! {
+            feature = "libxml2-bundled" => {
+                let mut solutions = solutions;
+                let index = solutions
+                    .iter()
+                    .position(|solution| matches!(solution, Libxml2Solution::ManualSymlink { .. }))
+                    .unwrap_or(solutions.len());
+                solutions.insert(index, Libxml2Solution::Bundled);
+                solutions
+            }
+            _ => { solutions }
+        }
+    }
+
     #[test]
     fn solution_list() {
         assert_eq!(
             solutions(&probes(Path::new("/usr/lib/x86_64-linux-gnu"))),
-            vec![symlink("/usr/lib/x86_64-linux-gnu")]
+            with_bundled(vec![symlink("/usr/lib/x86_64-linux-gnu")])
         );
         // read-only /usr, like rpm-ostree based or SteamOS
         assert_eq!(
@@ -525,7 +655,7 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
                 so16_dir_writable: false,
                 ..probes(Path::new("/usr/lib64"))
             }),
-            vec![]
+            with_bundled(vec![])
         );
     }
 
@@ -537,7 +667,10 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
                 pacman_has_legacy: true,
                 ..probes(Path::new("/usr/lib"))
             }),
-            vec![Libxml2Solution::PacmanLibxml2Legacy, symlink("/usr/lib")]
+            with_bundled(vec![
+                Libxml2Solution::PacmanLibxml2Legacy,
+                symlink("/usr/lib"),
+            ])
         );
         assert_eq!(
             solutions(&Probes {
@@ -546,7 +679,7 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
                 so16_dir_writable: false,
                 ..probes(Path::new("/usr/lib"))
             }),
-            vec![]
+            with_bundled(vec![])
         );
     }
 
@@ -559,10 +692,10 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
                 deb_installable: true,
                 ..probes(debian)
             }),
-            vec![
+            with_bundled(vec![
                 Libxml2Solution::DebPackage,
                 symlink("/usr/lib/x86_64-linux-gnu"),
-            ]
+            ])
         );
         // the package is for the directory dpkg installs libxml2.so.16 to
         assert_eq!(
@@ -570,7 +703,7 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
                 deb_installable: true,
                 ..probes(Path::new("/opt/lib"))
             }),
-            vec![symlink("/opt/lib")]
+            with_bundled(vec![symlink("/opt/lib")])
         );
     }
 
@@ -583,7 +716,7 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
                 rpm_installable: true,
                 ..probes(fedora)
             }),
-            vec![Libxml2Solution::RpmPackage, symlink("/usr/lib64")]
+            with_bundled(vec![Libxml2Solution::RpmPackage, symlink("/usr/lib64")])
         );
         // read-only /usr, like rpm-ostree based
         assert_eq!(
@@ -593,7 +726,7 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
                 so16_dir_writable: false,
                 ..probes(fedora)
             }),
-            vec![]
+            with_bundled(vec![])
         );
     }
 

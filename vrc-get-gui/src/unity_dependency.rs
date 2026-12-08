@@ -21,6 +21,9 @@ pub mod libxml2;
 #[cfg(target_os = "macos")]
 pub mod rosetta;
 
+#[cfg(target_os = "linux")]
+pub use libxml2::libxml2_library_dir_for_launch;
+
 #[derive(Clone, Debug, Serialize, specta::Type)]
 #[serde(tag = "type")]
 #[allow(dead_code)]
@@ -57,7 +60,7 @@ pub async fn check(
     }
 
     #[cfg(target_os = "linux")]
-    if libxml2_action == Libxml2MissingAction::Ask
+    if libxml2::effective_libxml2_action(libxml2_action) == Libxml2MissingAction::Ask
         && let Some(solutions) = libxml2::find_solutions_if_missing(version).await
     {
         return Some(MissingUnityDependency::Libxml2 { solutions });

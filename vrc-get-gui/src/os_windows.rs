@@ -79,6 +79,7 @@ pub(crate) async fn start_command(
     name: &OsStr,
     path: &OsStr,
     args: &[&OsStr],
+    _options: &crate::os::StartOptions,
 ) -> std::io::Result<()> {
     // prepare
     let mut cmd_args = Vec::new();
@@ -517,6 +518,12 @@ pub use open::that as open_that;
 
 pub fn initialize(_: tauri::AppHandle) {
     // nothing to initialize
+}
+
+pub(crate) fn apply_start_options(
+    _command: &mut std::process::Command,
+    _options: &crate::os::StartOptions,
+) {
 }
 
 pub fn is_noexec(_path: &Path) -> bool {

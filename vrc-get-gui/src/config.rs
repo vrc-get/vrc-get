@@ -77,6 +77,8 @@ pub enum Libxml2MissingAction {
     /// Shows the dialog with the ways to fix
     #[default]
     Ask,
+    /// Launches Unity with the libxml2.so.2 bundled with ALCOM
+    UseBundled,
     /// Launches Unity without doing anything
     Ignore,
 }
@@ -87,6 +89,7 @@ fn libxml2_missing_action<'de, D: serde::Deserializer<'de>>(
     // Any broken value falls back to Ask so that users can choose again
     Ok(
         match serde_json::Value::deserialize(deserializer)?.as_str() {
+            Some("UseBundled") => Libxml2MissingAction::UseBundled,
             Some("Ignore") => Libxml2MissingAction::Ignore,
             _ => Libxml2MissingAction::Ask,
         },

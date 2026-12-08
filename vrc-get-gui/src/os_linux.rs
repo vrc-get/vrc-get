@@ -34,8 +34,39 @@ mod linux_x11;
 #[path = "linux_wayland.rs"]
 mod linux_wayland;
 
-pub(crate) async fn start_command(name: &OsStr, path: &OsStr, args: &[&OsStr]) -> io::Result<()> {
-    super::start_command_posix(name, path, args).await
+pub(crate) async fn start_command(
+    name: &OsStr,
+    path: &OsStr,
+    args: &[&OsStr],
+    options: &crate::os::StartOptions,
+) -> io::Result<()> {
+    super::start_command_posix(name, path, args, options).await
+}
+
+/// Should be called after [`fix_env_variables`] so that the paths are kept.
+pub(crate) fn apply_start_options(command: &mut Command, options: &crate::os::StartOptions) {
+    if let Some(library_dir) = &options.library_dir {
+        add_library_path(command, library_dir);
+    }
+}
+
+/// Appends `dir` to `LD_LIBRARY_PATH`, respecting the value already set to the command.
+fn add_library_path(command: &mut Command, dir: &Path) {
+    let current = match command
+        .get_envs()
+        .find(|(name, _)| *name == "LD_LIBRARY_PATH")
+    {
+        Some((_, value)) => value.map(ToOwned::to_owned),
+        None => std::env::var_os("LD_LIBRARY_PATH"),
+    };
+    let mut value = current
+        .filter(|current| !current.is_empty())
+        .unwrap_or_default();
+    if !value.is_empty() {
+        value.push(":");
+    }
+    value.push(dir);
+    command.env("LD_LIBRARY_PATH", value);
 }
 
 pub(super) fn bring_unity_to_front(project_path: &Path) -> io::Result<BringUnityToFrontResult> {

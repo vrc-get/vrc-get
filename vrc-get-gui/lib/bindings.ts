@@ -177,11 +177,13 @@ export type InstallUpgradeProgress = { type: "DownloadProgress"; received: numbe
 export type Libxml2MissingAction = 
 /**  Shows the dialog with the ways to fix */
 "Ask" | 
+/**  Launches Unity with the libxml2.so.2 bundled with ALCOM */
+"UseBundled" | 
 /**  Launches Unity without doing anything */
 "Ignore";
 
 /**  Ways to fix the missing libxml2.so.2, in the recommended order. */
-export type Libxml2Solution = { type: "PacmanLibxml2Legacy" } | { type: "DebPackage" } | { type: "RpmPackage" } | { type: "ManualSymlink"; command: string };
+export type Libxml2Solution = { type: "PacmanLibxml2Legacy" } | { type: "DebPackage" } | { type: "RpmPackage" } | { type: "ManualSymlink"; command: string } | { type: "Bundled" };
 
 export type LocalizableRustError = {
 	id: string,
@@ -298,6 +300,7 @@ export type TauriEnvironmentSettings = {
 	exclude_vpm_packages_from_backup: boolean,
 	project_list_sync_mode: TauriSyncWithLitedbMode,
 	libxml2_missing_action: Libxml2MissingAction,
+	libxml2_bundled_available: boolean,
 };
 
 export type TauriImportDuplicated = TauriImportDuplicated_Serialize | TauriImportDuplicated_Deserialize;

@@ -215,6 +215,10 @@
     "projects:dialog:libxml2 symlink package": "Install a small package that makes libxml2.so.16 available as libxml2.so.2. Unlike a manual symlink, your package manager can track and remove it.",
     "projects:dialog:button:save package": "Save Package",
     "projects:dialog:libxml2 install saved package": "Run the following command in a terminal to install the saved package:",
+    "projects:dialog:libxml2 bundled title": "Use libxml2 bundled with ALCOM",
+    "projects:dialog:libxml2 bundled": "Use libxml2.so.2 bundled with ALCOM when it's missing. This does not need administrator privileges, but it works only when you open Unity from ALCOM.<br>You can disable this later in the settings.",
+    "projects:dialog:libxml2 bundled warning": "The bundled libxml2 is an older version (2.13), and it might not have the latest security fixes.",
+    "projects:dialog:button:use bundled libxml2": "Use Bundled libxml2",
     "projects:dialog:libxml2 create symlink title": "Create a symlink manually",
     "projects:dialog:libxml2 create symlink": "Make libxml2.so.16 available as libxml2.so.2 by running the following command in a terminal:",
     "projects:dialog:button:always continue": "Continue and Don't Ask Again",
@@ -549,6 +553,7 @@
     "settings:libxml2 missing action": "Missing libxml2.so.2",
     "settings:libxml2 missing action description": "Older Unity versions need libxml2.so.2, which recent Linux distributions no longer provide. This setting decides what ALCOM does when it is missing.",
     "settings:libxml2 missing action:ask": "Ask every time",
+    "settings:libxml2 missing action:use bundled": "Use libxml2.so.2 bundled with ALCOM",
     "settings:libxml2 missing action:ignore": "Open Unity without doing anything",
 
     "settings:project management": "Project Management",
