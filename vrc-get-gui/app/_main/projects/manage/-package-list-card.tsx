@@ -300,6 +300,9 @@ export const PackageListCard = memo(function PackageListCard({
 					bulkUpdatePackageIds={bulkUpdatePackageIds}
 					packageRowsData={packageRowsData}
 					cancel={() => setBulkUpdatePackageIds([])}
+					showPrereleasePackages={
+						repositoriesInfo?.show_prerelease_packages ?? false
+					}
 					guiAnimation={guiAnimation}
 					containerRef={bulkUpdateCardRef}
 				/>
@@ -770,6 +773,7 @@ type BulkUpdateModeBase = {
 type PackageBulkUpdateMode = BulkUpdateModeBase & { latestIsStable: boolean };
 type BulkUpdateMode = BulkUpdateModeBase & {
 	allLatestIsStable: boolean;
+	someNotInstalled: boolean;
 	hasPackages: boolean;
 };
 
@@ -782,6 +786,7 @@ function updateModeFromPackageModes(
 	let canInstallOrUpgradeNonBreaking = true;
 	let allLatestIsStable = true;
 	let someInstalled = false;
+	let someNotInstalled = false;
 
 	for (const mode of map) {
 		canInstallOrUpgrade &&= mode.canInstallOrUpgrade;
@@ -790,6 +795,7 @@ function updateModeFromPackageModes(
 		canInstallOrUpgradeNonBreaking &&= mode.canInstallOrUpgradeNonBreaking;
 		allLatestIsStable &&= mode.latestIsStable;
 		someInstalled ||= mode.canReinstallOrRemove;
+		someNotInstalled ||= !mode.canReinstallOrRemove;
 	}
 
 	return {
@@ -800,6 +806,7 @@ function updateModeFromPackageModes(
 		canInstallOrUpgradeNonBreaking:
 			someInstalled && canInstallOrUpgradeNonBreaking,
 		allLatestIsStable,
+		someNotInstalled,
 		hasPackages: map.length > 0,
 	};
 }
@@ -843,6 +850,7 @@ function BulkUpdateCard({
 	bulkUpdatePackageIds,
 	packageRowsData,
 	cancel,
+	showPrereleasePackages,
 	guiAnimation,
 	containerRef,
 }: {
@@ -850,6 +858,7 @@ function BulkUpdateCard({
 	bulkUpdatePackageIds: string[];
 	packageRowsData: PackageRowInfo[];
 	cancel?: () => void;
+	showPrereleasePackages: boolean;
 	guiAnimation: boolean;
 	containerRef: React.RefObject<HTMLDivElement | null>;
 }) {
@@ -952,7 +961,10 @@ function BulkUpdateCard({
 								onClick: () =>
 									bulkInstallOrUpgradeAll("nonBreakingStableLatest"),
 							},
-							!displayMode.allLatestIsStable &&
+							// Newly installed packages may have dependencies with prerelease versions,
+							// which the stable options avoid.
+							(!displayMode.allLatestIsStable ||
+								(showPrereleasePackages && displayMode.someNotInstalled)) &&
 								displayMode.canInstallOrUpgrade && {
 									label: tc(
 										"projects:manage:button:install selected prerelease",
