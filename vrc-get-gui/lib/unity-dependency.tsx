@@ -239,6 +239,16 @@ function Libxml2Body({
 
 function Libxml2SolutionView({ solution }: { solution: Libxml2Solution }) {
 	switch (solution.type) {
+		case "PacmanLibxml2Legacy":
+			return (
+				<Libxml2SolutionItem
+					value={solution.type}
+					title={tc("projects:dialog:libxml2 pacman legacy package title")}
+				>
+					<p>{tc("projects:dialog:libxml2 pacman legacy package")}</p>
+					<CommandBlock command={"sudo pacman -S libxml2-legacy"} />
+				</Libxml2SolutionItem>
+			);
 		case "ManualSymlink":
 			return (
 				<Libxml2SolutionItem
@@ -250,7 +260,7 @@ function Libxml2SolutionView({ solution }: { solution: Libxml2Solution }) {
 				</Libxml2SolutionItem>
 			);
 		default:
-			assertNever(solution.type);
+			assertNever(solution);
 	}
 }
 

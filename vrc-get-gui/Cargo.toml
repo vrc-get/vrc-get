@@ -100,3 +100,7 @@ no-self-updater = []
 # It's not recommended to enable this for production builds,
 # development use only!
 devtools = ["tauri/devtools"]
+
+# Ways to workaround missing libxml2.so.2 needed by older Unity on Linux. See src/unity_dependency/libxml2.rs.
+# Suggests installing libxml2-legacy if the repositories of pacman have it.
+libxml2-arch-legacy-package = []

@@ -56,6 +56,14 @@ static SPEC: cli::Spec = cli::Spec {
             /// If no locale is specified, the message is assumed to be in English.
             /// If messages for other locales are specified, an English message must also be provided.
             value("updater-instruction-message", "UPDATER_INSTRUCTION_MESSAGE");
+            /// Suggests installing libxml2-legacy with pacman when Unity needs missing libxml2.so.2 on Linux.
+            /// Enabled by default except for non-x86_64 Linux targets, where it's not supported since pacman
+            /// installs libxml2-legacy for the target architecture but the Unity editor is x86_64 only.
+            /// can be disabled with --no-libxml2-arch-legacy-package.
+            ///
+            /// This checks if the repositories of pacman have libxml2-legacy like Arch Linux extra repository.
+            /// Package builds that are not for pacman should disable this.
+            flag("libxml2-arch-legacy-package").negatable();
             /// Enables devtools for ALCOM frontend.
             ///
             /// This allows debugging frontend with distribution build of ALCOM, but this is only for debugging
@@ -79,10 +87,16 @@ impl cli::Args for Command {
     }
 
     fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        let target: Option<String> = matches.value("target")?;
+        let target_triple = build_target(target.as_deref());
+        let x86_64_or_not_linux =
+            target_arch(target_triple) == "x86_64" || !target_triple.contains("-linux-");
         let config = BuildConfig {
             updater: matches.toggle("self-updater", true),
             updater_instruction_message: matches.values("updater-instruction-message")?,
             devtools: matches.toggle("devtools", false),
+            libxml2_arch_legacy_package: matches
+                .toggle("libxml2-arch-legacy-package", x86_64_or_not_linux),
         };
         if config.updater && !config.updater_instruction_message.is_empty() {
             return Err(cli::Error::usage(
@@ -90,7 +104,7 @@ impl cli::Args for Command {
             ));
         }
         Ok(Self {
-            target: matches.value("target")?,
+            target,
             profile: utils::BuildProfile::from_matches(matches)?,
             verbose: matches.flag("verbose"),
             config,
@@ -103,6 +117,7 @@ struct BuildConfig {
     updater: bool,
     updater_instruction_message: Vec<String>,
     devtools: bool,
+    libxml2_arch_legacy_package: bool,
 }
 
 impl crate::Command for Command {
@@ -218,6 +233,10 @@ fn build_cargo(
 
     if config.devtools {
         features.push("devtools");
+    }
+
+    if config.libxml2_arch_legacy_package {
+        features.push("libxml2-arch-legacy-package");
     }
 
     cmd.arg("--features").arg(features.iter().join(","));

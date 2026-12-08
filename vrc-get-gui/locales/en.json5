@@ -208,6 +208,8 @@
     "projects:dialog:libxml2 required description": "This Unity version requires libxml2.so.2, but it is not installed because recent Linux systems have moved to libxml2.so.16.<br>One of the following workarounds may help",
     "projects:dialog:libxml2 required description without workarounds": "This Unity version requires libxml2.so.2, but it is not installed because recent Linux systems have moved to libxml2.so.16.<br>ALCOM does not know a workaround suitable for this system.",
     "projects:dialog:libxml2 still not installed": "libxml2.so.2 is not installed yet. Please try again after running the command.",
+    "projects:dialog:libxml2 pacman legacy package title": "Install libxml2-legacy",
+    "projects:dialog:libxml2 pacman legacy package": "Install the libxml2-legacy package, which provides libxml2.so.2, by running the following command in a terminal:",
     "projects:dialog:libxml2 create symlink title": "Create a symlink manually",
     "projects:dialog:libxml2 create symlink": "Make libxml2.so.16 available as libxml2.so.2 by running the following command in a terminal:",
     "projects:dialog:button:always continue": "Continue and Don't Ask Again",

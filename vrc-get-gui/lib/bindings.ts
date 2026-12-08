@@ -179,7 +179,7 @@ export type Libxml2MissingAction =
 "Ignore";
 
 /**  Ways to fix the missing libxml2.so.2, in the recommended order. */
-export type Libxml2Solution = { type: "ManualSymlink"; command: string };
+export type Libxml2Solution = { type: "PacmanLibxml2Legacy" } | { type: "ManualSymlink"; command: string };
 
 export type LocalizableRustError = {
 	id: string,

@@ -202,6 +202,8 @@
     "projects:dialog:libxml2 required description": "このバージョンのUnityにはlibxml2.so.2が必要ですが、最近のLinuxはlibxml2.so.16に移行したため、インストールされていません。<br>以下のいずれかの方法で回避できる可能性があります。",
     "projects:dialog:libxml2 required description without workarounds": "このバージョンのUnityにはlibxml2.so.2が必要ですが、最近のLinuxはlibxml2.so.16に移行したため、インストールされていません。<br>このシステムでALCOMが案内できる回避策はありません。",
     "projects:dialog:libxml2 still not installed": "libxml2.so.2はまだインストールされていません。コマンドを実行してからもう一度お試しください。",
+    "projects:dialog:libxml2 pacman legacy package title": "libxml2-legacyをインストールする",
+    "projects:dialog:libxml2 pacman legacy package": "ターミナルで次のコマンドを実行して、libxml2.so.2を含むlibxml2-legacyパッケージをインストールしてください:",
     "projects:dialog:libxml2 create symlink title": "手動でシンボリックリンクを作る",
     "projects:dialog:libxml2 create symlink": "ターミナルで次のコマンドを実行して、libxml2.so.16をlibxml2.so.2として使えるようにしてください:",
     "projects:dialog:button:always continue": "今後は確認せずに続行",
