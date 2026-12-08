@@ -100,6 +100,8 @@ export const commands = {
 	projectClearDisplayName: (projectPath: string) => __TAURI_INVOKE<boolean>("project_clear_display_name", { projectPath }),
 	unityDependencyCheck: (unityPath: string, unityVersion: string | null, batchMode: boolean) => __TAURI_INVOKE<{ type: "Rosetta" } | { type: "Libxml2"; solutions: Libxml2Solution[] } | null>("unity_dependency_check", { unityPath, unityVersion, batchMode }),
 	unityDependencyInstallRosetta: () => __TAURI_INVOKE<null>("unity_dependency_install_rosetta"),
+	unityDependencySaveLibxml2DebPackage: () => __TAURI_INVOKE<SavedLibxml2Package>("unity_dependency_save_libxml2_deb_package"),
+	unityDependencySaveLibxml2RpmPackage: () => __TAURI_INVOKE<SavedLibxml2Package>("unity_dependency_save_libxml2_rpm_package"),
 	utilOpen: (path: string, ifNotExists: OpenOptions) => __TAURI_INVOKE<null>("util_open", { path, ifNotExists }),
 	utilOpenUrl: (url: string) => __TAURI_INVOKE<null>("util_open_url", { url }),
 	utilOpenUrlNocheck: (url: string) => __TAURI_INVOKE<null>("util_open_url_nocheck", { url }),
@@ -179,7 +181,7 @@ export type Libxml2MissingAction =
 "Ignore";
 
 /**  Ways to fix the missing libxml2.so.2, in the recommended order. */
-export type Libxml2Solution = { type: "PacmanLibxml2Legacy" } | { type: "ManualSymlink"; command: string };
+export type Libxml2Solution = { type: "PacmanLibxml2Legacy" } | { type: "DebPackage" } | { type: "RpmPackage" } | { type: "ManualSymlink"; command: string };
 
 export type LocalizableRustError = {
 	id: string,
@@ -213,6 +215,11 @@ export type OpenOptions = "ErrorIfNotExists" | "CreateFolderIfNotExists" | "Open
 export type RustError = ({ type: "Unrecoverable"; message: string }) & { body?: never } | {
 	type: "Localizable",
 } & LocalizableRustError | { type: "Handleable"; message: string; body: HandleableRustError };
+
+export type SavedLibxml2Package = {
+	path: string,
+	install_command: string,
+};
 
 export type SetupPages = "Appearance" | "UnityHub" | "Unity" | "ProjectPath" | "Backups" | "SystemSetting";
 

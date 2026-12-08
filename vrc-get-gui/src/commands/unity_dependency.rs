@@ -8,6 +8,7 @@
  */
 
 use crate::commands::prelude::*;
+use crate::unity_dependency::libxml2::SavedLibxml2Package;
 use crate::unity_dependency::{self, MissingUnityDependency};
 use std::path::Path;
 use tauri::State;
@@ -35,6 +36,32 @@ pub async fn unity_dependency_install_rosetta() -> Result<(), RustError> {
         }
         _ => {
             Err(RustError::unrecoverable_str("Rosetta is only for macOS"))
+        }
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn unity_dependency_save_libxml2_deb_package() -> Result<SavedLibxml2Package, RustError> {
+    cfg_select! {
+        feature = "libxml2-deb-package" => {
+            Ok(unity_dependency::libxml2::deb_package::save().await?)
+        }
+        _ => {
+            Err(RustError::unrecoverable_str("the .deb package for libxml2 is not built in"))
+        }
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn unity_dependency_save_libxml2_rpm_package() -> Result<SavedLibxml2Package, RustError> {
+    cfg_select! {
+        feature = "libxml2-rpm-package" => {
+            Ok(unity_dependency::libxml2::rpm_package::save().await?)
+        }
+        _ => {
+            Err(RustError::unrecoverable_str("the .rpm package for libxml2 is not built in"))
         }
     }
 }

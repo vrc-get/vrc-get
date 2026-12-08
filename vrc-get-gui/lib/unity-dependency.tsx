@@ -25,6 +25,7 @@ import {
 	type Libxml2MissingAction,
 	type Libxml2Solution,
 	type MissingUnityDependency,
+	type SavedLibxml2Package,
 } from "@/lib/bindings";
 import {
 	type DialogApi,
@@ -249,6 +250,28 @@ function Libxml2SolutionView({ solution }: { solution: Libxml2Solution }) {
 					<CommandBlock command={"sudo pacman -S libxml2-legacy"} />
 				</Libxml2SolutionItem>
 			);
+		case "DebPackage":
+			return (
+				<Libxml2SolutionItem
+					value={solution.type}
+					title={tc("projects:dialog:libxml2 symlink deb package title")}
+				>
+					<Libxml2SavePackage
+						savePackage={commands.unityDependencySaveLibxml2DebPackage}
+					/>
+				</Libxml2SolutionItem>
+			);
+		case "RpmPackage":
+			return (
+				<Libxml2SolutionItem
+					value={solution.type}
+					title={tc("projects:dialog:libxml2 symlink rpm package title")}
+				>
+					<Libxml2SavePackage
+						savePackage={commands.unityDependencySaveLibxml2RpmPackage}
+					/>
+				</Libxml2SolutionItem>
+			);
 		case "ManualSymlink":
 			return (
 				<Libxml2SolutionItem
@@ -292,6 +315,37 @@ function Libxml2SolutionItem({
 				</div>
 			</AccordionPrimitive.Content>
 		</AccordionItem>
+	);
+}
+
+function Libxml2SavePackage({
+	savePackage,
+}: {
+	savePackage: () => Promise<SavedLibxml2Package>;
+}) {
+	const save = useMutation({
+		mutationFn: savePackage,
+		onError: toastThrownError,
+	});
+
+	return (
+		<>
+			<p>{tc("projects:dialog:libxml2 symlink package")}</p>
+			{save.data == null ? (
+				<Button
+					className={"self-start"}
+					onClick={() => save.mutate()}
+					disabled={save.isPending}
+				>
+					{tc("projects:dialog:button:save package")}
+				</Button>
+			) : (
+				<>
+					<p>{tc("projects:dialog:libxml2 install saved package")}</p>
+					<CommandBlock command={save.data.install_command} />
+				</>
+			)}
+		</>
 	);
 }
 

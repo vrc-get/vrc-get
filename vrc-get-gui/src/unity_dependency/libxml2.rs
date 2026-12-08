@@ -47,7 +47,15 @@ const FIXED_IN: &[UnityVersion] = &[
 #[serde(tag = "type")]
 pub enum Libxml2Solution {
     PacmanLibxml2Legacy,
+    DebPackage,
+    RpmPackage,
     ManualSymlink { command: String },
+}
+
+#[derive(Serialize, specta::Type, Debug, Clone)]
+pub struct SavedLibxml2Package {
+    path: String,
+    install_command: String,
 }
 
 /// Returns the ways to fix if the unity editor will fail to launch because libxml2.so.2 is missing.
@@ -72,6 +80,10 @@ pub(super) async fn find_solutions_if_missing(
         so16_dir_writable: !crate::os::is_read_only_mount(so16_dir),
         #[cfg(feature = "libxml2-arch-legacy-package")]
         pacman_has_legacy: pacman_has_libxml2_legacy().await,
+        #[cfg(feature = "libxml2-deb-package")]
+        deb_installable: deb_package::installable(&so16).await,
+        #[cfg(feature = "libxml2-rpm-package")]
+        rpm_installable: rpm_package::installable(&so16).await,
     };
     Some(solutions(&probes))
 }
@@ -84,6 +96,10 @@ struct Probes<'a> {
     so16_dir_writable: bool,
     #[cfg(feature = "libxml2-arch-legacy-package")]
     pacman_has_legacy: bool,
+    #[cfg(feature = "libxml2-deb-package")]
+    deb_installable: bool,
+    #[cfg(feature = "libxml2-rpm-package")]
+    rpm_installable: bool,
 }
 
 fn solutions(probes: &Probes) -> Vec<Libxml2Solution> {
@@ -91,6 +107,20 @@ fn solutions(probes: &Probes) -> Vec<Libxml2Solution> {
     #[cfg(feature = "libxml2-arch-legacy-package")]
     if probes.pacman_has_legacy && probes.usr_writable {
         solutions.push(Libxml2Solution::PacmanLibxml2Legacy);
+    }
+    #[cfg(feature = "libxml2-deb-package")]
+    if probes.deb_installable
+        && probes.usr_writable
+        && probes.so16_dir == Path::new(deb_package::LIBRARY_DIR)
+    {
+        solutions.push(Libxml2Solution::DebPackage);
+    }
+    #[cfg(feature = "libxml2-rpm-package")]
+    if probes.rpm_installable
+        && probes.usr_writable
+        && probes.so16_dir == Path::new(rpm_package::LIBRARY_DIR)
+    {
+        solutions.push(Libxml2Solution::RpmPackage);
     }
     if probes.so16_dir_writable {
         solutions.push(Libxml2Solution::ManualSymlink {
@@ -226,6 +256,170 @@ async fn pacman_has_libxml2_legacy() -> bool {
         .is_ok_and(|output| output.status.success())
 }
 
+/// Saves a package built by build.rs to install with the returned command.
+#[cfg(any(feature = "libxml2-deb-package", feature = "libxml2-rpm-package"))]
+async fn save_to_temp(
+    built_path: &str,
+    bytes: &[u8],
+    installer: &str,
+) -> std::io::Result<SavedLibxml2Package> {
+    let file_name = Path::new(built_path)
+        .file_name()
+        .ok_or_else(|| std::io::Error::other("package has no file name"))?;
+    let path = std::env::temp_dir().join(file_name);
+    tokio::fs::write(&path, bytes).await?;
+    Ok(SavedLibxml2Package {
+        install_command: format!("{installer} {}", shell_quote(&path)),
+        path: path.to_string_lossy().into_owned(),
+    })
+}
+
+/// The .deb package that provides libxml2.so.2 as a symlink to libxml2.so.16
+#[cfg(feature = "libxml2-deb-package")]
+pub mod deb_package {
+    use super::*;
+    use std::io;
+
+    // Where the package places the symlink. Keep in sync with build.rs.
+    pub(super) const LIBRARY_DIR: &str = "/usr/lib/x86_64-linux-gnu";
+    const BUILT_PATH: &str = env!("LIBXML2_DEB_PATH");
+    const BYTES: &[u8] = include_bytes!(env!("LIBXML2_DEB_PATH"));
+    const DEPENDS: &str = env!("LIBXML2_DEB_DEPENDS");
+
+    /// The package can be installed if the package it depends on provides libxml2.so.16.
+    pub(super) async fn installable(so16: &Path) -> bool {
+        dpkg_owner(so16).await.as_deref() == Some(DEPENDS)
+    }
+
+    pub async fn save() -> io::Result<SavedLibxml2Package> {
+        save_to_temp(BUILT_PATH, BYTES, "sudo dpkg -i").await
+    }
+
+    async fn dpkg_owner(path: &Path) -> Option<String> {
+        let output = Command::new("dpkg-query")
+            .arg("-S")
+            .arg(path)
+            .env("LC_ALL", "C")
+            .output()
+            .await
+            .ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        parse_dpkg_owner(&String::from_utf8_lossy(&output.stdout))
+    }
+
+    fn parse_dpkg_owner(output: &str) -> Option<String> {
+        // format: `libxml2-16:amd64: /usr/lib/x86_64-linux-gnu/libxml2.so.16`
+        let (packages, _) = output.lines().next()?.split_once(": ")?;
+        let package = packages.split(", ").next()?;
+        let package = package.split_once(':').map_or(package, |(name, _)| name);
+        Some(package.to_string())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn dpkg_owner() {
+            assert_eq!(
+                parse_dpkg_owner("libxml2-16:amd64: /usr/lib/x86_64-linux-gnu/libxml2.so.16\n"),
+                Some("libxml2-16".into())
+            );
+            assert_eq!(
+                parse_dpkg_owner("libfoo: /usr/lib/libfoo.so\n"),
+                Some("libfoo".into())
+            );
+        }
+
+        #[test]
+        fn layout() {
+            let deb = BYTES;
+            assert!(deb.starts_with(b"!<arch>\n"));
+
+            let mut members = Vec::new();
+            let mut rest = &deb[8..];
+            while !rest.is_empty() {
+                let header = std::str::from_utf8(&rest[..60]).unwrap();
+                assert!(header.ends_with("`\n"));
+                let name = header[..16].trim_end().to_string();
+                let size: usize = header[48..58].trim_end().parse().unwrap();
+                members.push((name, rest[60..60 + size].to_vec()));
+                rest = &rest[60 + size + size % 2..];
+            }
+            let names: Vec<_> = members.iter().map(|(n, _)| n.as_str()).collect();
+            assert_eq!(names, ["debian-binary", "control.tar.gz", "data.tar.gz"]);
+            assert_eq!(members[0].1, b"2.0\n");
+
+            let read_tar = |data: &[u8]| {
+                let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(data));
+                archive
+                    .entries()
+                    .unwrap()
+                    .map(|e| {
+                        let mut e = e.unwrap();
+                        let path = e.path().unwrap().to_string_lossy().into_owned();
+                        let link = e
+                            .link_name()
+                            .unwrap()
+                            .map(|l| l.to_string_lossy().into_owned());
+                        let mut content = String::new();
+                        io::Read::read_to_string(&mut e, &mut content).unwrap();
+                        (path, link, content)
+                    })
+                    .collect::<Vec<_>>()
+            };
+
+            let control = read_tar(&members[1].1);
+            let (_, _, control) = control.iter().find(|(p, _, _)| p == "./control").unwrap();
+            assert!(control.contains(&format!("Depends: {DEPENDS}\n")));
+            assert!(control.contains("Provides: libxml2\n"));
+
+            let data = read_tar(&members[2].1);
+            let paths: Vec<_> = data.iter().map(|(p, _, _)| p.as_str()).collect();
+            assert_eq!(
+                paths,
+                [
+                    "./",
+                    "./usr/",
+                    "./usr/lib/",
+                    "./usr/lib/x86_64-linux-gnu/",
+                    "./usr/lib/x86_64-linux-gnu/libxml2.so.2"
+                ]
+            );
+            assert_eq!(data[4].1.as_deref(), Some("libxml2.so.16"));
+        }
+    }
+}
+
+/// The .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16
+#[cfg(feature = "libxml2-rpm-package")]
+pub mod rpm_package {
+    use super::*;
+    use std::io;
+
+    // Where the package places the symlink. Keep in sync with build.rs.
+    pub(super) const LIBRARY_DIR: &str = "/usr/lib64";
+    const BUILT_PATH: &str = env!("LIBXML2_RPM_PATH");
+    const BYTES: &[u8] = include_bytes!(env!("LIBXML2_RPM_PATH"));
+
+    /// The package requires libxml2.so.16 by its soname, so rpm managing it is enough.
+    pub(super) async fn installable(so16: &Path) -> bool {
+        Command::new("rpm")
+            .arg("-qf")
+            .arg(so16)
+            .output()
+            .await
+            .is_ok_and(|output| output.status.success())
+    }
+
+    pub async fn save() -> io::Result<SavedLibxml2Package> {
+        // Recent rpm refuses packages without signatures, and our package is not signed
+        save_to_temp(BUILT_PATH, BYTES, "sudo rpm -i --nosignature").await
+    }
+}
+
 fn shell_quote(path: &Path) -> String {
     let path = path.to_string_lossy();
     if path
@@ -305,6 +499,10 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
             so16_dir_writable: true,
             #[cfg(feature = "libxml2-arch-legacy-package")]
             pacman_has_legacy: false,
+            #[cfg(feature = "libxml2-deb-package")]
+            deb_installable: false,
+            #[cfg(feature = "libxml2-rpm-package")]
+            rpm_installable: false,
         }
     }
 
@@ -347,6 +545,53 @@ Cache generated by: ldconfig (GNU libc) stable release version 2.42
                 usr_writable: false,
                 so16_dir_writable: false,
                 ..probes(Path::new("/usr/lib"))
+            }),
+            vec![]
+        );
+    }
+
+    #[cfg(feature = "libxml2-deb-package")]
+    #[test]
+    fn solution_list_deb() {
+        let debian = Path::new(deb_package::LIBRARY_DIR);
+        assert_eq!(
+            solutions(&Probes {
+                deb_installable: true,
+                ..probes(debian)
+            }),
+            vec![
+                Libxml2Solution::DebPackage,
+                symlink("/usr/lib/x86_64-linux-gnu"),
+            ]
+        );
+        // the package is for the directory dpkg installs libxml2.so.16 to
+        assert_eq!(
+            solutions(&Probes {
+                deb_installable: true,
+                ..probes(Path::new("/opt/lib"))
+            }),
+            vec![symlink("/opt/lib")]
+        );
+    }
+
+    #[cfg(feature = "libxml2-rpm-package")]
+    #[test]
+    fn solution_list_rpm() {
+        let fedora = Path::new(rpm_package::LIBRARY_DIR);
+        assert_eq!(
+            solutions(&Probes {
+                rpm_installable: true,
+                ..probes(fedora)
+            }),
+            vec![Libxml2Solution::RpmPackage, symlink("/usr/lib64")]
+        );
+        // read-only /usr, like rpm-ostree based
+        assert_eq!(
+            solutions(&Probes {
+                rpm_installable: true,
+                usr_writable: false,
+                so16_dir_writable: false,
+                ..probes(fedora)
             }),
             vec![]
         );

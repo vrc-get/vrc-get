@@ -64,6 +64,16 @@ static SPEC: cli::Spec = cli::Spec {
             /// This checks if the repositories of pacman have libxml2-legacy like Arch Linux extra repository.
             /// Package builds that are not for pacman should disable this.
             flag("libxml2-arch-legacy-package").negatable();
+            /// Embeds a .deb package that provides libxml2.so.2 as a symlink to libxml2.so.16,
+            /// for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This is offered only if dpkg manages libxml2.so.16.
+            flag("libxml2-deb-package").negatable();
+            /// Embeds a .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16,
+            /// for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This is offered only if rpm manages libxml2.so.16.
+            flag("libxml2-rpm-package").negatable();
             /// Enables devtools for ALCOM frontend.
             ///
             /// This allows debugging frontend with distribution build of ALCOM, but this is only for debugging
@@ -97,6 +107,8 @@ impl cli::Args for Command {
             devtools: matches.toggle("devtools", false),
             libxml2_arch_legacy_package: matches
                 .toggle("libxml2-arch-legacy-package", x86_64_or_not_linux),
+            libxml2_deb_package: matches.toggle("libxml2-deb-package", false),
+            libxml2_rpm_package: matches.toggle("libxml2-rpm-package", false),
         };
         if config.updater && !config.updater_instruction_message.is_empty() {
             return Err(cli::Error::usage(
@@ -118,6 +130,8 @@ struct BuildConfig {
     updater_instruction_message: Vec<String>,
     devtools: bool,
     libxml2_arch_legacy_package: bool,
+    libxml2_deb_package: bool,
+    libxml2_rpm_package: bool,
 }
 
 impl crate::Command for Command {
@@ -237,6 +251,12 @@ fn build_cargo(
 
     if config.libxml2_arch_legacy_package {
         features.push("libxml2-arch-legacy-package");
+    }
+    if config.libxml2_deb_package {
+        features.push("libxml2-deb-package");
+    }
+    if config.libxml2_rpm_package {
+        features.push("libxml2-rpm-package");
     }
 
     cmd.arg("--features").arg(features.iter().join(","));
