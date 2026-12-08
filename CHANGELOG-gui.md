@@ -35,6 +35,17 @@ The format is based on [Keep a Changelog].
     - Unity versions before 2022.3.63f1, 6000.0.50f1, and 6000.1.4f1 freeze while opening a project without Rosetta 2 instead of asking to install it.
     - Unity migration checks every Unity version, since Unity cannot ask to install Rosetta 2 in batch mode.
     - You can install Rosetta 2 from the dialog ALCOM shows.
+  - libxml2.so.2 on Linux `#3425`
+    - Older Unity versions fail to start without libxml2.so.2, which recent distributions no longer ship by default.
+    - ALCOM shows the workarounds available on your system:
+      - Installing libxml2-legacy with pacman
+      - A .deb or .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16
+      - libxml2.so.2 bundled with ALCOM
+      - A command to create the symlink
+    - libxml2.so.16 works as libxml2.so.2 since their ABIs are compatible, except for several removed legacy APIs that Unity does not use. This is why ALCOM may offer a symlink to libxml2.so.16 as a workaround.
+    - The bundled libxml2.so.2 has fewer features than the one distributions provide, so some native plugins for Unity might not work with it. Only official Unity Editor releases are known to work with it.
+    - You can choose to always use the bundled libxml2.so.2 or to always open Unity as-is in the settings.
+    - Package maintainers can choose which workarounds to offer with build options of `cargo xtask build-alcom`. See `--help` for details.
 
 ### Changed
 - Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`
