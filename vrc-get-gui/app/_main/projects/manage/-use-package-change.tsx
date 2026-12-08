@@ -28,6 +28,7 @@ import type {
 	TauriPackage,
 	TauriPackageChange,
 	TauriPendingProjectChanges,
+	TauriPrereleasePreference,
 	TauriVersion,
 } from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
@@ -49,6 +50,7 @@ export type RequestedOperation =
 			type: "upgradeAll";
 			hasUnityIncompatibleLatest: boolean;
 			packages: TauriPackage[];
+			prereleasePreference: TauriPrereleasePreference;
 	  }
 	| {
 			type: "resolve";
@@ -65,6 +67,7 @@ export type RequestedOperation =
 			type: "bulkInstalled";
 			hasUnityIncompatibleLatest: boolean;
 			packages: TauriPackage[];
+			prereleasePreference: TauriPrereleasePreference;
 	  }
 	| {
 			type: "bulkReinstalled";
@@ -157,9 +160,11 @@ function createChanges(
 ): Promise<TauriPendingProjectChanges> {
 	switch (operation.type) {
 		case "install":
-			return commands.projectInstallPackages(projectPath, [
-				[operation.pkg.name, toVersionString(operation.pkg.version)],
-			]);
+			return commands.projectInstallPackages(
+				projectPath,
+				[[operation.pkg.name, toVersionString(operation.pkg.version)]],
+				"followSettings",
+			);
 		case "upgradeAll":
 			return commands.projectInstallPackages(
 				projectPath,
@@ -167,6 +172,7 @@ function createChanges(
 					pkg.name,
 					toVersionString(pkg.version),
 				]),
+				operation.prereleasePreference,
 			);
 		case "resolve":
 		case "reinstallAll":
@@ -180,6 +186,7 @@ function createChanges(
 					pkg.name,
 					toVersionString(pkg.version),
 				]),
+				operation.prereleasePreference,
 			);
 		case "bulkReinstalled":
 			return commands.projectReinstallPackages(

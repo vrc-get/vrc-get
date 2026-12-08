@@ -519,6 +519,8 @@ function ManagePackagesHeading({
 			type: "upgradeAll",
 			hasUnityIncompatibleLatest,
 			packages,
+			prereleasePreference:
+				latestKey === "latest" ? "followSettings" : "stable",
 		});
 	};
 	const upgradingToPrerelease = packageRowsData.some(
@@ -915,6 +917,8 @@ function BulkUpdateCard({
 			type: "bulkInstalled",
 			hasUnityIncompatibleLatest,
 			packages,
+			prereleasePreference:
+				latestKey === "latest" ? "followSettings" : "stable",
 		});
 	};
 
