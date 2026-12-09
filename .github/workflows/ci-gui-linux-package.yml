@@ -109,12 +109,15 @@ jobs:
           - pbuilder-distribution: jammy
             install_rust: true
             install_nodejs: true
+          # Rust in testing is not updated as fast as we want
+          - pbuilder-distribution: testing
+            install_rust: true
 
           # Debian uses mirror from debian-archive.trafficmanager.net which is managed by microsoft on azure
           - pbuilder-distribution: bookworm
             mirror: http://debian-archive.trafficmanager.net/debian/
             keyring: /usr/share/keyrings/debian-archive-keyring.gpg
-          - pbuilder-distribution: sid
+          - pbuilder-distribution: testing
             mirror: http://debian-archive.trafficmanager.net/debian/
             keyring: /usr/share/keyrings/debian-archive-keyring.gpg
           # Ubuntu legacy release
@@ -132,12 +135,12 @@ jobs:
             keyring: /usr/share/keyrings/ubuntu-archive-keyring.gpg
         # For note,
         # bookworm: libc6@2.36
-        # sid: libc6@2.39 as of 2026/06/14
+        # testing: libc6@2.43 as of 2026/12/08
         # jammy: libc6@2.35
         pbuilder-distribution:
           # debian distribution
           - bookworm
-          - sid
+          - testing
           # ubuntu distribution
           - jammy # jammy is the oldest ubuntu release with libwebkit2gtk-4.1 >= 2.41 (but requires -updates and universe)
         target-arch:
