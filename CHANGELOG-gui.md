@@ -26,7 +26,7 @@ The format is based on [Keep a Changelog].
   - This is registered automatically on macOS, Windows, and linux package manager distributions.
   - For AppImage, this is registered along with `vcc://` when you enable the URL scheme setting.
 - ALCOM now checks for updates in the background and shows available updates on the sidebar `#3408`
-- Button to upgrade packages without jumping major version `#3409`
+- Button to upgrade packages without jumping major version `#3409` `#3427`
 - ALCOM now guides you to install Unity when no Unity is installed `#3415`
   - A warning is shown on the sidebar, and a step to install Unity is added to the initial setup.
   - You can install the Unity version recommended for VRChat with Unity Hub from there.
