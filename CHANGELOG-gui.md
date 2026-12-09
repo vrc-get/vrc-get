@@ -72,6 +72,8 @@ The format is based on [Keep a Changelog].
   - Hidden repositories are still fetched when you explicitly refetch packages.
 - You no longer need to restart ALCOM or reload Unity in the settings after installing Unity requested by a project or Unity migration `#3415`
   - Click "Check Installation" after the installation finishes to continue opening the project or migrating it.
+- Upgrading all or selected packages to stable versions now prefers stable versions for their dependencies too, even if prerelease packages are shown `#3424`
+  - Prerelease dependencies are still installed if a package requires them.
 
 ### Deprecated
 

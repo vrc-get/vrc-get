@@ -300,6 +300,9 @@ export const PackageListCard = memo(function PackageListCard({
 					bulkUpdatePackageIds={bulkUpdatePackageIds}
 					packageRowsData={packageRowsData}
 					cancel={() => setBulkUpdatePackageIds([])}
+					showPrereleasePackages={
+						repositoriesInfo?.show_prerelease_packages ?? false
+					}
 					guiAnimation={guiAnimation}
 					containerRef={bulkUpdateCardRef}
 				/>
@@ -519,6 +522,8 @@ function ManagePackagesHeading({
 			type: "upgradeAll",
 			hasUnityIncompatibleLatest,
 			packages,
+			prereleasePreference:
+				latestKey === "latest" ? "followSettings" : "stable",
 		});
 	};
 	const upgradingToPrerelease = packageRowsData.some(
@@ -841,6 +846,7 @@ function BulkUpdateCard({
 	bulkUpdatePackageIds,
 	packageRowsData,
 	cancel,
+	showPrereleasePackages,
 	guiAnimation,
 	containerRef,
 }: {
@@ -848,6 +854,7 @@ function BulkUpdateCard({
 	bulkUpdatePackageIds: string[];
 	packageRowsData: PackageRowInfo[];
 	cancel?: () => void;
+	showPrereleasePackages: boolean;
 	guiAnimation: boolean;
 	containerRef: React.RefObject<HTMLDivElement | null>;
 }) {
@@ -915,6 +922,8 @@ function BulkUpdateCard({
 			type: "bulkInstalled",
 			hasUnityIncompatibleLatest,
 			packages,
+			prereleasePreference:
+				latestKey === "latest" ? "followSettings" : "stable",
 		});
 	};
 
@@ -948,7 +957,9 @@ function BulkUpdateCard({
 								onClick: () =>
 									bulkInstallOrUpgradeAll("nonBreakingStableLatest"),
 							},
-							!displayMode.allLatestIsStable &&
+							// Even if all selected packages are stable, their dependencies may have
+							// prerelease versions, which the stable options avoid.
+							(!displayMode.allLatestIsStable || showPrereleasePackages) &&
 								displayMode.canInstallOrUpgrade && {
 									label: tc(
 										"projects:manage:button:install selected prerelease",
