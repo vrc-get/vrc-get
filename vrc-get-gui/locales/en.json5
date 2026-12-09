@@ -198,7 +198,7 @@
     "projects:dialog:unity not found but international found": "Unity was not found but international version of Unity was found",
     "projects:dialog:unity version of the project not found but international found": "The Unity {{expectedUnity}} which is used in the project was not found.<br>However, we found international version of Unity {{internationalUnity}} in your computer.<br>Do you want to use the international version of Unity for this project?",
     "projects:dialog:use international version": "Use international Version of Unity",
-    "projects:dialog:rosetta required": "Rosetta 2 is Required",
+    "projects:dialog:rosetta required": "Rosetta 2 is required",
     "projects:dialog:rosetta required description": "This Unity version requires Rosetta 2, but Rosetta 2 is not installed.<br>Without Rosetta 2, Unity freezes while opening the project.",
     "projects:dialog:rosetta still not installed": "Rosetta 2 is not installed yet. If the installation is in progress, please try again after it finishes.",
     "projects:dialog:install rosetta": "Install Rosetta 2",
