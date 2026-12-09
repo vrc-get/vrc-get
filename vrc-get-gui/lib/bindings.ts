@@ -77,7 +77,7 @@ export const commands = {
 	environmentIsLoadingFromUnityHubInProgress: () => __TAURI_INVOKE<boolean>("environment_is_loading_from_unity_hub_in_progress"),
 	environmentWaitForUnityHubUpdate: () => __TAURI_INVOKE<void>("environment_wait_for_unity_hub_update"),
 	projectDetails: (projectPath: string) => __TAURI_INVOKE<TauriProjectDetails>("project_details", { projectPath }),
-	projectInstallPackages: (projectPath: string, installs: ([string, string])[]) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_install_packages", { projectPath, installs }),
+	projectInstallPackages: (projectPath: string, installs: ([string, string])[], prereleasePreference: TauriPrereleasePreference) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_install_packages", { projectPath, installs, prereleasePreference }),
 	projectReinstallPackages: (projectPath: string, packageIds: string[]) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_reinstall_packages", { projectPath, packageIds }),
 	projectResolve: (projectPath: string) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_resolve", { projectPath }),
 	projectRemovePackages: (projectPath: string, names: string[]) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_remove_packages", { projectPath, names }),
@@ -97,7 +97,7 @@ export const commands = {
 	projectSetUnityPath: (projectPath: string, unityPath: string | null) => __TAURI_INVOKE<boolean>("project_set_unity_path", { projectPath, unityPath }),
 	projectSetDisplayName: (projectPath: string, displayName: string) => __TAURI_INVOKE<boolean>("project_set_display_name", { projectPath, displayName }),
 	projectClearDisplayName: (projectPath: string) => __TAURI_INVOKE<boolean>("project_clear_display_name", { projectPath }),
-	unityDependencyCheck: (unityPath: string, unityVersion: string | null, batchMode: boolean) => __TAURI_INVOKE<MissingUnityDependency | null>("unity_dependency_check", { unityPath, unityVersion, batchMode }),
+	unityDependencyCheck: (unityPath: string, unityVersion: string | null, batchMode: boolean) => __TAURI_INVOKE<{ type: "Rosetta" } | null>("unity_dependency_check", { unityPath, unityVersion, batchMode }),
 	unityDependencyInstallRosetta: () => __TAURI_INVOKE<null>("unity_dependency_install_rosetta"),
 	utilOpen: (path: string, ifNotExists: OpenOptions) => __TAURI_INVOKE<null>("util_open", { path, ifNotExists }),
 	utilOpenUrl: (url: string) => __TAURI_INVOKE<null>("util_open_url", { url }),
@@ -358,6 +358,8 @@ export type TauriPickUnityHubResult = { type: "NoFolderSelected" } | { type: "In
 export type TauriPickUnityPackageResult = { type: "NoFolderSelected" } | { type: "InvalidSelection" } | { type: "Successful"; new_path: string };
 
 export type TauriPickUnityResult = "NoFolderSelected" | "InvalidSelection" | "AlreadyAdded" | "Successful";
+
+export type TauriPrereleasePreference = "followSettings" | "stable" | "prerelease";
 
 export type TauriProject = {
 	name: string,
