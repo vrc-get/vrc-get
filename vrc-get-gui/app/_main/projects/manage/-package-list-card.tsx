@@ -773,7 +773,6 @@ type BulkUpdateModeBase = {
 type PackageBulkUpdateMode = BulkUpdateModeBase & { latestIsStable: boolean };
 type BulkUpdateMode = BulkUpdateModeBase & {
 	allLatestIsStable: boolean;
-	someNotInstalled: boolean;
 	hasPackages: boolean;
 };
 
@@ -786,7 +785,6 @@ function updateModeFromPackageModes(
 	let canInstallOrUpgradeNonBreaking = true;
 	let allLatestIsStable = true;
 	let someInstalled = false;
-	let someNotInstalled = false;
 
 	for (const mode of map) {
 		canInstallOrUpgrade &&= mode.canInstallOrUpgrade;
@@ -795,7 +793,6 @@ function updateModeFromPackageModes(
 		canInstallOrUpgradeNonBreaking &&= mode.canInstallOrUpgradeNonBreaking;
 		allLatestIsStable &&= mode.latestIsStable;
 		someInstalled ||= mode.canReinstallOrRemove;
-		someNotInstalled ||= !mode.canReinstallOrRemove;
 	}
 
 	return {
@@ -806,7 +803,6 @@ function updateModeFromPackageModes(
 		canInstallOrUpgradeNonBreaking:
 			someInstalled && canInstallOrUpgradeNonBreaking,
 		allLatestIsStable,
-		someNotInstalled,
 		hasPackages: map.length > 0,
 	};
 }
@@ -961,10 +957,9 @@ function BulkUpdateCard({
 								onClick: () =>
 									bulkInstallOrUpgradeAll("nonBreakingStableLatest"),
 							},
-							// Newly installed packages may have dependencies with prerelease versions,
-							// which the stable options avoid.
-							(!displayMode.allLatestIsStable ||
-								(showPrereleasePackages && displayMode.someNotInstalled)) &&
+							// Even if all selected packages are stable, their dependencies may have
+							// prerelease versions, which the stable options avoid.
+							(!displayMode.allLatestIsStable || showPrereleasePackages) &&
 								displayMode.canInstallOrUpgrade && {
 									label: tc(
 										"projects:manage:button:install selected prerelease",
