@@ -67,7 +67,7 @@ import { usePackageUpdateInProgress } from "@/lib/global-events";
 import { tc, tt } from "@/lib/i18n";
 import { toastThrownError } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { toVersionString } from "@/lib/version";
+import { compareVersion, toVersionString } from "@/lib/version";
 import type {
 	PackageLatestInfo,
 	PackageRowInfo,
@@ -528,9 +528,13 @@ function ManagePackagesHeading({
 	const upgradableToStable = packageRowsData.some(
 		(row) => row.stableLatest.status === "upgradable",
 	);
-	const upgradableToNonBreaking = packageRowsData.some(
-		(row) => row.nonBreakingStableLatest.status === "upgradable",
-	);
+	const upgradableToNonBreaking =
+		packageRowsData.some(
+			(row) => row.nonBreakingStableLatest.status === "upgradable",
+		) &&
+		packageRowsData.some(
+			(row) => !isSameLatest(row.stableLatest, row.nonBreakingStableLatest),
+		);
 
 	const searchRef = useRef<HTMLInputElement>(null);
 
@@ -765,9 +769,13 @@ const possibleUpdateKind = [
 type BulkUpdateModeBase = {
 	[k in (typeof possibleUpdateKind)[number]]: boolean;
 };
-type PackageBulkUpdateMode = BulkUpdateModeBase & { latestIsStable: boolean };
+type PackageBulkUpdateMode = BulkUpdateModeBase & {
+	latestIsStable: boolean;
+	stableIsMajorUpgrade: boolean;
+};
 type BulkUpdateMode = BulkUpdateModeBase & {
 	allLatestIsStable: boolean;
+	someStableIsMajorUpgrade: boolean;
 	hasPackages: boolean;
 };
 
@@ -779,6 +787,7 @@ function updateModeFromPackageModes(
 	let canInstallOrUpgradeStable = true;
 	let canInstallOrUpgradeNonBreaking = true;
 	let allLatestIsStable = true;
+	let someStableIsMajorUpgrade = false;
 	let someInstalled = false;
 
 	for (const mode of map) {
@@ -787,6 +796,7 @@ function updateModeFromPackageModes(
 		canInstallOrUpgradeStable &&= mode.canInstallOrUpgradeStable;
 		canInstallOrUpgradeNonBreaking &&= mode.canInstallOrUpgradeNonBreaking;
 		allLatestIsStable &&= mode.latestIsStable;
+		someStableIsMajorUpgrade ||= mode.stableIsMajorUpgrade;
 		someInstalled ||= mode.canReinstallOrRemove;
 	}
 
@@ -798,6 +808,7 @@ function updateModeFromPackageModes(
 		canInstallOrUpgradeNonBreaking:
 			someInstalled && canInstallOrUpgradeNonBreaking,
 		allLatestIsStable,
+		someStableIsMajorUpgrade,
 		hasPackages: map.length > 0,
 	};
 }
@@ -816,13 +827,23 @@ function bulkUpdateModeForPackage(pkg: PackageRowInfo): PackageBulkUpdateMode {
 		: pkg.nonBreakingStableLatest.status !== "none";
 	const latestIsStable =
 		pkg.latest.status !== "none" && pkg.latest.pkg.version.pre === "";
+	const stableIsMajorUpgrade = !isSameLatest(
+		pkg.stableLatest,
+		pkg.nonBreakingStableLatest,
+	);
 	return {
 		canInstallOrUpgrade,
 		canReinstallOrRemove,
 		canInstallOrUpgradeStable,
 		canInstallOrUpgradeNonBreaking,
 		latestIsStable,
+		stableIsMajorUpgrade,
 	};
+}
+
+function isSameLatest(a: PackageLatestInfo, b: PackageLatestInfo): boolean {
+	if (a.status === "none" || b.status === "none") return a.status === b.status;
+	return compareVersion(a.pkg.version, b.pkg.version) === 0;
 }
 
 function canBulkUpdate(
@@ -941,13 +962,14 @@ function BulkUpdateCard({
 								),
 								onClick: () => bulkInstallOrUpgradeAll("stableLatest"),
 							},
-							displayMode.canInstallOrUpgradeNonBreaking && {
-								label: tc(
-									"projects:manage:button:install selected non-breaking",
-								),
-								onClick: () =>
-									bulkInstallOrUpgradeAll("nonBreakingStableLatest"),
-							},
+							displayMode.canInstallOrUpgradeNonBreaking &&
+								displayMode.someStableIsMajorUpgrade && {
+									label: tc(
+										"projects:manage:button:install selected non-breaking",
+									),
+									onClick: () =>
+										bulkInstallOrUpgradeAll("nonBreakingStableLatest"),
+								},
 							!displayMode.allLatestIsStable &&
 								displayMode.canInstallOrUpgrade && {
 									label: tc(
