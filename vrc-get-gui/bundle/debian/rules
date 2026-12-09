@@ -35,7 +35,7 @@ endif
 # The bundled libxml2 is for x86_64 Unity, so it's built only for amd64 by default to avoid cross
 # compiling. On other architectures, the .deb package for libxml2 works with multiarch, and the
 # pkg.alcom.libxml2-bundled build profile enables the bundled libxml2 with a cross compiler.
-LIBXML2_OPTIONS := --no-libxml2-arch-legacy-package --libxml2-deb-package
+LIBXML2_OPTIONS := --no-libxml2-arch-legacy-package --no-libxml2-dnf-compat-package --libxml2-deb-package
 ifeq ($(DEB_HOST_ARCH),amd64)
     LIBXML2_OPTIONS += --libxml2-bundled
 else ifneq ($(filter pkg.alcom.libxml2-bundled,$(DEB_BUILD_PROFILES)),)

@@ -39,6 +39,7 @@ The format is based on [Keep a Changelog].
     - Older Unity versions fail to start without libxml2.so.2, which recent distributions no longer ship by default.
     - ALCOM shows the workarounds available on your system:
       - Installing libxml2-legacy with pacman
+      - Installing a package that provides libxml2.so.2 with dnf, like libxml2_2.13 on Fedora
       - A .deb or .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16
       - libxml2.so.2 bundled with ALCOM
       - A command to create the symlink

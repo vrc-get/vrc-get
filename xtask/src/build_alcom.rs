@@ -64,6 +64,15 @@ static SPEC: cli::Spec = cli::Spec {
             /// This checks if the repositories of pacman have libxml2-legacy like Arch Linux extra repository.
             /// Package builds that are not for pacman should disable this.
             flag("libxml2-arch-legacy-package").negatable();
+            /// Suggests installing the package that provides libxml2.so.2 with dnf, like libxml2_2.13 on Fedora,
+            /// when Unity needs missing libxml2.so.2 on Linux.
+            /// Enabled by default except for non-x86_64 Linux targets, where it's not supported since dnf
+            /// installs packages for the target architecture but the Unity editor is x86_64 only.
+            /// can be disabled with --no-libxml2-dnf-compat-package.
+            ///
+            /// This reads the metadata cache of dnf not to wait for downloading, so this suggests nothing
+            /// without the cache. Package builds that are not for dnf should disable this.
+            flag("libxml2-dnf-compat-package").negatable();
             /// Embeds a .deb package that provides libxml2.so.2 as a symlink to libxml2.so.16,
             /// for Unity that needs missing libxml2.so.2 on Linux.
             ///
@@ -114,6 +123,8 @@ impl cli::Args for Command {
             devtools: matches.toggle("devtools", false),
             libxml2_arch_legacy_package: matches
                 .toggle("libxml2-arch-legacy-package", x86_64_or_not_linux),
+            libxml2_dnf_compat_package: matches
+                .toggle("libxml2-dnf-compat-package", x86_64_or_not_linux),
             libxml2_deb_package: matches.toggle("libxml2-deb-package", false),
             libxml2_rpm_package: matches.toggle("libxml2-rpm-package", false),
             libxml2_bundled: matches.toggle("libxml2-bundled", false),
@@ -138,6 +149,7 @@ struct BuildConfig {
     updater_instruction_message: Vec<String>,
     devtools: bool,
     libxml2_arch_legacy_package: bool,
+    libxml2_dnf_compat_package: bool,
     libxml2_deb_package: bool,
     libxml2_rpm_package: bool,
     libxml2_bundled: bool,
@@ -260,6 +272,9 @@ fn build_cargo(
 
     if config.libxml2_arch_legacy_package {
         features.push("libxml2-arch-legacy-package");
+    }
+    if config.libxml2_dnf_compat_package {
+        features.push("libxml2-dnf-compat-package");
     }
     if config.libxml2_deb_package {
         features.push("libxml2-deb-package");

@@ -263,6 +263,22 @@ function Libxml2SolutionView({
 					<CommandBlock command={"sudo pacman -S libxml2-legacy"} />
 				</Libxml2SolutionItem>
 			);
+		case "DnfCompatPackage":
+			return (
+				<Libxml2SolutionItem
+					value={solution.type}
+					title={tc("projects:dialog:libxml2 dnf compat package title", {
+						package: solution.package,
+					})}
+				>
+					<p>
+						{tc("projects:dialog:libxml2 dnf compat package", {
+							package: solution.package,
+						})}
+					</p>
+					<CommandBlock command={`sudo dnf install ${solution.package}`} />
+				</Libxml2SolutionItem>
+			);
 		case "DebPackage":
 			return (
 				<Libxml2SolutionItem

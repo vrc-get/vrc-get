@@ -183,7 +183,7 @@ export type Libxml2MissingAction =
 "Ignore";
 
 /**  Ways to fix the missing libxml2.so.2, in the recommended order. */
-export type Libxml2Solution = { type: "PacmanLibxml2Legacy" } | { type: "DebPackage" } | { type: "RpmPackage" } | { type: "ManualSymlink"; command: string } | { type: "Bundled" };
+export type Libxml2Solution = { type: "PacmanLibxml2Legacy" } | { type: "DnfCompatPackage"; package: string } | { type: "DebPackage" } | { type: "RpmPackage" } | { type: "ManualSymlink"; command: string } | { type: "Bundled" };
 
 export type LocalizableRustError = {
 	id: string,

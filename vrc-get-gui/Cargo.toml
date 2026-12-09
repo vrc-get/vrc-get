@@ -107,6 +107,8 @@ devtools = ["tauri/devtools"]
 # Ways to workaround missing libxml2.so.2 needed by older Unity on Linux. See src/unity_dependency/libxml2.rs.
 # Suggests installing libxml2-legacy if the repositories of pacman have it.
 libxml2-arch-legacy-package = []
+# Suggests installing the package that provides libxml2.so.2 if the repositories of dnf have it.
+libxml2-dnf-compat-package = []
 # Embeds a .deb package that provides libxml2.so.2 as a symlink to libxml2.so.16.
 libxml2-deb-package = ["dep:ar"]
 # Embeds a .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16.

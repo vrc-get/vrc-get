@@ -204,6 +204,8 @@
     "projects:dialog:libxml2 still not installed": "libxml2.so.2はまだインストールされていません。コマンドを実行してからもう一度お試しください。",
     "projects:dialog:libxml2 pacman legacy package title": "libxml2-legacyをインストール",
     "projects:dialog:libxml2 pacman legacy package": "ターミナルで次のコマンドを実行して、libxml2.so.2を含むlibxml2-legacyパッケージをインストールしてください。",
+    "projects:dialog:libxml2 dnf compat package title": "{{package}}をインストール",
+    "projects:dialog:libxml2 dnf compat package": "ターミナルで次のコマンドを実行して、libxml2.so.2を含む{{package}}パッケージをインストールしてください。",
     "projects:dialog:libxml2 symlink deb package title": "シンボリックリンクを含むdebパッケージをインストール",
     "projects:dialog:libxml2 symlink rpm package title": "シンボリックリンクを含むrpmパッケージをインストール",
     "projects:dialog:libxml2 symlink package": "libxml2.so.16をlibxml2.so.2として使えるようにする小さなパッケージをインストールします。<br>手動でシンボリックリンクを作る場合と違い、パッケージマネージャーで管理・削除することができます。",
