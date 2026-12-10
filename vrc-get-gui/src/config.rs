@@ -67,6 +67,33 @@ pub struct GuiConfig {
     /// The lastly used template, this will be the initially selected template
     #[serde(default)]
     pub last_used_template: Option<String>,
+    #[serde(default, deserialize_with = "libxml2_missing_action")]
+    pub libxml2_missing_action: Libxml2MissingAction,
+}
+
+/// What to do when Unity needs libxml2.so.2 which is missing on Linux.
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Serialize, Deserialize, Default, specta::Type)]
+pub enum Libxml2MissingAction {
+    /// Shows the dialog with the ways to fix
+    #[default]
+    Ask,
+    /// Launches Unity with the libxml2.so.2 bundled with ALCOM
+    UseBundled,
+    /// Launches Unity without doing anything
+    Ignore,
+}
+
+fn libxml2_missing_action<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Libxml2MissingAction, D::Error> {
+    // Any broken value falls back to Ask so that users can choose again
+    Ok(
+        match serde_json::Value::deserialize(deserializer)?.as_str() {
+            Some("UseBundled") => Libxml2MissingAction::UseBundled,
+            Some("Ignore") => Libxml2MissingAction::Ignore,
+            _ => Libxml2MissingAction::Ask,
+        },
+    )
 }
 
 #[derive(Copy, Clone, Debug, Serialize, Deserialize, Default, specta::Type)]
@@ -115,6 +142,7 @@ impl Default for GuiConfig {
             exclude_vpm_packages_from_backup: false,
             favorite_templates: vec![],
             last_used_template: None,
+            libxml2_missing_action: Libxml2MissingAction::default(),
         }
     }
 }

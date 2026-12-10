@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
 use crate::commands::prelude::*;
-use crate::config::UnityHubAccessMethod;
+use crate::config::{Libxml2MissingAction, UnityHubAccessMethod};
 use crate::logging::LogLevel;
 
 #[tauri::command]
@@ -264,6 +264,18 @@ pub async fn environment_set_unity_hub_access_method(
 ) -> Result<(), RustError> {
     let mut config = config.load_mut().await?;
     config.unity_hub_access_method = unity_hub_access_method;
+    config.save().await?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn environment_set_libxml2_missing_action(
+    config: State<'_, GuiConfigState>,
+    libxml2_missing_action: Libxml2MissingAction,
+) -> Result<(), RustError> {
+    let mut config = config.load_mut().await?;
+    config.libxml2_missing_action = libxml2_missing_action;
     config.save().await?;
     Ok(())
 }

@@ -56,6 +56,40 @@ static SPEC: cli::Spec = cli::Spec {
             /// If no locale is specified, the message is assumed to be in English.
             /// If messages for other locales are specified, an English message must also be provided.
             value("updater-instruction-message", "UPDATER_INSTRUCTION_MESSAGE");
+            /// Suggests installing libxml2-legacy with pacman when Unity needs missing libxml2.so.2 on Linux.
+            /// Enabled by default except for non-x86_64 Linux targets, where it's not supported since pacman
+            /// installs libxml2-legacy for the target architecture but the Unity editor is x86_64 only.
+            /// can be disabled with --no-libxml2-arch-legacy-package.
+            ///
+            /// This checks if the repositories of pacman have libxml2-legacy like Arch Linux extra repository.
+            /// Package builds that are not for pacman should disable this.
+            flag("libxml2-arch-legacy-package").negatable();
+            /// Suggests installing the package that provides libxml2.so.2 with dnf, like libxml2_2.13 on Fedora,
+            /// when Unity needs missing libxml2.so.2 on Linux.
+            /// Enabled by default except for non-x86_64 Linux targets, where it's not supported since dnf
+            /// installs packages for the target architecture but the Unity editor is x86_64 only.
+            /// can be disabled with --no-libxml2-dnf-compat-package.
+            ///
+            /// This reads the metadata cache of dnf not to wait for downloading, so this suggests nothing
+            /// without the cache. Package builds that are not for dnf should disable this.
+            flag("libxml2-dnf-compat-package").negatable();
+            /// Embeds a .deb package that provides libxml2.so.2 as a symlink to libxml2.so.16,
+            /// for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This is offered only if dpkg manages libxml2.so.16.
+            flag("libxml2-deb-package").negatable();
+            /// Embeds a .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16,
+            /// for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This is offered only if rpm manages libxml2.so.16.
+            flag("libxml2-rpm-package").negatable();
+            /// Downloads, builds, and embeds libxml2.so.2 for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This needs curl, tar with xz, make, and a C compiler for x86_64 Linux.
+            /// On other hosts, x86_64-linux-gnu-gcc is used by default or can be overridden with the CC_x86_64-unknown-linux-gnu environment variable.
+            /// To build without network access or with patched libxml2, set LIBXML2_13_SOURCE_TARBALL environment variable
+            /// to the source tarball of libxml2 that produces libxml2.so.2. If LIBXML2_13_SOURCE_TARBALL is set, curl won't be used.
+            flag("libxml2-bundled").negatable();
             /// Enables devtools for ALCOM frontend.
             ///
             /// This allows debugging frontend with distribution build of ALCOM, but this is only for debugging
@@ -79,10 +113,21 @@ impl cli::Args for Command {
     }
 
     fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        let target: Option<String> = matches.value("target")?;
+        let target_triple = build_target(target.as_deref());
+        let x86_64_or_not_linux =
+            target_arch(target_triple) == "x86_64" || !target_triple.contains("-linux-");
         let config = BuildConfig {
             updater: matches.toggle("self-updater", true),
             updater_instruction_message: matches.values("updater-instruction-message")?,
             devtools: matches.toggle("devtools", false),
+            libxml2_arch_legacy_package: matches
+                .toggle("libxml2-arch-legacy-package", x86_64_or_not_linux),
+            libxml2_dnf_compat_package: matches
+                .toggle("libxml2-dnf-compat-package", x86_64_or_not_linux),
+            libxml2_deb_package: matches.toggle("libxml2-deb-package", false),
+            libxml2_rpm_package: matches.toggle("libxml2-rpm-package", false),
+            libxml2_bundled: matches.toggle("libxml2-bundled", false),
         };
         if config.updater && !config.updater_instruction_message.is_empty() {
             return Err(cli::Error::usage(
@@ -90,7 +135,7 @@ impl cli::Args for Command {
             ));
         }
         Ok(Self {
-            target: matches.value("target")?,
+            target,
             profile: utils::BuildProfile::from_matches(matches)?,
             verbose: matches.flag("verbose"),
             config,
@@ -103,6 +148,11 @@ struct BuildConfig {
     updater: bool,
     updater_instruction_message: Vec<String>,
     devtools: bool,
+    libxml2_arch_legacy_package: bool,
+    libxml2_dnf_compat_package: bool,
+    libxml2_deb_package: bool,
+    libxml2_rpm_package: bool,
+    libxml2_bundled: bool,
 }
 
 impl crate::Command for Command {
@@ -218,6 +268,22 @@ fn build_cargo(
 
     if config.devtools {
         features.push("devtools");
+    }
+
+    if config.libxml2_arch_legacy_package {
+        features.push("libxml2-arch-legacy-package");
+    }
+    if config.libxml2_dnf_compat_package {
+        features.push("libxml2-dnf-compat-package");
+    }
+    if config.libxml2_deb_package {
+        features.push("libxml2-deb-package");
+    }
+    if config.libxml2_rpm_package {
+        features.push("libxml2-rpm-package");
+    }
+    if config.libxml2_bundled {
+        features.push("libxml2-bundled");
     }
 
     cmd.arg("--features").arg(features.iter().join(","));
