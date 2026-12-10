@@ -73,6 +73,8 @@ pub struct TauriPendingProjectChanges {
     remove_legacy_folders: Vec<String>,
 
     conflicts: Vec<(String, TauriConflictInfo)>,
+
+    skipped_missing: Vec<(String, String)>,
 }
 
 impl TauriPendingProjectChanges {
@@ -98,6 +100,11 @@ impl TauriPendingProjectChanges {
                 .conflicts()
                 .iter()
                 .map(|(name, info)| (name.to_string(), info.into()))
+                .collect(),
+            skipped_missing: changes
+                .skipped_missing()
+                .iter()
+                .map(|(name, version)| (name.to_string(), version.to_string()))
                 .collect(),
         }
     }
@@ -280,7 +287,7 @@ pub async fn project_reinstall_packages(
         let package_ids = package_ids.iter().map(|x| x.as_str()).collect::<Vec<_>>();
 
         unity_project
-            .reinstall_request(collection, &package_ids)
+            .reinstall_request_skipping_installed_missing(collection, &package_ids)
             .await?
     })
 }
@@ -304,7 +311,9 @@ pub async fn project_resolve(
     changes!(packages, changes, |collection| {
         let unity_project = load_project(project_path).await?;
 
-        unity_project.resolve_request(collection).await?
+        unity_project
+            .resolve_request_skipping_installed_missing(collection)
+            .await?
     })
 }
 

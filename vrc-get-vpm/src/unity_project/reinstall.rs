@@ -55,6 +55,25 @@ impl UnityProject {
         env: &'env impl PackageCollection,
         packages: &[&str],
     ) -> Result<PendingProjectChanges<'env>, ReinstalPackagesError> {
+        self.reinstall_request_impl(env, packages, false).await
+    }
+
+    /// Same as [`Self::reinstall_request`], but packages that are already installed
+    /// are kept as is if not found, and listed in [`PendingProjectChanges::skipped_missing`].
+    pub async fn reinstall_request_skipping_installed_missing<'env>(
+        &self,
+        env: &'env impl PackageCollection,
+        packages: &[&str],
+    ) -> Result<PendingProjectChanges<'env>, ReinstalPackagesError> {
+        self.reinstall_request_impl(env, packages, true).await
+    }
+
+    async fn reinstall_request_impl<'env>(
+        &self,
+        env: &'env impl PackageCollection,
+        packages: &[&str],
+        skip_installed_missing: bool,
+    ) -> Result<PendingProjectChanges<'env>, ReinstalPackagesError> {
         let mut changes = pending_project_changes::Builder::new();
         let mut missing_dependencies = MissingDependencies::new();
 
@@ -70,6 +89,12 @@ impl UnityProject {
                 VersionSelector::specific_version(locked.version()),
             ) {
                 changes.install_already_locked(pkg);
+            } else if skip_installed_missing
+                && self
+                    .get_installed_package(locked.name())
+                    .is_some_and(|x| x.version() == locked.version())
+            {
+                changes.skip_missing(locked.name().into(), locked.version().clone());
             } else {
                 missing_dependencies.add(
                     locked.name(),

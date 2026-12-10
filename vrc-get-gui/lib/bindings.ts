@@ -369,6 +369,7 @@ export type TauriPendingProjectChanges = {
 	remove_legacy_files: string[],
 	remove_legacy_folders: string[],
 	conflicts: ([string, TauriConflictInfo])[],
+	skipped_missing: ([string, string])[],
 };
 
 export type TauriPickProjectBackupPathResult = { type: "NoFolderSelected" } | { type: "InvalidSelection" } | { type: "Successful" };

@@ -315,6 +315,7 @@ function ProjectChangesDialog({
 	const incompatibility = changes.conflicts.length !== 0;
 
 	const needsCare = breakingChanges || incompatibility;
+	const needsDoubleCheck = needsCare || changes.skipped_missing.length !== 0;
 
 	return (
 		<div className={"contents whitespace-normal"}>
@@ -431,6 +432,25 @@ function ProjectChangesDialog({
 								</div>
 							</>
 						) : null}
+						{changes.skipped_missing.length > 0 ? (
+							<>
+								<p className={"text-warning"}>
+									{tc(
+										"projects:manage:dialog:installed missing packages are kept",
+									)}
+								</p>
+								<div className={"flex flex-col gap-1 p-2"}>
+									{changes.skipped_missing.map(([pkgId, version]) => (
+										<TypographyItem key={pkgId}>
+											{tc("projects:manage:dialog:keep package", {
+												name: getPackageDisplayName(pkgId),
+												version,
+											})}
+										</TypographyItem>
+									))}
+								</div>
+							</>
+						) : null}
 						{unlockedConflicts.length > 0 ? (
 							<>
 								<p className={"text-destructive"}>
@@ -455,7 +475,7 @@ function ProjectChangesDialog({
 				<DelayedButton
 					onClick={() => dialog.close(true)}
 					variant={needsCare ? "destructive" : "warning"}
-					delay={needsCare ? 1000 : 0}
+					delay={needsDoubleCheck ? 1000 : 0}
 				>
 					{tc("projects:manage:button:apply")}
 				</DelayedButton>
