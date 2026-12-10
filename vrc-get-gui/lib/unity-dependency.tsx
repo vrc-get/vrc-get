@@ -255,29 +255,19 @@ function Libxml2SolutionView({
 	switch (solution.type) {
 		case "PacmanLibxml2Legacy":
 			return (
-				<Libxml2SolutionItem
+				<Libxml2InstallPackage
 					value={solution.type}
-					title={tc("projects:dialog:libxml2 pacman legacy package title")}
-				>
-					<p>{tc("projects:dialog:libxml2 pacman legacy package")}</p>
-					<CommandBlock command={"sudo pacman -S libxml2-legacy"} />
-				</Libxml2SolutionItem>
+					packageName={"libxml2-legacy"}
+					command={"sudo pacman -S libxml2-legacy"}
+				/>
 			);
 		case "DnfCompatPackage":
 			return (
-				<Libxml2SolutionItem
+				<Libxml2InstallPackage
 					value={solution.type}
-					title={tc("projects:dialog:libxml2 dnf compat package title", {
-						package: solution.package,
-					})}
-				>
-					<p>
-						{tc("projects:dialog:libxml2 dnf compat package", {
-							package: solution.package,
-						})}
-					</p>
-					<CommandBlock command={`sudo dnf install ${solution.package}`} />
-				</Libxml2SolutionItem>
+					packageName={solution.package}
+					command={`sudo dnf install ${solution.package}`}
+				/>
 			);
 		case "DebPackage":
 			return (
@@ -365,6 +355,32 @@ function Libxml2SolutionItem({
 				</div>
 			</AccordionPrimitive.Content>
 		</AccordionItem>
+	);
+}
+
+function Libxml2InstallPackage({
+	value,
+	packageName,
+	command,
+}: {
+	value: string;
+	packageName: string;
+	command: string;
+}) {
+	return (
+		<Libxml2SolutionItem
+			value={value}
+			title={tc("projects:dialog:libxml2 install package title", {
+				package: packageName,
+			})}
+		>
+			<p>
+				{tc("projects:dialog:libxml2 install package", {
+					package: packageName,
+				})}
+			</p>
+			<CommandBlock command={command} />
+		</Libxml2SolutionItem>
 	);
 }
 
