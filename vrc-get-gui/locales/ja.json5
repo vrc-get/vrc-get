@@ -539,7 +539,7 @@
     "settings:default unity arguments description": "これらのコマンドライン引数は、ALCOMからUnityを起動する際に使用されます。",
     "settings:dialog:default launch arguments": "デフォルトのUnityコマンドライン引数",
 
-    "settings:libxml2 missing action": "libxml2.so.2がない場合",
+    "settings:libxml2 missing action": "libxml2.so.2が見つからない場合",
     "settings:libxml2 missing action description": "古いバージョンのUnityには、最近のLinuxディストリビューションでは提供されていないlibxml2.so.2が必要です。<br>libxml2.so.2が見つからない場合にALCOMがどうするかを設定することができます。",
     "settings:libxml2 missing action:ask": "毎回確認する",
     "settings:libxml2 missing action:use bundled": "ALCOMに同梱されたlibxml2.so.2を使う",
