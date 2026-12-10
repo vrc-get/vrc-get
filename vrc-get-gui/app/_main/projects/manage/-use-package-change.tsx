@@ -319,7 +319,9 @@ function ProjectChangesDialog({
 	return (
 		<div className={"contents whitespace-normal"}>
 			<DialogHeader>
-				<DialogTitle>{tc("projects:manage:button:apply changes")}</DialogTitle>
+				<DialogTitle>
+					{tc("projects:manage:dialog:confirm changes header")}
+				</DialogTitle>
 				<DialogDescription>
 					<p>{tc("projects:manage:dialog:confirm changes description")}</p>
 					{breakingChanges && (

@@ -149,7 +149,7 @@ function RepositoryTableBody({
 	const TABLE_HEAD = [
 		"general:name",
 		"user packages:path",
-		"user packages:version",
+		"general:version",
 		"", // actions
 	];
 
