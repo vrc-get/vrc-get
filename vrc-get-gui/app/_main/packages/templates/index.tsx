@@ -177,7 +177,7 @@ function TemplatesTableBody() {
 	const removeTemplate = async (id: string) => {
 		try {
 			await commands.environmentRemoveTemplate(id);
-			toastSuccess(tc("template:toast:removed"));
+			toastSuccess(tc("templates:toast:removed"));
 		} catch (e) {
 			console.error(e);
 			toastThrownError(e);
@@ -888,7 +888,7 @@ function TemplateEditor({
 										)}
 										value={name}
 										onChange={(e) => setName(e.target.value)}
-										placeholder={"Your New Template"}
+										placeholder={tt("templates:dialog:name placeholder")}
 									/>
 								</td>
 							</tr>
@@ -909,7 +909,7 @@ function TemplateEditor({
 							</tr>
 							<tr className={"contents"}>
 								<th className={"content-center text-start whitespace-nowrap"}>
-									{tc("templates:dialog:unity version")}:
+									{tc("general:unity version")}:
 								</th>
 								<td className={"flex"}>
 									<Autocomplete

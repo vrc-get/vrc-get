@@ -285,7 +285,7 @@ function UnityInstallationsCard({
 	});
 
 	const UNITY_TABLE_HEAD = [
-		"settings:unity:version",
+		"general:unity version",
 		"settings:unity:path",
 		"general:source",
 	];

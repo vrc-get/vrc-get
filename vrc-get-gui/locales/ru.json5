@@ -6,6 +6,7 @@
     "general:loading...": "Загрузка...",
     "general:name": "Название",
     "general:version": "Версия",
+    "general:unity version": "Версия Unity",
     "general:packages": "Пакеты",
     "general:source": "Источник",
     "general:project-path": "Путь проекта",
@@ -321,6 +322,7 @@
     "projects:manage:dialog:unity migrate finalizing...": "Запуск Unity {{unityMajor}} в фоне для завершения миграции...",
     "projects:toast:unity migrated": "Проект мигрирован на Unity {{unityMajor}}",
 
+    "projects:manage:dialog:confirm changes header": "Применить изменения",
     "projects:manage:dialog:confirm changes description": "Вы применяете следующие изменения к проекту.",
     "projects:manage:dialog:note breaking changes": "В пакетах есть потенциально несовместимые изменения.<br/>Ваши ресурсы, настройки и инструменты проекта могут оказаться несовместимыми.<br/>Проверьте информацию о совместимости и обновляйте осторожно.",
     "projects:manage:dialog:note incompatibility": "Есть несовместимость с некоторыми другими пакетами.<br/>Эти инструменты могут выдавать ошибки при загрузке проекта или в процессе использования.<br/>Проверьте информацию о совместимости и обновите связанные пакеты сразу, либо устанавливайте с осторожностью.",
@@ -342,7 +344,6 @@
     "projects:manage:dialog:files and directories are removed as legacy": "Следующие устаревшие файлы и каталоги будут удалены.",
     "projects:manage:dialog:packages installed in the following directories will be removed": "Пакеты, установленные в следующих каталогах, будут удалены.",
     "projects:manage:button:see changelog": "Открыть журнал изменений",
-    "projects:manage:button:apply changes": "Применить изменения",
     "projects:manage:button:apply": "Применить",
 
     "projects:manage:dialog:missing dependencies": "Некоторые пакеты не найдены",
@@ -406,7 +407,6 @@
     "vpm repositories:dialog:adding repositories...": "Добавление репозиториев...",
 
     "packages:user packages": "Пользовательские пакеты",
-    "user packages:version": "Версия",
     "user packages:path": "Путь",
     "user packages:button:add package": "Добавить пакет",
     "user packages:tooltip:remove package": "Удалить пакет",
@@ -441,10 +441,8 @@
     "templates:dialog:create template": "Создать шаблон",
     "templates:dialog:general information": "Общая информация",
     "templates:dialog:base template": "Базовый шаблон",
-    "templates:dialog:unity version": "Версия Unity",
     "templates:dialog:any version": "Любая версия",
     "templates:dialog:any unity specified version": "Любая Unity {{version}}",
-    "templates:dialog:version": "Версия",
     "templates:dialog:unitypackages": "UnityPackages",
     "templates:dialog:no unitypackages": "Нет пакетов Unity",
     "templates:dialog:remove template": "Удалить шаблон",
@@ -459,7 +457,7 @@
     "templates:dialog:template name with name change": "<b>{{name}}</b> (будет переименован в <b>{{new_name}}</b>)",
     "templates:dialog:confirm update information": "Импортируемая версия обновлена: <b>{{new_update}}</b><br>Предыдущая версия обновлена: <b>{{old_update}}</b>",
     "templates:dialog:button:override templates": "Обновить {{count}} шаблонов",
-    "template:toast:removed": "Шаблон удален",
+    "templates:toast:removed": "Шаблон удален",
 
 
 // Settings Page
@@ -480,7 +478,6 @@
     "settings:button:reload unity from unity hub": "Перезагрузить Unity из Unity Hub",
     "settings:tooltip:reload unity from unity hub": "Загрузка Unity из Unity Hub может занять несколько десятков секунд.",
     "settings:button:add unity": "Добавить Unity",
-    "settings:unity:version": "Версия Unity",
     "settings:unity:path": "Путь к Unity",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "Вручную",

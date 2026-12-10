@@ -6,6 +6,7 @@
     "general:loading...": "加载中...",
     "general:name": "名称",
     "general:version": "版本",
+    "general:unity version": "Unity 版本",
     "general:packages": "软件包",
     "general:source": "来源",
     "general:project-path": "项目路径",
@@ -344,6 +345,7 @@
     "projects:manage:dialog:unity migrate finalizing...": "正在后台启动 Unity 以完成迁移...",
     "projects:toast:unity migrated": "项目已迁移至 Unity {{unityMajor}}",
 
+    "projects:manage:dialog:confirm changes header": "应用更改",
     "projects:manage:dialog:confirm changes description": "您正在对项目进行以下更改。",
     "projects:manage:dialog:note breaking changes": "部分软件包存在破坏性变更。<br/>项目中的资产、配置和工具可能不兼容。<br/>请查阅兼容性信息，谨慎升级。",
     "projects:manage:dialog:note incompatibility": "与其他一些软件包不兼容。<br/>这些工具在加载项目或使用时可能会报错。<br/>请查阅兼容性信息，立即升级相关软件包，或谨慎安装。",
@@ -363,7 +365,6 @@
     "projects:manage:dialog:files and directories are removed as legacy": "将删除以下旧文件和目录。",
     "projects:manage:dialog:packages installed in the following directories will be removed": "安装在以下目录中的软件包将被删除。",
     "projects:manage:button:see changelog": "查看更新日志",
-    "projects:manage:button:apply changes": "应用更改",
     "projects:manage:button:apply": "应用",
 
     "projects:manage:dialog:missing dependencies": "软件包依赖缺失",
@@ -427,7 +428,6 @@
     "vpm repositories:dialog:adding repositories...": "正在添加存储库...",
 
     "packages:user packages": "用户软件包",
-    "user packages:version": "版本",
     "user packages:path": "路径",
     "user packages:button:add package": "添加软件包",
     "user packages:tooltip:remove package": "删除软件包",
@@ -462,10 +462,8 @@
     "templates:dialog:create template": "创建模板",
     "templates:dialog:general information": "常规信息",
     "templates:dialog:base template": "基础模板",
-    "templates:dialog:unity version": "Unity 版本",
     "templates:dialog:any version": "任何版本",
     "templates:dialog:any unity specified version": "任何 Unity {{version}}",
-    "templates:dialog:version": "版本",
     "templates:dialog:unitypackages": "Unity 资源包（.unitypackage）",
     "templates:dialog:no unitypackages": "没有 Unity 资源包",
     "templates:dialog:remove template": "删除模板",
@@ -479,7 +477,7 @@
     "templates:dialog:template name with name change": "<b>{{name}}</b> (将被重命名为 <b>{{new_name}}</b>)",
     "templates:dialog:confirm update information": "新版本最后更新日期： <b>{{new_update}}</b><br>旧版本最后更新日期： <b>{{old_update}}</b>",
     "templates:dialog:button:override templates": "已覆盖导入 {{count}} 个模板",
-    "template:toast:removed": "模板已删除",
+    "templates:toast:removed": "模板已删除",
 
 
 // Settings Page
@@ -500,7 +498,6 @@
     "settings:button:reload unity from unity hub": "刷新",
     "settings:tooltip:reload unity from unity hub": "从 Unity Hub 获取已安装的 Unity 需要几十秒，请耐心等待。",
     "settings:button:add unity": "添加 Unity",
-    "settings:unity:version": "Unity 版本",
     "settings:unity:path": "Unity 路径",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "手动安装",

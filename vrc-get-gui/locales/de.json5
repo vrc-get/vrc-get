@@ -6,6 +6,7 @@
     "general:loading...": "Laden...",
     "general:name": "Name",
     "general:version": "Version",
+    "general:unity version": "Unity-Version",
     "general:packages": "Pakete",
     "general:source": "Quelle",
     "general:project-path": "Projektpfad", // for labels like table label
@@ -350,6 +351,7 @@
     "projects:manage:dialog:unity migrate finalizing...": "Starte Unity {{unityMajor}} im Hintergrund, um die Migration abzuschließen...",
     "projects:toast:unity migrated": "Das Projekt wurde zu Unity {{unityMajor}} migriert",
 
+    "projects:manage:dialog:confirm changes header": "Änderungen anwenden",
     "projects:manage:dialog:confirm changes description": "Du bist dabei, die folgenden Änderungen vorzunehmen",
     "projects:manage:dialog:note breaking changes": "Einige Pakete haben inkompatible Änderungen. <br/>Deine Assets, Einstellungen und Tools in diesem Projekt sind hiermit möglicherweise inkompatibel. <br/>Prüfe Kompatibilität und upgrade auf eigene Gefahr.",
     "projects:manage:dialog:note incompatibility": "Es besteht Inkompatibilität zu anderen Paketen. <br/>Bei Nutzung kommt es möglicherweise zu Fehlermeldungen. <br/>Prüfe die Kompatibilität und upgrade alle Pakete, oder fahre auf eigene Gefahr fort.",
@@ -371,7 +373,6 @@
     "projects:manage:dialog:files and directories are removed as legacy": "Die folgenden veralteten Daten und Verzeichnisse werden entfernt",
     "projects:manage:dialog:packages installed in the following directories will be removed": "Pakete die in diesem Verzeichnis installiert sind werden entfernt.",
     "projects:manage:button:see changelog": "Changelog anzeigen",
-    "projects:manage:button:apply changes": "Änderungen anwenden",
     "projects:manage:button:apply": "Anwenden",
 
     "projects:manage:dialog:missing dependencies": "Einige Pakete wurden nicht gefunden",
@@ -435,7 +436,6 @@
     "vpm repositories:dialog:adding repositories...": "Füge Paketquellen hinzu...",
 
     "packages:user packages": "Eigene Pakete",
-    "user packages:version": "Version",
     "user packages:path": "Pfad",
     "user packages:button:add package": "Paket hinzufügen",
     "user packages:tooltip:remove package": "Paket entfernen",
@@ -470,10 +470,8 @@
     "templates:dialog:create template": "Vorlage erstellen",
     "templates:dialog:general information": "Allgemeine Informationen",
     "templates:dialog:base template": "Referenz-Vorlage",
-    "templates:dialog:unity version": "Unity-Version",
     "templates:dialog:any version": "Beliebige Version",
     "templates:dialog:any unity specified version": "Beliebiges Unity {{version}}",
-    "templates:dialog:version": "Version",
     "templates:dialog:unitypackages": "UnityPackages",
     "templates:dialog:no unitypackages": "Keine UnityPackages",
     "templates:dialog:remove template": "Vorlage löschen",
@@ -488,7 +486,7 @@
     "templates:dialog:template name with name change": "Vorlage <b>{{name}}</b> (Umbenannt zu <b>{{new_name}}</b>)",
     "templates:dialog:confirm update information": "Importierte Version aktualisiert auf <b>{{new_update}}</b> (vorherige Version <b>{{old_update}})</b>",
     "templates:dialog:button:override templates": "Aktualisiere {{count}} Vorlagen",
-    "template:toast:removed": "Template entfernt",
+    "templates:toast:removed": "Template entfernt",
 
 
 // Settings Page
@@ -509,7 +507,6 @@
     "settings:button:reload unity from unity hub": "Über Unity Hub erkennen",
     "settings:tooltip:reload unity from unity hub": "Die Erkennung aller Unity Installationen über das Unity Hub kann einen Moment dauern.",
     "settings:button:add unity": "Unity hinzufügen",
-    "settings:unity:version": "Version",
     "settings:unity:path": "Pfad",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "Benutzerdefiniert",

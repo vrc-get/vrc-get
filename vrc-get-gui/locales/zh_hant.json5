@@ -6,6 +6,7 @@
     "general:loading...": "加載中...",
     "general:name": "名稱",
     "general:version": "版本",
+    "general:unity version": "Unity 版本",
     "general:packages": "套件包",
     "general:source": "來源",
 
@@ -305,6 +306,7 @@
     "projects:manage:dialog:unity migrate finalizing...": "正在背景中啟動 Unity {{unityMajor}} 以完成遷移...",
     "projects:toast:unity migrated": "此專案已遷移到 Unity {{unityMajor}}",
 
+    "projects:manage:dialog:confirm changes header": "套用變更",
     "projects:manage:dialog:confirm changes description": "你正在對專案套用以下變更。",
     "projects:manage:dialog:note breaking changes": "部分套件之間存在重大變更。<br/>專案中的資產、設定與工具可能不再相容。<br/>請查閱相容性資訊並小心升級。",
     "projects:manage:dialog:note incompatibility": "與部分其他套件存在相容性問題。<br/>這些工具在載入專案或使用過程中可能會報錯。<br/>請查閱相容性資訊並升級相關套件，或者謹慎安裝。",
@@ -326,7 +328,6 @@
     "projects:manage:dialog:files and directories are removed as legacy": "將移除以下的舊檔案和資料夾。",
     "projects:manage:dialog:packages installed in the following directories will be removed": "將移除以下資料夾中的已安裝套件。",
     "projects:manage:button:see changelog": "查看變更日誌",
-    "projects:manage:button:apply changes": "套用變更",
     "projects:manage:button:apply": "套用",
 
     "projects:manage:dialog:missing dependencies": "部分套件缺失",
@@ -390,7 +391,6 @@
     "vpm repositories:dialog:adding repositories...": "添加儲存庫中...",
 
     "packages:user packages": "使用者套件",
-    "user packages:version": "版本",
     "user packages:path": "路徑",
     "user packages:button:add package": "添加套件",
     "user packages:tooltip:remove package": "移除套件",
@@ -425,10 +425,8 @@
     "templates:dialog:create template": "建立範本",
     "templates:dialog:general information": "基本資料",
     "templates:dialog:base template": "基於",
-    "templates:dialog:unity version": "Unity 版本",
     "templates:dialog:any version": "任意版本",
     "templates:dialog:any unity specified version": "任意 Unity {{version}} 版本",
-    "templates:dialog:version": "版本",
     "templates:dialog:unitypackages": "Unity 套件（.unitypackages）",
     "templates:dialog:no unitypackages": "無 Unity 套件",
     "templates:dialog:remove template": "刪除範本",
@@ -443,7 +441,7 @@
     "templates:dialog:template name with name change": "範本 <b>{{name}}</b>（將重命名為 <b>{{new_name}}</b>）",
     "templates:dialog:confirm update information": "匯入的版本更新時間為 <b>{{new_update}}</b>（先前版本更新於 <b>{{old_update}}）</b>",
     "templates:dialog:button:override templates": "更新 {{count}} 個範本",
-    "template:toast:removed": "已刪除此範本",
+    "templates:toast:removed": "已刪除此範本",
 
 
 // Settings Page
@@ -464,7 +462,6 @@
     "settings:button:reload unity from unity hub": "從 Unity Hub 獲取已安裝的 Unity",
     "settings:tooltip:reload unity from unity hub": "從 Unity Hub 獲取已安裝的 Unity 需要幾十秒。",
     "settings:button:add unity": "添加 Unity",
-    "settings:unity:version": "Unity 版本",
     "settings:unity:path": "Unity 路徑",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "手動",

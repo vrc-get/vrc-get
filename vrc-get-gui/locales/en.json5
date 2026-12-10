@@ -6,6 +6,7 @@
     "general:loading...": "Loading...",
     "general:name": "Name",
     "general:version": "Version",
+    "general:unity version": "Unity Version",
     "general:packages": "Packages",
     "general:source": "Source",
     "general:project-path": "Project Path", // for labels like table label
@@ -350,6 +351,7 @@
     "projects:manage:dialog:unity migrate finalizing...": "Launching Unity {{unityMajor}} in background to finalize the migration...",
     "projects:toast:unity migrated": "The project was migrated to Unity {{unityMajor}}",
 
+    "projects:manage:dialog:confirm changes header": "Apply Changes",
     "projects:manage:dialog:confirm changes description": "You're applying the following changes to the project.",
     "projects:manage:dialog:note breaking changes": "There are changes that may affect compatibility. <br/>Some assets, configurations, or tools might not work as expected. Check compatibility information and proceed with care.<br/>If you encounter any issues after the update, try reverting to the previous package version.",
     "projects:manage:dialog:note incompatibility": "There are some incompatibility with some other packages. <br/>Those tools may report error when loading project or while using. <br/>Check for compatibility information and upgrade related packages at once, or install with care.",
@@ -371,7 +373,6 @@
     "projects:manage:dialog:files and directories are removed as legacy": "The following legacy files and directories will be removed.",
     "projects:manage:dialog:packages installed in the following directories will be removed": "The packages installed in the following directories will be removed.",
     "projects:manage:button:see changelog": "See Changelog",
-    "projects:manage:button:apply changes": "Apply Changes",
     "projects:manage:button:apply": "Apply",
 
     "projects:manage:dialog:missing dependencies": "Some packages are not found",
@@ -435,7 +436,6 @@
     "vpm repositories:dialog:adding repositories...": "Adding repositories...",
 
     "packages:user packages": "User Packages",
-    "user packages:version": "Version",
     "user packages:path": "Path",
     "user packages:button:add package": "Add Package",
     "user packages:tooltip:remove package": "Remove Package",
@@ -469,11 +469,10 @@
     "templates:dialog:edit template": "Edit Template",
     "templates:dialog:create template": "Create Template",
     "templates:dialog:general information": "General Information",
+    "templates:dialog:name placeholder": "Your New Template",
     "templates:dialog:base template": "Base Template",
-    "templates:dialog:unity version": "Unity Version",
     "templates:dialog:any version": "Any Version",
     "templates:dialog:any unity specified version": "Any Unity {{version}}",
-    "templates:dialog:version": "Version",
     "templates:dialog:unitypackages": "UnityPackages",
     "templates:dialog:no unitypackages": "No UnityPackages",
     "templates:dialog:remove template": "Remove Template",
@@ -488,7 +487,7 @@
     "templates:dialog:template name with name change": "<b>{{name}}</b> (will be renamed to <b>{{new_name}}</b>)",
     "templates:dialog:confirm update information": "Importing version was updated at <b>{{new_update}}</b><br>Previous version was updated at <b>{{old_update}}</b>",
     "templates:dialog:button:override templates": "Update {{count}} templates",
-    "template:toast:removed": "Removed the Template",
+    "templates:toast:removed": "Removed the Template",
 
 
 // Settings Page
@@ -509,7 +508,6 @@
     "settings:button:reload unity from unity hub": "Reload Unity from Unity Hub",
     "settings:tooltip:reload unity from unity hub": "Loading Unity from Unity Hub took few tens of seconds.",
     "settings:button:add unity": "Add Unity",
-    "settings:unity:version": "Unity Version",
     "settings:unity:path": "Unity Path",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "Manual",
