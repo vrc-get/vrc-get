@@ -186,6 +186,14 @@ macro_rules! changes {
     }};
 }
 
+#[derive(Deserialize, specta::Type, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub enum TauriPrereleasePreference {
+    FollowSettings,
+    Stable,
+    Prerelease,
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn project_install_packages(
@@ -195,6 +203,7 @@ pub async fn project_install_packages(
     io: State<'_, DefaultEnvironmentIo>,
     project_path: String,
     installs: Vec<(String, String)>,
+    prerelease_preference: TauriPrereleasePreference,
 ) -> Result<TauriPendingProjectChanges, RustError> {
     let settings = settings.load(io.inner()).await?;
     let Some(packages) = packages.get() else {
@@ -228,7 +237,13 @@ pub async fn project_install_packages(
 
         let unity_project = load_project(project_path).await?;
 
-        let allow_prerelease = settings.show_prerelease_packages();
+        // With prerelease disallowed, the resolver still selects prerelease dependencies
+        // when the ranges require them.
+        let allow_prerelease = match prerelease_preference {
+            TauriPrereleasePreference::FollowSettings => settings.show_prerelease_packages(),
+            TauriPrereleasePreference::Stable => false,
+            TauriPrereleasePreference::Prerelease => true,
+        };
 
         unity_project
             .add_package_request(

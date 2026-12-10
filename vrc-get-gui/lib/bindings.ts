@@ -78,7 +78,7 @@ export const commands = {
 	environmentIsLoadingFromUnityHubInProgress: () => __TAURI_INVOKE<boolean>("environment_is_loading_from_unity_hub_in_progress"),
 	environmentWaitForUnityHubUpdate: () => __TAURI_INVOKE<void>("environment_wait_for_unity_hub_update"),
 	projectDetails: (projectPath: string) => __TAURI_INVOKE<TauriProjectDetails>("project_details", { projectPath }),
-	projectInstallPackages: (projectPath: string, installs: ([string, string])[]) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_install_packages", { projectPath, installs }),
+	projectInstallPackages: (projectPath: string, installs: ([string, string])[], prereleasePreference: TauriPrereleasePreference) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_install_packages", { projectPath, installs, prereleasePreference }),
 	projectReinstallPackages: (projectPath: string, packageIds: string[]) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_reinstall_packages", { projectPath, packageIds }),
 	projectResolve: (projectPath: string) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_resolve", { projectPath }),
 	projectRemovePackages: (projectPath: string, names: string[]) => __TAURI_INVOKE<TauriPendingProjectChanges>("project_remove_packages", { projectPath, names }),
@@ -380,6 +380,8 @@ export type TauriPickUnityHubResult = { type: "NoFolderSelected" } | { type: "In
 export type TauriPickUnityPackageResult = { type: "NoFolderSelected" } | { type: "InvalidSelection" } | { type: "Successful"; new_path: string };
 
 export type TauriPickUnityResult = "NoFolderSelected" | "InvalidSelection" | "AlreadyAdded" | "Successful";
+
+export type TauriPrereleasePreference = "followSettings" | "stable" | "prerelease";
 
 export type TauriProject = {
 	name: string,

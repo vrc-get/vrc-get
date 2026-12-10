@@ -140,6 +140,7 @@ jobs:
             target/${{ matrix.triple }}/release/bundle/*/vrc-get*
             target/${{ matrix.triple }}/release/bundle/*/ALCOM*
             target/${{ matrix.triple }}/release/bundle/*/alcom*
+            !target/${{ matrix.triple }}/release/bundle/*/*.AppDir
 
   build-online-installer:
     runs-on: windows-latest

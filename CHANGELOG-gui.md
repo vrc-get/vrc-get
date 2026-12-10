@@ -26,7 +26,7 @@ The format is based on [Keep a Changelog].
   - This is registered automatically on macOS, Windows, and linux package manager distributions.
   - For AppImage, this is registered along with `vcc://` when you enable the URL scheme setting.
 - ALCOM now checks for updates in the background and shows available updates on the sidebar `#3408`
-- Button to upgrade packages without jumping major version `#3409`
+- Button to upgrade packages without jumping major version `#3409` `#3427`
 - ALCOM now guides you to install Unity when no Unity is installed `#3415`
   - A warning is shown on the sidebar, and a step to install Unity is added to the initial setup.
   - You can install the Unity version recommended for VRChat with Unity Hub from there.
@@ -84,6 +84,8 @@ The format is based on [Keep a Changelog].
   - Hidden repositories are still fetched when you explicitly refetch packages.
 - You no longer need to restart ALCOM or reload Unity in the settings after installing Unity requested by a project or Unity migration `#3415`
   - Click "Check Installation" after the installation finishes to continue opening the project or migrating it.
+- Upgrading all or selected packages to stable versions now prefers stable versions for their dependencies too, even if prerelease packages are shown `#3424`
+  - Prerelease dependencies are still installed if a package requires them.
 
 ### Deprecated
 
