@@ -195,7 +195,7 @@
     "projects:dialog:unity version of the project not found but international found": "无法找到该项目使用的 Unity {{expectedUnity}} 。<br>但是，我们在您的设备中找到了对应的国际版 Unity {{internationalUnity}} 。<br>要让这个项目使用国际版 Unity 吗？",
     "projects:dialog:use international version": "使用国际版 Unity",
     "projects:dialog:rosetta required": "需要安装 Rosetta 2",
-    "projects:dialog:rosetta required description": "该项目使用的 Unity 版本需要使用 Rosetta 2，但是 Rosetta 2 未安装。<br>如果不安装 Rosetta 2，Unity 会在打开项目时冻结.",
+    "projects:dialog:rosetta required description": "该项目使用的 Unity 版本需要使用 Rosetta 2，但是 Rosetta 2 未安装。<br>如果不安装 Rosetta 2，Unity 会在打开项目时冻结。",
     "projects:dialog:rosetta still not installed": "未检测到 Rosetta 2 已安装。如果正在安装，请等待安装完成后重试",
     "projects:dialog:install rosetta": "安装 Rosetta 2",
     "projects:dialog:continue without unity dependency": "我已知晓风险，继续操作",
