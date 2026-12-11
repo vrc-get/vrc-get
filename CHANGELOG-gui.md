@@ -108,6 +108,7 @@ The format is based on [Keep a Changelog].
 - Updater incompatibility with Smart App Control `#3385`
 - Window size might slightly increase every time the app is launched on Wayland `#3407`
 - Installing a user package that contains symbolic links hangs forever instead of showing an error `#3448`
+- Creating projects from a template with missing unitypackages does not show which files are missing `#3454`
 
 ### Security
 

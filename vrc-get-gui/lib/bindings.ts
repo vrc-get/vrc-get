@@ -277,7 +277,7 @@ export type TauriCreateBackupResult = {
 	backup_path: string,
 };
 
-export type TauriCreateProjectResult = "AlreadyExists" | "TemplateNotFound" | "Successful";
+export type TauriCreateProjectResult = { type: "Successful" } | { type: "MissingUnityPackages"; paths: string[] };
 
 export type TauriDownloadRepository = { type: "BadUrl" } | { type: "Duplicated"; reason: TauriDuplicatedReason; duplicated_name: string } | { type: "DownloadError"; message: string } | { type: "Success"; value: TauriRemoteRepositoryInfo };
 

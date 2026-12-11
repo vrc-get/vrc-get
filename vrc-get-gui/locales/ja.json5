@@ -175,6 +175,8 @@
     "projects:hint:path of creating project": "新しいプロジェクトは <path>{{path}}</path> に保存されます。",
     "projects:button:create": "作成する",
     "projects:creating project...": "プロジェクトを作成中...",
+    "projects:dialog:missing unitypackages": "unitypackageが見つかりませんでした",
+    "projects:dialog:missing unitypackages description": "テンプレートで指定されている以下のunitypackageが見つかりませんでした。<br/>ファイルを元の場所に戻すか、テンプレートを編集して正しいファイルを選択してください。",
     "projects:toast:project created": "プロジェクトを作成しました。",
 
     "projects:toast:opening unity...": "Unityを起動中...",

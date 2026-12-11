@@ -181,6 +181,8 @@
     "projects:hint:path of creating project": "The new project will be at <path>{{path}}</path>.",
     "projects:button:create": "Create",
     "projects:creating project...": "Creating the project...",
+    "projects:dialog:missing unitypackages": "Some unitypackages are not found",
+    "projects:dialog:missing unitypackages description": "The template includes the following unitypackages, but they are not found.<br/>Please move the files back to the original location, or edit the template to select the correct files.",
     "projects:toast:project created": "Project was created successfully.",
 
     "projects:toast:opening unity...": "Opening Unity...",
