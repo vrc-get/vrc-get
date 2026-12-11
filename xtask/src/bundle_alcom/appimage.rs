@@ -447,6 +447,7 @@ fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> io::Result<(
             std::os::unix::fs::symlink(original, link)
         }
         _ => {
+            let _ = (original, link);
             panic!("symlink is not available");
         }
     }
