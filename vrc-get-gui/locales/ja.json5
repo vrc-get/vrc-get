@@ -383,7 +383,7 @@
     "projects:manage:dialog:package not supported your unity": "<b>{{pkg}}</b> は使用中のUnityバージョンをサポートしていません。",
     "projects:manage:dialog:files and directories are removed as legacy": "以下のファイルとディレクトリはレガシーとして削除されます。",
     "projects:manage:dialog:packages installed in the following directories will be removed": "以下のディレクトリにあるパッケージは削除されます。",
-    "projects:manage:dialog:installed missing packages are kept": "以下のパッケージは登録されているどのリポジトリにも見つからないため、現在の状態のまま維持されます。",
+    "projects:manage:dialog:installed missing packages are kept": "以下のパッケージは登録されているどのリポジトリにも見つからないため、現状のまま維持されます。",
     "projects:manage:dialog:keep package": "<b>{{name}}</b> バージョン {{version}} はそのまま残す",
     "projects:manage:button:see changelog": "更新履歴を見る",
     "projects:manage:button:apply": "適用",
