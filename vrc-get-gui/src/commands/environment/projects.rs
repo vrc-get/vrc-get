@@ -781,10 +781,10 @@ pub async fn environment_check_project_name(
 }
 
 #[derive(Serialize, specta::Type)]
+#[serde(tag = "type")]
 pub enum TauriCreateProjectResult {
-    AlreadyExists,
-    TemplateNotFound,
     Successful,
+    MissingUnityPackages { paths: Vec<String> },
 }
 
 #[tauri::command]
@@ -878,7 +878,10 @@ pub async fn environment_create_project(
     match tokio::fs::create_dir(&path).await {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-            return Ok(TauriCreateProjectResult::AlreadyExists);
+            return Err(RustError::unrecoverable_str(format!(
+                "project folder already exists: {}",
+                path.display()
+            )));
         }
         Err(e) => {
             return Err(e.into());
@@ -896,9 +899,17 @@ pub async fn environment_create_project(
     .await
     {
         Ok(unity_project) => unity_project,
-        Err(CreateProjectErr::Io(e)) => return Err(e.into()),
-        Err(CreateProjectErr::NoSuchTemplate) => {
-            return Ok(TauriCreateProjectResult::TemplateNotFound);
+        Err(e) => {
+            // remove_dir only succeeds if nothing has been written yet
+            tokio::fs::remove_dir(&path).await.ok();
+            return match e {
+                CreateProjectErr::MissingUnityPackages(paths) => {
+                    let paths: Vec<_> = paths.iter().map(|p| p.display().to_string()).collect();
+                    error!(gui_toast = false; "unitypackage files not found: {}", paths.join(", "));
+                    Ok(TauriCreateProjectResult::MissingUnityPackages { paths })
+                }
+                e => Err(RustError::unrecoverable(e)),
+            };
         }
     };
 
