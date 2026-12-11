@@ -9,7 +9,7 @@ winsafe = { version = "0.0.29", features = ["kernel", "user", "gui"] }
 serde_json = "1.0.150"
 serde = { version = "1.0.228", features = ["derive"] }
 semver = "1.0.28"
-windows-strings = "0.100.0"
+windows-strings = "0.101.0"
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     "Win32_System_SystemInformation",
