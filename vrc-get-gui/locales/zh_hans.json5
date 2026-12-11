@@ -176,6 +176,8 @@
     "projects:hint:path of creating project": "新项目将位于 <path>{{path}}</path>。",
     "projects:button:create": "创建",
     "projects:creating project...": "创建项目中...",
+    "projects:dialog:missing unitypackages": "找不到部分 unitypackages",
+    "projects:dialog:missing unitypackages description": "该模板使用了以下 unitypackages，但是我们找不到这些 unitypackages。<br/>请将这些文件移动回原本的位置，或者编辑模板选择正确的文件。",
     "projects:toast:project created": "项目创建成功",
 
     "projects:toast:opening unity...": "正在打开 Unity...",
