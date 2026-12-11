@@ -10,7 +10,6 @@
 #![allow(dead_code)]
 
 use crate::utils::rustc::rustc_host_triple;
-use anyhow::Context;
 use std::io::IoSlice;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
@@ -109,10 +108,14 @@ pub fn make_executable(path: &Path) -> anyhow::Result<()> {
     cfg_select! {
         unix => {
             use std::os::unix::fs::PermissionsExt;
+            use anyhow::Context;
             fs::set_permissions(path, fs::Permissions::from_mode(0o755))
                 .with_context(|| format!("chmod 755 {}", path.display()))
         }
-        _ => Ok(())
+        _ => {
+            let _ = path;
+            Ok(())
+        }
     }
 }
 
