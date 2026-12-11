@@ -315,13 +315,37 @@ fn prepare_fallback_library(
         .filter(|package| !bundled_packages.contains(package))
         .collect::<Vec<_>>();
 
-    if packages.len() != 1 || packages[0] != library {
-        bail!("fallback library {library} has more than one dependency. {packages:?}");
+    if !packages.iter().any(|package| package == library) {
+        bail!("fallback library {library} is also bundled as a normal library");
+    }
+
+    let other_packages = (packages.iter())
+        .filter(|package| *package != library)
+        .cloned()
+        .collect::<Vec<_>>();
+
+    // Dependencies that only contain documents (e.g. gcc-*-base, which holds the copyright of gcc runtime libraries)
+    // are bundled together since they don't affect library loading, and dropping them may leave
+    // the license of the fallback library out of the AppImage. Others are not allowed.
+    let mut files = if other_packages.is_empty() {
+        vec![]
+    } else {
+        list_deps::collect_files_to_bundle(&other_packages)?
+    };
+    if let Some(file) = files.iter().find(|file| {
+        let file = Path::new(file);
+        !(file.starts_with("usr/share/doc") || Path::new("usr/share/doc").starts_with(file))
+    }) {
+        bail!(
+            "fallback library {library} depends on {other_packages:?}, which have {file} other than documents"
+        );
     }
 
     println!("Bundling {library} as a fallback, which includes");
 
-    let files = list_deps::collect_files_to_bundle(&packages)?;
+    files.extend(list_deps::collect_files_to_bundle(&[library.to_owned()])?);
+    files.sort();
+    files.dedup();
 
     let debian_triple = ctx.debian_triple();
 
