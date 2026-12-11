@@ -272,6 +272,15 @@ static FALLBACK_LIBRARIES: &[&str] = &[
     // which our bundled libdbus-1, libwebkit2gtk-4.1 and libjavascriptcoregtk-4.1 link.
     // libsystemd.so.0 APIs used by them are not harmful without systemd running.
     "libsystemd0",
+    // Some minimal X11 environments (Xfce) may not have libwayland-server.so.0,
+    // which our bundled libwebkit2gtk-4.1 links.
+    "libwayland-server0",
+    // Xfce Desktop Environment may not depend on libwebp.so.7,
+    // which our bundled libwebkit2gtk-4.1, libwebpdemux and libwebpmux link.
+    "libwebp7",
+    // Xfce Desktop Environment may not depend on libatomic.so.1 depending on build configuration,
+    // which our bundled libjavascriptcoregtk-4.1 links.
+    "libatomic1",
 ];
 
 fn prepare_fallback_libraries(
@@ -499,6 +508,7 @@ mod list_deps {
         "libgcc-s1",      // unwind library
         "libgcrypt20",    // GnuTLS crypto
         "libglib2.0-0",   // glib
+        "libffi8",        // dependency of glib, so always installed
         // include libgstreamer-gl1.0-0
         "libegl1", // egl
         "libgl1",  // gl

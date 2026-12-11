@@ -36,6 +36,8 @@ cd "$appdir/usr" || exit 1
 #
 # However, some hosts do not have them at all:
 # - libsystemd: distributions that do not use systemd as the init system (linked by our libdbus-1 and webkitgtk)
+# - libwayland-server: X11-only desktops without any Wayland compositor (linked by our webkitgtk)
+# - libwebp, libatomic: some minimal installations (linked by our webkitgtk and javascriptcoregtk)
 # ALCOM could not start there, so we bundle copies of them separately, and enable each one only if the host does not have it.
 #
 # LD_TRACE_LOADED_OBJECTS makes the host's dynamic loader resolve dependencies the same way as the real launch and list them,
@@ -49,6 +51,9 @@ missing_libraries="$(LD_TRACE_LOADED_OBJECTS=1 "$appdir/usr/bin/ALCOM" 2>/dev/nu
   | sed -n 's/^[[:space:]]*\([^[:space:]]*\) => not found$/\1/p')"
 for fallback in \
   libsystemd.so.0:libsystemd0 \
+  libwayland-server.so.0:libwayland-server0 \
+  libwebp.so.7:libwebp7 \
+  libatomic.so.1:libatomic1 \
   ;
 do
   soname="${fallback%%:*}"
