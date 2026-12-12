@@ -8,6 +8,7 @@
  */
 
 use crate::utils::cli;
+use crate::utils::elf::ElfArch;
 use crate::utils::{self, build_dir, build_target, target_os};
 use anyhow::{Context, Result, bail};
 use std::fs;
@@ -348,7 +349,7 @@ pub(crate) fn create_tar_gz(src: &Path, archive_name: &str, out_path: &Path) -> 
 impl BundleContext<'_> {
     // Linux only. We only support building "full" appimage on debian package world.
     pub fn is_debian_like(&self) -> bool {
-        utils::dpkg::dpkg_apt_available()
+        utils::dpkg::dpkg_available()
     }
 
     // dpkg-query --listfiles -- libwebkit2gtk-4.1-0
@@ -368,7 +369,18 @@ impl BundleContext<'_> {
         format!("{arch}-linux-{abi}")
     }
 
-    pub fn find_library(&self, lib_name: &str) -> Option<Vec<String>> {
+    pub fn dpkg_architecture(&self) -> &'static str {
+        match self.target_tuple.split_once('-').unwrap().0 {
+            "x86_64" => "amd64",
+            "aarch64" => "arm64",
+            "i486" | "i586" | "i686" => "i386",
+            "armv7" => "armhf",
+            arch => panic!("no known dpkg architecture for {arch}"),
+        }
+    }
+
+    /// Searches like the dynamic loader, skipping files for other architectures than `arch`.
+    pub fn find_library(&self, lib_name: &str, arch: ElfArch) -> Option<Vec<String>> {
         let triple = self.debian_triple();
 
         for o_find_path in [
@@ -389,7 +401,7 @@ impl BundleContext<'_> {
                 library_path.push('/');
             }
             library_path.push_str(lib_name);
-            if Path::new(&library_path).exists() {
+            if ElfArch::read(Path::new(&library_path)).is_ok_and(|x| x == Some(arch)) {
                 let should_add_orig = orig_library_path != library_path;
                 let mut paths = vec![library_path];
                 if should_add_orig {
