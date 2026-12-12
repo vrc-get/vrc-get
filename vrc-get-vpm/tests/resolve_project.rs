@@ -594,3 +594,154 @@ fn dependencies_of_unlocked_package_require_newer_version_than_locked_version() 
         assert_installing_to_locked_only(&result, &library2);
     })
 }
+
+#[test]
+fn resolve_skipping_installed_missing() {
+    block_on(async {
+        let project = VirtualProjectBuilder::new()
+            .add_dependency("com.anatawa12.package", Version::new(1, 0, 0))
+            .add_locked("com.anatawa12.package", Version::new(1, 0, 0), &[])
+            .add_locked("com.anatawa12.removed", Version::new(1, 0, 0), &[])
+            .add_package_json(
+                "com.anatawa12.removed",
+                r#"{"name": "com.anatawa12.removed", "version": "1.0.0"}"#,
+            )
+            .build()
+            .await
+            .unwrap();
+
+        let collection = PackageCollectionBuilder::new()
+            .add(PackageManifest::new(
+                "com.anatawa12.package",
+                Version::new(1, 0, 0),
+            ))
+            .build();
+
+        assert!(project.resolve_request(&collection).await.is_err());
+
+        let result = project
+            .resolve_request_skipping_installed_missing(&collection)
+            .await
+            .unwrap();
+
+        assert_len!(result.package_changes(), 1);
+        assert_len!(result.conflicts(), 0);
+        let package = collection.get_package("com.anatawa12.package", Version::new(1, 0, 0));
+        assert_install_only(&result, &package);
+        assert_eq!(
+            result.skipped_missing(),
+            &[("com.anatawa12.removed".into(), Version::new(1, 0, 0))]
+        );
+    })
+}
+
+#[test]
+fn resolve_skipping_installed_missing_fails_for_not_installed() {
+    block_on(async {
+        let project = VirtualProjectBuilder::new()
+            .add_locked("com.anatawa12.removed", Version::new(1, 0, 0), &[])
+            .build()
+            .await
+            .unwrap();
+
+        let collection = PackageCollectionBuilder::new().build();
+
+        assert!(
+            project
+                .resolve_request_skipping_installed_missing(&collection)
+                .await
+                .is_err()
+        );
+    })
+}
+
+#[test]
+fn resolve_skipping_installed_missing_fails_for_other_version_installed() {
+    block_on(async {
+        let project = VirtualProjectBuilder::new()
+            .add_locked("com.anatawa12.removed", Version::new(1, 0, 0), &[])
+            .add_package_json(
+                "com.anatawa12.removed",
+                r#"{"name": "com.anatawa12.removed", "version": "0.9.0"}"#,
+            )
+            .build()
+            .await
+            .unwrap();
+
+        let collection = PackageCollectionBuilder::new().build();
+
+        assert!(
+            project
+                .resolve_request_skipping_installed_missing(&collection)
+                .await
+                .is_err()
+        );
+    })
+}
+
+#[test]
+fn resolve_skipping_installed_missing_dependency_of_not_locked_dependency() {
+    block_on(async {
+        let project = VirtualProjectBuilder::new()
+            .add_dependency_range("com.anatawa12.package", "^1.0.0")
+            .add_locked("com.anatawa12.removed", Version::new(1, 0, 0), &[])
+            .add_package_json(
+                "com.anatawa12.removed",
+                r#"{"name": "com.anatawa12.removed", "version": "1.0.0"}"#,
+            )
+            .build()
+            .await
+            .unwrap();
+
+        let collection = PackageCollectionBuilder::new()
+            .add(
+                PackageManifest::new("com.anatawa12.package", Version::new(1, 0, 0))
+                    .add_vpm_dependency("com.anatawa12.removed", "^1.0.0"),
+            )
+            .build();
+
+        let result = project
+            .resolve_request_skipping_installed_missing(&collection)
+            .await
+            .unwrap();
+
+        assert_len!(result.package_changes(), 1);
+        assert_len!(result.conflicts(), 0);
+        let package = collection.get_package("com.anatawa12.package", Version::new(1, 0, 0));
+        assert_installing_to_both(&result, &package);
+        assert_eq!(
+            result.skipped_missing(),
+            &[("com.anatawa12.removed".into(), Version::new(1, 0, 0))]
+        );
+    })
+}
+
+#[test]
+fn resolve_skipping_installed_missing_fails_if_not_locked_dependency_requires_another_version() {
+    block_on(async {
+        let project = VirtualProjectBuilder::new()
+            .add_dependency_range("com.anatawa12.package", "^1.0.0")
+            .add_locked("com.anatawa12.removed", Version::new(1, 0, 0), &[])
+            .add_package_json(
+                "com.anatawa12.removed",
+                r#"{"name": "com.anatawa12.removed", "version": "1.0.0"}"#,
+            )
+            .build()
+            .await
+            .unwrap();
+
+        let collection = PackageCollectionBuilder::new()
+            .add(
+                PackageManifest::new("com.anatawa12.package", Version::new(1, 0, 0))
+                    .add_vpm_dependency("com.anatawa12.removed", "^2.0.0"),
+            )
+            .build();
+
+        assert!(
+            project
+                .resolve_request_skipping_installed_missing(&collection)
+                .await
+                .is_err()
+        );
+    })
+}
