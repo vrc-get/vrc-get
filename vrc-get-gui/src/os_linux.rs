@@ -34,8 +34,39 @@ mod linux_x11;
 #[path = "linux_wayland.rs"]
 mod linux_wayland;
 
-pub(crate) async fn start_command(name: &OsStr, path: &OsStr, args: &[&OsStr]) -> io::Result<()> {
-    super::start_command_posix(name, path, args).await
+pub(crate) async fn start_command(
+    name: &OsStr,
+    path: &OsStr,
+    args: &[&OsStr],
+    options: &crate::os::StartOptions,
+) -> io::Result<()> {
+    super::start_command_posix(name, path, args, options).await
+}
+
+/// Should be called after [`fix_env_variables`] so that the paths are kept.
+pub(crate) fn apply_start_options(command: &mut Command, options: &crate::os::StartOptions) {
+    if let Some(library_dir) = &options.library_dir {
+        add_library_path(command, library_dir);
+    }
+}
+
+/// Appends `dir` to `LD_LIBRARY_PATH`, respecting the value already set to the command.
+fn add_library_path(command: &mut Command, dir: &Path) {
+    let current = match command
+        .get_envs()
+        .find(|(name, _)| *name == "LD_LIBRARY_PATH")
+    {
+        Some((_, value)) => value.map(ToOwned::to_owned),
+        None => std::env::var_os("LD_LIBRARY_PATH"),
+    };
+    let mut value = current
+        .filter(|current| !current.is_empty())
+        .unwrap_or_default();
+    if !value.is_empty() {
+        value.push(":");
+    }
+    value.push(dir);
+    command.env("LD_LIBRARY_PATH", value);
 }
 
 pub(super) fn bring_unity_to_front(project_path: &Path) -> io::Result<BringUnityToFrontResult> {
@@ -229,4 +260,24 @@ pub fn is_noexec(path: &Path) -> bool {
     nix::sys::statvfs::statvfs(path)
         .map(|s| s.flags().contains(FsFlags::ST_NOEXEC))
         .unwrap_or(false)
+}
+
+pub(crate) fn is_read_only_mount(path: &Path) -> bool {
+    use std::os::unix::fs::OpenOptionsExt;
+
+    // Creating an unnamed temporary file reports EROFS before checking the permission for read-only
+    // mounts and read-only btrfs subvolumes so we can check without the root privileges.
+    // O_TMPFILE does not create an entry even if it succeeded, so this code does not alter
+    // the system state except for the unnamed inode entry created for a short time.
+    // We need to support btrfs subvolumes for SteamOS, but statvfs does not report read-only btrfs subvolumes.
+
+    // statvfs does not report read-only btrfs subvolumes, which SteamOS uses.
+    // Linux reports EROFS for them before checking the permission, so we can check without
+    // the root privileges. O_TMPFILE does not create an entry even if it succeeded.
+    std::fs::OpenOptions::new()
+        .write(true)
+        .custom_flags(nix::libc::O_TMPFILE)
+        .mode(0o600)
+        .open(path)
+        .is_err_and(|e| e.raw_os_error() == Some(nix::libc::EROFS))
 }

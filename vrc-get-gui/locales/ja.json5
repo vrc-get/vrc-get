@@ -6,6 +6,7 @@
     "general:loading...": "読み込み中...",
     "general:name": "名前",
     "general:version": "バージョン",
+    "general:unity version": "Unityバージョン",
     "general:packages": "パッケージ",
     "general:source": "ソース",
     "general:project-path": "プロジェクトの保存場所",
@@ -21,6 +22,8 @@
     "general:button:select": "選択",
     "general:button:open location": "開く",
     "general:button:continue": "続ける",
+    "general:button:check installation": "インストールを確認",
+    "general:button:copy": "コピー",
 
     // Used in place of date part but not known
     "general:unknown date": "不明",
@@ -73,6 +76,12 @@
     "setup:unity-hub:detection failed description": "Unity Hubの有無をもう一度確認させるには、\"Unity Hubの有無を再確認する\"ボタンを押してください。これが機能しない場合、ALCOMはUnity Hubの検出に失敗していますので、手動でUnity Hubの場所を指定してください。",
     "setup:unity-hub:not found": "Unity Hubが見つかりませんでした。",
 
+    "setup:steps card:Unity": "Unityの設定",
+    "setup:unity:heading": "Unityのインストール",
+    "setup:unity:unity required": "プロジェクトを開くにはUnityが必要です。",
+    "setup:unity:installed": "Unity {{unity}}はインストール済みです。",
+    "setup:unity:other versions": "VRChat以外の用途などで他のバージョンのUnityが必要な場合は、Unity Hubからいつでもインストールできます。",
+
     "setup:steps card:ProjectPath": "保存先の設定",
     "setup:project-path:heading": "プロジェクト作成時の保存先",
     "setup:project-path:description": "ALCOMでプロジェクトを作成する場合、プロジェクトはこの場所に保存されます。",
@@ -97,8 +106,18 @@
 
 // Side Bar
     "sidebar:bad hostname": "PC名に問題あり",
+
     "sidebar:dialog:bad hostname": "PC名の設定に問題があります",
     "sidebar:dialog:bad hostname description": "PC名(ホスト名)に非ASCII文字(半角英数字や半角記号等ではない文字)が使用されています。<br>これはUnityで問題を引き起こす場合があります。<br>半角英数字のPC名(ホスト名)に変更することを強くお勧めします。",
+
+    "sidebar:unity not installed": "Unityがありません",
+
+    "sidebar:dialog:unity not installed": "Unityがインストールされていません",
+    "sidebar:dialog:unity not installed description": "プロジェクトを開くにはUnityが必要ですが、インストールされているUnityが1つも見つかりませんでした。",
+    "sidebar:dialog:vrchat recommends unity": "VRChat向けには、Unity {{unity}}が推奨されています。",
+    "sidebar:dialog:install with unity hub": "Unity Hubでインストールし、完了したら\"インストールを確認\"を押してください。",
+    "sidebar:dialog:unity hub not found": "Unity Hubが見つかりませんでした。UnityのインストールにはUnity Hubが必要です。<br>先にUnity Hubをインストールしてください。",
+    "sidebar:toast:unity found": "Unityが見つかりました。",
 
     "sidebar:update alcom": "ALCOMを更新する",
 
@@ -156,6 +175,8 @@
     "projects:hint:path of creating project": "新しいプロジェクトは <path>{{path}}</path> に保存されます。",
     "projects:button:create": "作成する",
     "projects:creating project...": "プロジェクトを作成中...",
+    "projects:dialog:missing unitypackages": "unitypackageが見つかりませんでした",
+    "projects:dialog:missing unitypackages description": "テンプレートで指定されている以下のunitypackageが見つかりませんでした。<br/>ファイルを元の場所に戻すか、テンプレートを編集して正しいファイルを選択してください。",
     "projects:toast:project created": "プロジェクトを作成しました。",
 
     "projects:toast:opening unity...": "Unityを起動中...",
@@ -163,8 +184,9 @@
     "projects:toast:unity window not found": "このプロジェクトを開いているUnityウィンドウが見つかりませんでした。",
     "projects:toast:bring unity to front unsupported": "ご利用のプラットフォームでは、ALCOMからUnityを前面に表示させることができません。",
     "projects:dialog:unity not found": "Unityが見つかりません",
-    "projects:dialog:unity version of the project not found": "このプロジェクトで使用されているUnity {{unity}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、ALCOMを再起動してください。",
+    "projects:dialog:unity version of the project not found": "このプロジェクトで使用されているUnity {{unity}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、完了したら\"インストールを確認\"を押してください。",
     "projects:dialog:open unity hub": "Unity Hubを開く",
+    "projects:dialog:unity still not found": "Unity {{unity}}を見つけることができませんでした。現在インストール中の場合は、完了してからもう一度お試しください。",
     "projects:dialog:select unity header": "Unityを選択",
     "projects:dialog:multiple unity found": "プロジェクトのUnityバージョン指定に一致するUnityが複数見つかりました。<br>どのUnityでプロジェクトを開くか選択してください。",
     "projects:dialog:keep using this version": "選択を保存する",
@@ -174,6 +196,30 @@
     "projects:dialog:unity not found but international found": "Unityが見つかりません",
     "projects:dialog:unity version of the project not found but international found": "このプロジェクトで使用されているUnity {{expectedUnity}}が見つかりませんでした。<br>しかし、対応する通常版Unity {{internationalUnity}}はインストールされているようです。<br>このプロジェクトで使用するUnityを通常版に切り替えますか？",
     "projects:dialog:use international version": "通常版に切り替える",
+    "projects:dialog:rosetta required": "Rosetta 2が必要です",
+    "projects:dialog:rosetta required description": "このバージョンのUnityの起動にはRosetta 2が必要ですが、Rosetta 2がインストールされていません。<br>Rosetta 2がない場合、Unityはプロジェクトを開く途中で停止します。",
+    "projects:dialog:rosetta still not installed": "Rosetta 2はまだインストールされていません。インストール中の場合は、完了してからもう一度お試しください。",
+    "projects:dialog:install rosetta": "Rosetta 2をインストール",
+    "projects:dialog:continue without unity dependency": "このまま続行",
+    "projects:dialog:libxml2 required": "libxml2.so.2が必要です",
+    "projects:dialog:libxml2 required description": "このバージョンのUnityにはlibxml2.so.2が必要ですが、最近のLinuxディストリビューションはlibxml2.so.16に移行したため、インストールされていません。<br>以下のいずれかの方法で回避できる可能性があります。",
+    "projects:dialog:libxml2 required description without workarounds": "このバージョンのUnityにはlibxml2.so.2が必要ですが、最近のLinuxディストリビューションはlibxml2.so.16に移行したため、インストールされていません。<br>ご利用のシステムに対し、現在ALCOMが案内できる回避策はありません。",
+    "projects:dialog:libxml2 still not installed": "libxml2.so.2はまだインストールされていません。コマンドを実行してからもう一度お試しください。",
+    "projects:dialog:libxml2 install package title": "{{package}}をインストール",
+    "projects:dialog:libxml2 install package": "ターミナルで次のコマンドを実行して、libxml2.so.2を含む{{package}}パッケージをインストールしてください。",
+    "projects:dialog:libxml2 symlink deb package title": "シンボリックリンクを含むdebパッケージをインストール",
+    "projects:dialog:libxml2 symlink rpm package title": "シンボリックリンクを含むrpmパッケージをインストール",
+    "projects:dialog:libxml2 symlink package": "libxml2.so.16をlibxml2.so.2として使えるようにする小さなパッケージをインストールします。<br>手動でシンボリックリンクを作る場合と違い、パッケージマネージャーで管理・削除することができます。",
+    "projects:dialog:button:save package": "パッケージを保存",
+    "projects:dialog:libxml2 install saved package": "ターミナルで次のコマンドを実行して、保存したパッケージをインストールしてください。",
+    "projects:dialog:libxml2 bundled title": "ALCOMに同梱されたlibxml2を使う",
+    "projects:dialog:libxml2 bundled": "libxml2.so.2が見つからない場合に、ALCOMに同梱されたlibxml2.so.2を使ってUnityを開きます。<br>管理者権限は不要ですが、ALCOMからUnityを開いた場合にのみ有効です。<br>この回避策はあとから設定画面で無効化できます。",
+    "projects:dialog:libxml2 bundled warning": "同梱のlibxml2は古いバージョン(2.13)のため、最新のセキュリティ修正が含まれていない可能性があります。",
+    "projects:dialog:button:use bundled libxml2": "同梱のlibxml2を使う",
+    "projects:dialog:libxml2 create symlink title": "手動でシンボリックリンクを作る",
+    "projects:dialog:libxml2 create symlink": "ターミナルで次のコマンドを実行して、libxml2.so.16をlibxml2.so.2として使えるようにしてください。",
+    "projects:dialog:button:always continue": "このまま続行し、今後確認しない",
+    "projects:toast:command copied": "コマンドをコピーしました。",
     "projects:toast:invalid project unity version": "プロジェクトのUnityバージョン指定が不正です。",
     "projects:toast:loading unity from unity hub": "Unity HubからUnityの情報を取得しています...",
     "projects:toast:match version unity not found": "Unity {{unity}}が見つかりませんでした。該当するUnityをインストールするか、ALCOMに登録してください。",
@@ -243,8 +289,9 @@
     "projects:manage:manage packages": "パッケージ管理",
     "projects:manage:hidden packages": "非表示のパッケージ",
     "projects:manage:tooltip:refresh packages": "パッケージリストを再読み込み",
-    "projects:manage:button:upgrade all": "すべて更新(最新)",
     "projects:manage:button:upgrade all stable": "すべて更新(安定版)",
+    "projects:manage:button:upgrade all non-breaking": "すべて更新(Major更新を除く)",
+    "projects:manage:button:upgrade all prerelease": "すべて更新(プレリリース版を含む)",
     "projects:manage:button:reinstall all": "すべて入れ直す",
     "projects:manage:button:package filters": "パッケージフィルター",
     "projects:manage:menu:repository filter": "リポジトリ",
@@ -267,8 +314,9 @@
     "projects:manage:menuitem:see documentation": "ドキュメントを見る",
     // note for translators: this key is used for button for installing or upgrading to the latest version of selected packages.
     //     It might be better to write both upgrade and latest depending on the language I think.
-    "projects:manage:button:install selected latest": "選択したものをインストール(最新)",
     "projects:manage:button:install selected stable latest": "選択したものをインストール(安定版)",
+    "projects:manage:button:install selected non-breaking": "選択したものをインストール(Major更新を除く)",
+    "projects:manage:button:install selected prerelease": "選択したものをインストール(プレリリース版を含む)",
     "projects:manage:button:reinstall selected": "選択したものを入れ直す",
     "projects:manage:button:uninstall selected": "選択したものをアンインストール",
     "projects:manage:button:clear selection": "選択を解除",
@@ -315,10 +363,11 @@
 
     "projects:manage:dialog:unity migrate header": "Unityバージョンを移行",
     "projects:dialog:migrate unity2022 patch description": "プロジェクトをUnity {{unity}}に移行します。",
-    "projects:manage:dialog:exact version unity not found for patch migration description": "推奨バージョンに一致するUnity {{unityMajor}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、ALCOMを再起動してください。",
+    "projects:manage:dialog:exact version unity not found for patch migration description": "推奨バージョンに一致するUnity {{unityMajor}}が見つかりませんでした。<br>Unity HubでUnity {{unity}}をインストールし、完了したら\"インストールを確認\"を押してください。",
     "projects:manage:dialog:unity migrate finalizing...": "Unity {{unityMajor}}をバックグラウンドで起動し、移行の完了処理を行っています...",
     "projects:toast:unity migrated": "プロジェクトをUnity {{unityMajor}}に移行しました。",
 
+    "projects:manage:dialog:confirm changes header": "変更を適用",
     "projects:manage:dialog:confirm changes description": "このプロジェクトに以下の変更を加えようとしています。",
     "projects:manage:dialog:note breaking changes": "互換性に影響を与える変更が含まれています。<br>アセットや設定、その他のツールなどの動作が変化する可能性があるため、更新の際は、当該パッケージの互換性に関する情報にご注意ください。<br>更新後に何らかの問題が発生した場合は、パッケージのバージョンを元に戻してみてください。",
     "projects:manage:dialog:note incompatibility": "他のパッケージと互換性のないパッケージが含まれているため、Unity上でエラーに遭遇する可能性があります。<br>互換性に関する情報を確認し、まとめて更新するか、バックアップを取るなど、気を付けて更新してください。",
@@ -336,8 +385,9 @@
     "projects:manage:dialog:package not supported your unity": "<b>{{pkg}}</b> は使用中のUnityバージョンをサポートしていません。",
     "projects:manage:dialog:files and directories are removed as legacy": "以下のファイルとディレクトリはレガシーとして削除されます。",
     "projects:manage:dialog:packages installed in the following directories will be removed": "以下のディレクトリにあるパッケージは削除されます。",
+    "projects:manage:dialog:installed missing packages are kept": "以下のパッケージは登録されているどのリポジトリにも見つからないため、現状のまま維持されます。",
+    "projects:manage:dialog:keep package": "<b>{{name}}</b> バージョン {{version}} はそのまま残す",
     "projects:manage:button:see changelog": "更新履歴を見る",
-    "projects:manage:button:apply changes": "変更を適用",
     "projects:manage:button:apply": "適用",
 
     "projects:manage:dialog:missing dependencies": "パッケージ情報が見つかりませんでした",
@@ -400,7 +450,6 @@
     "vpm repositories:dialog:adding repositories...": "リポジトリを追加中...",
 
     "packages:user packages": "ユーザーパッケージ",
-    "user packages:version": "バージョン",
     "user packages:path": "場所",
     "user packages:button:add package": "パッケージを登録",
     "user packages:tooltip:remove package": "登録を解除",
@@ -434,11 +483,10 @@
     "templates:dialog:edit template": "テンプレートを編集",
     "templates:dialog:create template": "テンプレートを作成",
     "templates:dialog:general information": "テンプレート情報",
+    "templates:dialog:name placeholder": "新しいテンプレート",
     "templates:dialog:base template": "基となるテンプレート",
-    "templates:dialog:unity version": "Unityバージョン",
     "templates:dialog:any version": "すべてのバージョン",
     "templates:dialog:any unity specified version": "すべての Unity {{version}}",
-    "templates:dialog:version": "バージョン",
     "templates:dialog:unitypackages": "UnityPackage",
     "templates:dialog:no unitypackages": "なし",
     "templates:dialog:remove template": "テンプレートを削除",
@@ -452,7 +500,7 @@
     "templates:dialog:template name with name change": "<b>{{name}}</b> ( <b>{{new_name}}</b> に名前が変更されます)",
     "templates:dialog:confirm update information": "インポートしようとしているテンプレートの最終更新日: <b>{{new_update}}</b><br>既存のテンプレートの最終更新日: <b>{{old_update}}</b>",
     "templates:dialog:button:override templates": "テンプレートを{{count}}個更新",
-    "template:toast:removed": "テンプレートを削除しました。",
+    "templates:toast:removed": "テンプレートを削除しました。",
 
 
 // Settings Page
@@ -473,7 +521,6 @@
     "settings:button:reload unity from unity hub": "Unityリストを再読み込み",
     "settings:tooltip:reload unity from unity hub": "Unity Hubからの情報取得には、最大で数十秒掛かることがあります。",
     "settings:button:add unity": "Unityを追加",
-    "settings:unity:version": "Unityバージョン",
     "settings:unity:path": "場所",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "手動登録",
@@ -493,6 +540,12 @@
     "settings:default unity arguments": "デフォルトのUnityコマンドライン引数",
     "settings:default unity arguments description": "これらのコマンドライン引数は、ALCOMからUnityを起動する際に使用されます。",
     "settings:dialog:default launch arguments": "デフォルトのUnityコマンドライン引数",
+
+    "settings:libxml2 missing action": "libxml2.so.2が見つからない場合",
+    "settings:libxml2 missing action description": "古いバージョンのUnityには、最近のLinuxディストリビューションでは提供されていないlibxml2.so.2が必要です。<br>libxml2.so.2が見つからない場合にALCOMがどうするかを設定することができます。",
+    "settings:libxml2 missing action:ask": "毎回確認する",
+    "settings:libxml2 missing action:use bundled": "ALCOMに同梱されたlibxml2.so.2を使う",
+    "settings:libxml2 missing action:ignore": "そのままUnityを開く",
 
     "settings:project management": "プロジェクト管理",
     "settings:default project path": "プロジェクト作成時の保存先",

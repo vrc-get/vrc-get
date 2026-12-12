@@ -10,7 +10,7 @@
 use crate::io::{DefaultProjectIo, IoTrait};
 use crate::traits::AbortCheck;
 use crate::unity_project::find_legacy_assets::collect_legacy_assets;
-use crate::version::DependencyRange;
+use crate::version::{DependencyRange, Version};
 use crate::{PackageInfo, UnityProject, unity_compatible};
 use crate::{PackageInstaller, io};
 use either::Either;
@@ -39,6 +39,9 @@ pub struct PendingProjectChanges<'env> {
     pub(crate) remove_legacy_folders: Vec<(Box<Path>, &'env str)>,
 
     pub(crate) conflicts: HashMap<Box<str>, ConflictInfo>,
+
+    /// Installed packages not found in any repository. They are kept as installed.
+    pub(crate) skipped_missing: Vec<(Box<str>, Version)>,
 }
 
 #[derive(Debug)]
@@ -128,6 +131,7 @@ impl ConflictInfo {
 pub(crate) struct Builder<'env> {
     package_changes: HashMap<Box<str>, PackageChange<'env>>,
     conflicts: HashMap<Box<str>, ConflictInfo>,
+    skipped_missing: Vec<(Box<str>, Version)>,
 }
 
 impl<'env> Builder<'env> {
@@ -135,7 +139,13 @@ impl<'env> Builder<'env> {
         Self {
             package_changes: HashMap::new(),
             conflicts: HashMap::new(),
+            skipped_missing: Vec::new(),
         }
+    }
+
+    pub fn skip_missing(&mut self, name: Box<str>, version: Version) -> &mut Self {
+        self.skipped_missing.push((name, version));
+        self
     }
 
     pub fn add_to_dependencies(&mut self, name: Box<str>, version: DependencyRange) -> &mut Self {
@@ -359,6 +369,7 @@ impl<'env> Builder<'env> {
         PendingProjectChanges {
             package_changes: self.package_changes,
             conflicts: self.conflicts,
+            skipped_missing: self.skipped_missing,
 
             remove_legacy_files: vec![],
             remove_legacy_folders: vec![],
@@ -397,6 +408,7 @@ impl<'env> Builder<'env> {
         PendingProjectChanges {
             package_changes: self.package_changes,
             conflicts: self.conflicts,
+            skipped_missing: self.skipped_missing,
 
             remove_legacy_files: legacy_assets.files,
             remove_legacy_folders: legacy_assets.folders,
@@ -555,6 +567,10 @@ impl PendingProjectChanges<'_> {
 
     pub fn conflicts(&self) -> &HashMap<Box<str>, ConflictInfo> {
         &self.conflicts
+    }
+
+    pub fn skipped_missing(&self) -> &[(Box<str>, Version)] {
+        &self.skipped_missing
     }
 }
 

@@ -14,8 +14,7 @@ The format is based on [Keep a Changelog].
 - `.alcomrepositories` file extension for list of repositories `#3275`
   - This is exactly same as previous `repositories.txt` file, but with a distinct file extension for importing with double click.
   - You still can import files without `.alcomrepositories` as before, and export as `.txt` file, but the default file extension is changed.
-- Added a setting to disable the built-in VRChat Official and Curated repositories. [`#3197`](https://github.com/vrc-get/vrc-get/pull/3197)
-- Unity CLI can now be used to load the list of Unity installations `#3137`
+- Unity CLI can now be used to load the list of Unity installations `#3137` `#3418`
   - Unity CLI is an additional install on top of Unity Hub, so reading Unity Hub configuration files stays the default.
   - Downgrading ALCOM after selecting this method resets the GUI settings, since older builds cannot read the new value.
 - The position of the main window is now reserved `#3316`
@@ -27,6 +26,28 @@ The format is based on [Keep a Changelog].
   - This is registered automatically on macOS, Windows, and linux package manager distributions.
   - For AppImage, this is registered along with `vcc://` when you enable the URL scheme setting.
 - ALCOM now checks for updates in the background and shows available updates on the sidebar `#3408`
+- Button to upgrade packages without jumping major version `#3409` `#3427`
+- ALCOM now guides you to install Unity when no Unity is installed `#3415`
+  - A warning is shown on the sidebar, and a step to install Unity is added to the initial setup.
+  - You can install the Unity version recommended for VRChat with Unity Hub from there.
+- ALCOM now checks system dependencies that Unity needs before opening Unity
+  - Rosetta 2 on Apple Silicon Macs `#3417`
+    - Unity versions before 2022.3.63f1, 6000.0.50f1, and 6000.1.4f1 freeze while opening a project without Rosetta 2 instead of asking to install it.
+    - Unity migration checks every Unity version, since Unity cannot ask to install Rosetta 2 in batch mode.
+    - You can install Rosetta 2 from the dialog ALCOM shows.
+  - libxml2.so.2 on Linux `#3425`
+    - Older Unity versions fail to start without libxml2.so.2, which recent distributions no longer ship by default.
+    - ALCOM shows the workarounds available on your system:
+      - Installing libxml2-legacy with pacman
+      - Installing a package that provides libxml2.so.2 with dnf, like libxml2_2.13 on Fedora
+      - A .deb or .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16
+      - libxml2.so.2 bundled with ALCOM
+      - A command to create the symlink
+    - libxml2.so.16 works as libxml2.so.2 since their ABIs are compatible, except for several removed legacy APIs that Unity does not use. This is why ALCOM may offer a symlink to libxml2.so.16 as a workaround.
+    - The bundled libxml2.so.2 has fewer features than the one distributions provide, so some native plugins for Unity might not work with it. Only official Unity Editor releases are known to work with it.
+    - You can choose to always use the bundled libxml2.so.2 or to always open Unity as-is in the settings.
+    - Package maintainers can choose which workarounds to offer with build options of `cargo xtask build-alcom`. See `--help` for details.
+- Added a setting to disable the built-in VRChat Official and Curated repositories. [`#3197`](https://github.com/vrc-get/vrc-get/pull/3197)
 
 ### Changed
 - Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`
@@ -62,6 +83,11 @@ The format is based on [Keep a Changelog].
   - As a side effect, the hidden repositories become visible when the repository owner changed its id. This is expected behavior.
 - Hidden repositories are no longer fetched from remote if they have a local cache `#3392`
   - Hidden repositories are still fetched when you explicitly refetch packages.
+- You no longer need to restart ALCOM or reload Unity in the settings after installing Unity requested by a project or Unity migration `#3415`
+  - Click "Check Installation" after the installation finishes to continue opening the project or migrating it.
+- Upgrading all or selected packages to stable versions now prefers stable versions for their dependencies too, even if prerelease packages are shown `#3424`
+  - Prerelease dependencies are still installed if a package requires them.
+- Resolving and reinstalling packages now keep installed packages missing from repositories instead of failing `#3451`
 
 ### Deprecated
 
@@ -70,12 +96,13 @@ The format is based on [Keep a Changelog].
 ### Fixed
 - Alternating row backgrounds in Manage Packages are broken when filtering with search `#3058`
 - Improved compatibility with better compatibility with tools resizes window on launch `#3157`
-- Adjust button layout in Project Row `#3158`
+- Adjust button layout in Project Row `#3158` `#3447`
 - The bulk action bar in Manage Packages now animates smoothly when selecting or deselecting packages `#3166`
 - Open Unity Hub in some places does not work `#3274`
 - GUI Crashes on error with "Reload Unity from Unity Hub" `#3322`
 - Unity 2021.3.45f2 could not be added because its version string was rejected as invalid `#3204`
-- AppImage doesn't function on distributions without systemd `#3323`
+- AppImage doesn't function on some systems `#3323` `#3457`
+  - AppImage used to depend on libsystemd, libwayland-server, libwebp, and libatomic on the system
 - Project backups now honor the low and high ZIP compression settings `#3324`
 - Migrating Unity version hangs forever when Unity outputs non UTF-8 text `#3356`
   - This typically happens on Windows with non-English system locale.
@@ -83,6 +110,8 @@ The format is based on [Keep a Changelog].
 - A dialog to retry or remove it from the list is shown when trashing a project fails `#3391`
 - Updater incompatibility with Smart App Control `#3385`
 - Window size might slightly increase every time the app is launched on Wayland `#3407`
+- Installing a user package that contains symbolic links hangs forever instead of showing an error `#3448`
+- Creating projects from a template with missing unitypackages does not show which files are missing `#3454`
 
 ### Security
 

@@ -67,7 +67,7 @@ import { usePackageUpdateInProgress } from "@/lib/global-events";
 import { tc, tt } from "@/lib/i18n";
 import { toastThrownError } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { toVersionString } from "@/lib/version";
+import { compareVersion, toVersionString } from "@/lib/version";
 import type {
 	PackageLatestInfo,
 	PackageRowInfo,
@@ -300,6 +300,9 @@ export const PackageListCard = memo(function PackageListCard({
 					bulkUpdatePackageIds={bulkUpdatePackageIds}
 					packageRowsData={packageRowsData}
 					cancel={() => setBulkUpdatePackageIds([])}
+					showPrereleasePackages={
+						repositoriesInfo?.show_prerelease_packages ?? false
+					}
 					guiAnimation={guiAnimation}
 					containerRef={bulkUpdateCardRef}
 				/>
@@ -486,7 +489,7 @@ function ManagePackagesHeading({
 			if (data !== undefined) {
 				queryClient.setQueryData(environmentRepositoriesInfo.queryKey, {
 					...data,
-					hide_local_user_packages: shown,
+					show_prerelease_packages: shown,
 				});
 			}
 			return data;
@@ -501,8 +504,9 @@ function ManagePackagesHeading({
 		},
 	});
 
-	const onUpgradeAllRequest = (stable: boolean) => {
-		const latestKey = stable ? "stableLatest" : "latest";
+	const onUpgradeAllRequest = (
+		latestKey: "latest" | "stableLatest" | "nonBreakingStableLatest",
+	) => {
 		const packagesToInstall = packageRowsData
 			.map((row) => row[latestKey])
 			.filter<PackageLatestInfo & { status: "upgradable" }>(
@@ -518,18 +522,24 @@ function ManagePackagesHeading({
 			type: "upgradeAll",
 			hasUnityIncompatibleLatest,
 			packages,
+			prereleasePreference:
+				latestKey === "latest" ? "followSettings" : "stable",
 		});
 	};
-	const upgradableToLatest = packageRowsData.some(
-		(row) => row.latest.status === "upgradable",
-	);
 	const upgradingToPrerelease = packageRowsData.some(
 		(row) =>
 			row.latest.status === "upgradable" && row.latest.pkg.version.pre !== "",
 	);
-	const upgradableToStable =
-		packageRowsData.some((row) => row.stableLatest.status === "upgradable") &&
-		upgradingToPrerelease;
+	const upgradableToStable = packageRowsData.some(
+		(row) => row.stableLatest.status === "upgradable",
+	);
+	const upgradableToNonBreaking =
+		packageRowsData.some(
+			(row) => row.nonBreakingStableLatest.status === "upgradable",
+		) &&
+		packageRowsData.some(
+			(row) => !isSameLatest(row.stableLatest, row.nonBreakingStableLatest),
+		);
 
 	const searchRef = useRef<HTMLInputElement>(null);
 
@@ -581,28 +591,24 @@ function ManagePackagesHeading({
 				ref={searchRef}
 			/>
 
-			{upgradableToLatest && (
-				<Button
-					className="shrink-0"
-					onClick={() => onUpgradeAllRequest(false)}
-					disabled={isLoading}
-					variant={"success"}
-				>
-					{tc("projects:manage:button:upgrade all")}
-				</Button>
-			)}
-
-			{/* show this button only if some packages are upgradable to prerelease and there is different stable */}
-			{upgradableToStable && (
-				<Button
-					className="shrink-0"
-					onClick={() => onUpgradeAllRequest(true)}
-					disabled={isLoading}
-					variant={"success"}
-				>
-					{tc("projects:manage:button:upgrade all stable")}
-				</Button>
-			)}
+			<SplitButton
+				className="shrink-0"
+				variant={"success"}
+				actions={[
+					upgradableToStable && {
+						label: tc("projects:manage:button:upgrade all stable"),
+						onClick: () => onUpgradeAllRequest("stableLatest"),
+					},
+					upgradableToNonBreaking && {
+						label: tc("projects:manage:button:upgrade all non-breaking"),
+						onClick: () => onUpgradeAllRequest("nonBreakingStableLatest"),
+					},
+					upgradingToPrerelease && {
+						label: tc("projects:manage:button:upgrade all prerelease"),
+						onClick: () => onUpgradeAllRequest("latest"),
+					},
+				]}
+			/>
 
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
@@ -695,6 +701,66 @@ function ManagePackagesHeading({
 	);
 }
 
+// Shows the first available action as a button, and all actions in the dropdown menu next to it.
+// The dropdown menu is omitted if there is only one action.
+function SplitButton({
+	actions,
+	className,
+	variant,
+}: {
+	actions: (false | { label: React.ReactNode; onClick: () => void })[];
+	className?: string;
+	variant?: React.ComponentProps<typeof Button>["variant"];
+}) {
+	const available = actions.filter((action) => action !== false);
+	const main = available[0];
+
+	if (main == null) return null;
+
+	if (available.length === 1) {
+		return (
+			<ButtonDisabledIfLoading
+				className={className}
+				variant={variant}
+				onClick={main.onClick}
+			>
+				{main.label}
+			</ButtonDisabledIfLoading>
+		);
+	}
+
+	return (
+		<DropdownMenu>
+			<div className={cn("flex divide-x", className)}>
+				<ButtonDisabledIfLoading
+					className={"rounded-r-none"}
+					variant={variant}
+					onClick={main.onClick}
+				>
+					{main.label}
+				</ButtonDisabledIfLoading>
+				<DropdownMenuTrigger asChild className={"rounded-l-none"}>
+					<ButtonDisabledIfLoading variant={variant}>
+						<ChevronDown className={"w-4 h-4"} />
+					</ButtonDisabledIfLoading>
+				</DropdownMenuTrigger>
+			</div>
+			<DropdownMenuContent>
+				{available.map((action, index) => (
+					<DropdownMenuItemDisabledIfLoading
+						// biome-ignore lint/suspicious/noArrayIndexKey: items are stateless
+						key={index}
+						className={"p-3"}
+						onClick={action.onClick}
+					>
+						{action.label}
+					</DropdownMenuItemDisabledIfLoading>
+				))}
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
 // if installed and not latest, can upgrade, reinstall or remove
 // if installed, can reinstall or remove
 // if not installed, can install
@@ -706,13 +772,21 @@ const possibleUpdateKind = [
 	"canInstallOrUpgrade",
 	"canReinstallOrRemove",
 	"canInstallOrUpgradeStable",
+	"canInstallOrUpgradeNonBreaking",
 ] as const;
 
 type BulkUpdateModeBase = {
 	[k in (typeof possibleUpdateKind)[number]]: boolean;
 };
-type PackageBulkUpdateMode = BulkUpdateModeBase & { latestIsStable: boolean };
-type BulkUpdateMode = BulkUpdateModeBase & { hasPackages: boolean };
+type PackageBulkUpdateMode = BulkUpdateModeBase & {
+	latestIsStable: boolean;
+	stableIsMajorUpgrade: boolean;
+};
+type BulkUpdateMode = BulkUpdateModeBase & {
+	allLatestIsStable: boolean;
+	someStableIsMajorUpgrade: boolean;
+	hasPackages: boolean;
+};
 
 function updateModeFromPackageModes(
 	map: PackageBulkUpdateMode[],
@@ -720,20 +794,30 @@ function updateModeFromPackageModes(
 	let canInstallOrUpgrade = true;
 	let canReinstallOrRemove = true;
 	let canInstallOrUpgradeStable = true;
+	let canInstallOrUpgradeNonBreaking = true;
 	let allLatestIsStable = true;
+	let someStableIsMajorUpgrade = false;
+	let someInstalled = false;
 
 	for (const mode of map) {
 		canInstallOrUpgrade &&= mode.canInstallOrUpgrade;
 		canReinstallOrRemove &&= mode.canReinstallOrRemove;
 		canInstallOrUpgradeStable &&= mode.canInstallOrUpgradeStable;
+		canInstallOrUpgradeNonBreaking &&= mode.canInstallOrUpgradeNonBreaking;
 		allLatestIsStable &&= mode.latestIsStable;
+		someStableIsMajorUpgrade ||= mode.stableIsMajorUpgrade;
+		someInstalled ||= mode.canReinstallOrRemove;
 	}
 
 	return {
 		canInstallOrUpgrade,
 		canReinstallOrRemove,
-		// if all packages latest is stable, installOrUpgrade is same as installOrUpgradeStable
-		canInstallOrUpgradeStable: !allLatestIsStable && canInstallOrUpgradeStable,
+		canInstallOrUpgradeStable,
+		// non-breaking is meaningless if all packages are newly installed
+		canInstallOrUpgradeNonBreaking:
+			someInstalled && canInstallOrUpgradeNonBreaking,
+		allLatestIsStable,
+		someStableIsMajorUpgrade,
 		hasPackages: map.length > 0,
 	};
 }
@@ -747,14 +831,28 @@ function bulkUpdateModeForPackage(pkg: PackageRowInfo): PackageBulkUpdateMode {
 	const canInstallOrUpgradeStable: boolean = pkg.installed
 		? pkg.stableLatest.status === "upgradable"
 		: pkg.stableLatest.status !== "none";
+	const canInstallOrUpgradeNonBreaking: boolean = pkg.installed
+		? pkg.nonBreakingStableLatest.status === "upgradable"
+		: pkg.nonBreakingStableLatest.status !== "none";
 	const latestIsStable =
 		pkg.latest.status !== "none" && pkg.latest.pkg.version.pre === "";
+	const stableIsMajorUpgrade = !isSameLatest(
+		pkg.stableLatest,
+		pkg.nonBreakingStableLatest,
+	);
 	return {
 		canInstallOrUpgrade,
 		canReinstallOrRemove,
 		canInstallOrUpgradeStable,
+		canInstallOrUpgradeNonBreaking,
 		latestIsStable,
+		stableIsMajorUpgrade,
 	};
+}
+
+function isSameLatest(a: PackageLatestInfo, b: PackageLatestInfo): boolean {
+	if (a.status === "none" || b.status === "none") return a.status === b.status;
+	return compareVersion(a.pkg.version, b.pkg.version) === 0;
 }
 
 function canBulkUpdate(
@@ -773,6 +871,7 @@ function BulkUpdateCard({
 	bulkUpdatePackageIds,
 	packageRowsData,
 	cancel,
+	showPrereleasePackages,
 	guiAnimation,
 	containerRef,
 }: {
@@ -780,6 +879,7 @@ function BulkUpdateCard({
 	bulkUpdatePackageIds: string[];
 	packageRowsData: PackageRowInfo[];
 	cancel?: () => void;
+	showPrereleasePackages: boolean;
 	guiAnimation: boolean;
 	containerRef: React.RefObject<HTMLDivElement | null>;
 }) {
@@ -812,9 +912,9 @@ function BulkUpdateCard({
 		});
 	};
 
-	const bulkInstallOrUpgradeAll = (stable: boolean) => {
-		const latestKey = stable ? "stableLatest" : "latest";
-
+	const bulkInstallOrUpgradeAll = (
+		latestKey: "latest" | "stableLatest" | "nonBreakingStableLatest",
+	) => {
 		const packageRowByPackageId = new Map(
 			packageRowsData.map((r) => [r.id, r]),
 		);
@@ -847,6 +947,8 @@ function BulkUpdateCard({
 			type: "bulkInstalled",
 			hasUnityIncompatibleLatest,
 			packages,
+			prereleasePreference:
+				latestKey === "latest" ? "followSettings" : "stable",
 		});
 	};
 
@@ -865,20 +967,33 @@ function BulkUpdateCard({
 						"mt-2 compact:mt-1.5 shrink-0 p-2 compact:p-1 flex flex-row gap-2 compact:gap-1 bg-secondary text-secondary-foreground flex-wrap"
 					}
 				>
-					{displayMode.canInstallOrUpgrade && (
-						<ButtonDisabledIfLoading
-							onClick={() => bulkInstallOrUpgradeAll(false)}
-						>
-							{tc("projects:manage:button:install selected latest")}
-						</ButtonDisabledIfLoading>
-					)}
-					{displayMode.canInstallOrUpgradeStable && (
-						<ButtonDisabledIfLoading
-							onClick={() => bulkInstallOrUpgradeAll(true)}
-						>
-							{tc("projects:manage:button:install selected stable latest")}
-						</ButtonDisabledIfLoading>
-					)}
+					<SplitButton
+						actions={[
+							displayMode.canInstallOrUpgradeStable && {
+								label: tc(
+									"projects:manage:button:install selected stable latest",
+								),
+								onClick: () => bulkInstallOrUpgradeAll("stableLatest"),
+							},
+							displayMode.canInstallOrUpgradeNonBreaking &&
+								displayMode.someStableIsMajorUpgrade && {
+									label: tc(
+										"projects:manage:button:install selected non-breaking",
+									),
+									onClick: () =>
+										bulkInstallOrUpgradeAll("nonBreakingStableLatest"),
+								},
+							// Even if all selected packages are stable, their dependencies may have
+							// prerelease versions, which the stable options avoid.
+							(!displayMode.allLatestIsStable || showPrereleasePackages) &&
+								displayMode.canInstallOrUpgrade && {
+									label: tc(
+										"projects:manage:button:install selected prerelease",
+									),
+									onClick: () => bulkInstallOrUpgradeAll("latest"),
+								},
+						]}
+					/>
 					{displayMode.canReinstallOrRemove && (
 						<ButtonDisabledIfLoading onClick={bulkReinstallAll}>
 							{tc("projects:manage:button:reinstall selected")}

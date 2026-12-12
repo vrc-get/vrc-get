@@ -121,6 +121,23 @@ impl UnityProject {
         &self,
         env: &'env impl PackageCollection,
     ) -> Result<PendingProjectChanges<'env>, ResolvePackageErr> {
+        self.resolve_request_impl(env, false).await
+    }
+
+    /// Same as [`Self::resolve_request`], but locked packages that are already installed
+    /// are kept as is if not found, and listed in [`PendingProjectChanges::skipped_missing`].
+    pub async fn resolve_request_skipping_installed_missing<'env>(
+        &self,
+        env: &'env impl PackageCollection,
+    ) -> Result<PendingProjectChanges<'env>, ResolvePackageErr> {
+        self.resolve_request_impl(env, true).await
+    }
+
+    async fn resolve_request_impl<'env>(
+        &self,
+        env: &'env impl PackageCollection,
+        skip_installed_missing: bool,
+    ) -> Result<PendingProjectChanges<'env>, ResolvePackageErr> {
         let mut changes = pending_project_changes::Builder::new();
         let mut missing_dependencies = MissingDependencies::new();
 
@@ -130,6 +147,12 @@ impl UnityProject {
                 .find_package_by_name(dep.name(), VersionSelector::specific_version(dep.version()))
             {
                 changes.install_already_locked(pkg);
+            } else if skip_installed_missing
+                && self
+                    .get_installed_package(dep.name())
+                    .is_some_and(|x| x.version() == dep.version())
+            {
+                changes.skip_missing(dep.name().into(), dep.version().clone());
             } else {
                 missing_dependencies
                     .add(dep.name(), &VersionRange::specific(dep.version().clone()));

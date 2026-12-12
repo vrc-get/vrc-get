@@ -850,11 +850,11 @@ function ProjectButton({
 						projectPath={projectPath}
 						unityVersion={unityVersion}
 						unityRevision={unityRevision}
-						className={"rounded-r-none pl-4 pr-3"}
+						className={"rounded-r-none"}
 					/>
 				</HNavBarElementSlot>
 				<HNavBarElementSlot>
-					<DropdownMenuTrigger asChild className={"rounded-l-none pl-2 pr-2"}>
+					<DropdownMenuTrigger asChild className={"rounded-l-none"}>
 						<Button>
 							<ChevronDown className={"w-4 h-4"} />
 						</Button>

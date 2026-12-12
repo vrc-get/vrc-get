@@ -40,7 +40,20 @@ If you want to add a new language, you will follow the following steps.
    For this process, please enable "Allow Edits from Maintainers" in the pull request.
 10. The maintainer of the project will merge the pull request.
 
-Notes for maintainer:
+## Becoming a maintainer of an existing language
+
+Each language can have more than one maintainer.
+If you want to become a maintainer of a language that already exists, you will follow the following steps.
+
+1. If possible, contribute to the language first, such as by sending pull requests that improve existing translations or add missing ones.
+   This helps existing maintainers know your work.
+2. Tell us that you want to become a maintainer in the discussion thread for the language.
+3. At least one of the existing maintainers of the language, if there are any, has to accept you.
+
+   Existing maintainers might take some time to reply, so please be patient.
+4. The maintainer of the project will add you to `.github/scripts/locales.mjs`.
+
+## Notes for project maintainer
 
 Maintainer have to get the node id for github discussions comment.
 

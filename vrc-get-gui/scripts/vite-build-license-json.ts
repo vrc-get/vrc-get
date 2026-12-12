@@ -148,6 +148,15 @@ async function buildLicenseJson(rootDir: string): Promise<string> {
 		licenseText: await readFile("third-party/Anton-Regular-OFL.txt", "utf-8"),
 	});
 
+	// libxml2.so.2 bundled for Unity on Linux, with the libxml2-bundled feature
+	addPackageToLicenses({
+		name: "libxml2",
+		version: "2.13.9",
+		url: "https://gitlab.gnome.org/GNOME/libxml2",
+		licenseId: "MIT",
+		licenseText: await readFile("third-party/libxml2-Copyright.txt", "utf-8"),
+	});
+
 	// The logo
 	addPackageToLicenses({
 		name: "ALCOM Icon",

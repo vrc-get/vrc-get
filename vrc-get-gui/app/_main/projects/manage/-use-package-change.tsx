@@ -28,6 +28,7 @@ import type {
 	TauriPackage,
 	TauriPackageChange,
 	TauriPendingProjectChanges,
+	TauriPrereleasePreference,
 	TauriVersion,
 } from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
@@ -49,6 +50,7 @@ export type RequestedOperation =
 			type: "upgradeAll";
 			hasUnityIncompatibleLatest: boolean;
 			packages: TauriPackage[];
+			prereleasePreference: TauriPrereleasePreference;
 	  }
 	| {
 			type: "resolve";
@@ -65,6 +67,7 @@ export type RequestedOperation =
 			type: "bulkInstalled";
 			hasUnityIncompatibleLatest: boolean;
 			packages: TauriPackage[];
+			prereleasePreference: TauriPrereleasePreference;
 	  }
 	| {
 			type: "bulkReinstalled";
@@ -157,9 +160,11 @@ function createChanges(
 ): Promise<TauriPendingProjectChanges> {
 	switch (operation.type) {
 		case "install":
-			return commands.projectInstallPackages(projectPath, [
-				[operation.pkg.name, toVersionString(operation.pkg.version)],
-			]);
+			return commands.projectInstallPackages(
+				projectPath,
+				[[operation.pkg.name, toVersionString(operation.pkg.version)]],
+				"followSettings",
+			);
 		case "upgradeAll":
 			return commands.projectInstallPackages(
 				projectPath,
@@ -167,6 +172,7 @@ function createChanges(
 					pkg.name,
 					toVersionString(pkg.version),
 				]),
+				operation.prereleasePreference,
 			);
 		case "resolve":
 		case "reinstallAll":
@@ -180,6 +186,7 @@ function createChanges(
 					pkg.name,
 					toVersionString(pkg.version),
 				]),
+				operation.prereleasePreference,
 			);
 		case "bulkReinstalled":
 			return commands.projectReinstallPackages(
@@ -308,11 +315,14 @@ function ProjectChangesDialog({
 	const incompatibility = changes.conflicts.length !== 0;
 
 	const needsCare = breakingChanges || incompatibility;
+	const needsDoubleCheck = needsCare || changes.skipped_missing.length !== 0;
 
 	return (
 		<div className={"contents whitespace-normal"}>
 			<DialogHeader>
-				<DialogTitle>{tc("projects:manage:button:apply changes")}</DialogTitle>
+				<DialogTitle>
+					{tc("projects:manage:dialog:confirm changes header")}
+				</DialogTitle>
 				<DialogDescription>
 					<p>{tc("projects:manage:dialog:confirm changes description")}</p>
 					{breakingChanges && (
@@ -422,6 +432,25 @@ function ProjectChangesDialog({
 								</div>
 							</>
 						) : null}
+						{changes.skipped_missing.length > 0 ? (
+							<>
+								<p className={"text-warning"}>
+									{tc(
+										"projects:manage:dialog:installed missing packages are kept",
+									)}
+								</p>
+								<div className={"flex flex-col gap-1 p-2"}>
+									{changes.skipped_missing.map(([pkgId, version]) => (
+										<TypographyItem key={pkgId}>
+											{tc("projects:manage:dialog:keep package", {
+												name: getPackageDisplayName(pkgId),
+												version,
+											})}
+										</TypographyItem>
+									))}
+								</div>
+							</>
+						) : null}
 						{unlockedConflicts.length > 0 ? (
 							<>
 								<p className={"text-destructive"}>
@@ -446,7 +475,7 @@ function ProjectChangesDialog({
 				<DelayedButton
 					onClick={() => dialog.close(true)}
 					variant={needsCare ? "destructive" : "warning"}
-					delay={needsCare ? 1000 : 0}
+					delay={needsDoubleCheck ? 1000 : 0}
 				>
 					{tc("projects:manage:button:apply")}
 				</DelayedButton>
@@ -713,22 +742,18 @@ function categorizeChange(
 	}
 }
 
-function isUpgradingMajorly(
+export function isUpgradingMajorly(
 	pkgId: string,
 	prevVersion: TauriVersion,
 	newVersion: TauriVersion,
 ): boolean {
-	function firstNonZeroVersionNum(version: TauriVersion): number {
-		if (version.major !== 0) return version.major;
-		if (version.minor !== 0) return version.minor;
-		return version.patch;
-	}
-
-	// generic case: non-zero first version number will be the major version
-	if (
-		firstNonZeroVersionNum(prevVersion) !== firstNonZeroVersionNum(newVersion)
-	) {
-		return true;
+	// generic case: the first non-zero version number will be the major version
+	if (prevVersion.major !== newVersion.major) return true;
+	if (prevVersion.major === 0) {
+		if (prevVersion.minor !== newVersion.minor) return true;
+		if (prevVersion.minor === 0 && prevVersion.patch !== newVersion.patch) {
+			return true;
+		}
 	}
 	// Special case: VRChat SDK uses Branding.Breaking.Bumps.
 	// Therefore the second number bump means major version bump.

@@ -45,7 +45,7 @@ cli::value_enum! {
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
     pub(crate) enum BundleKind {
         // --- macOS ---
-        /// ALCOM.app bundle
+        /// ALCOM.app bundle (for universal and aarch64, also builds the Rosetta helper, which requires the x86_64-apple-darwin target)
         App = "app",
         /// Disk image (requires ALCOM.app to already exist in bundle dir)
         Dmg = "dmg",
@@ -218,7 +218,6 @@ impl crate::Command for Command {
 
 /// Shared context passed to every platform bundler.
 pub(crate) struct BundleContext<'a> {
-    #[allow(dead_code)]
     pub workspace_root: &'a Path,
     pub gui_dir: PathBuf,
     pub host_build_dir: &'a Path,

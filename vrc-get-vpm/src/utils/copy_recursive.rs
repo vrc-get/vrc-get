@@ -39,7 +39,13 @@ pub(crate) async fn copy_recursive(
                 //copy_recursive(&src, dst_io, &dst).await?;
                 queue.push_front((src, dst));
             } else {
-                panic!("unknown file type: none of file, dir, symlink")
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    format!(
+                        "unsupported file type (neither a file nor a directory): {}",
+                        src.display()
+                    ),
+                ));
             }
         }
     }

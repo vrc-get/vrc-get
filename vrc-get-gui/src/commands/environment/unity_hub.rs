@@ -10,8 +10,8 @@
 use crate::state::SettingsState;
 use log::debug;
 use std::io;
-use std::mem::forget;
-use tauri::State;
+use std::mem::DropGuard;
+use tauri::{AppHandle, Emitter, State};
 use tokio::spawn;
 use tokio::sync::Mutex;
 use tokio::sync::oneshot;
@@ -61,6 +61,7 @@ pub async fn is_loading_from_unity_hub_in_progress() -> bool {
 }
 
 pub async fn update_unity_paths_from_unity_hub(
+    app: &AppHandle,
     settings: &SettingsState,
     config: &GuiConfigState,
     io: &DefaultEnvironmentIo,
@@ -86,21 +87,15 @@ pub async fn update_unity_paths_from_unity_hub(
                 }
             }
         } else {
-            // The struct to release lock on panic
-            struct PanicGuard;
-            impl Drop for PanicGuard {
-                fn drop(&mut self) {
-                    spawn(async {
-                        let mut guard = UPDATE_UNITY_PATH_SHARED_STATE.lock().await;
-                        *guard = None;
-                    });
-                }
-            }
-
             *guard = Some(UpdateUnityState::new());
-
             drop(guard);
-            let _panic_guard = PanicGuard;
+            // release lock on panic
+            let panic_guard = DropGuard::new((), |()| {
+                spawn(async {
+                    let mut guard = UPDATE_UNITY_PATH_SHARED_STATE.lock().await;
+                    *guard = None;
+                });
+            });
 
             debug!("updating unity paths from unity hub");
 
@@ -114,15 +109,16 @@ pub async fn update_unity_paths_from_unity_hub(
                 Err(_) => UpdateUnityResultTiny::IoError,
             };
 
+            DropGuard::dismiss(panic_guard);
             let mut guard = UPDATE_UNITY_PATH_SHARED_STATE.lock().await;
             let state = guard.take();
-            forget(_panic_guard); // we now have none on the guard
             drop(guard);
 
             let state = state.unwrap();
             for x in state.waiters {
                 x.send(tiny).ok();
             }
+            app.emit("unity-installations-updated", ()).ok();
             return result;
         }
     }
@@ -177,11 +173,12 @@ async fn update_unity_paths_from_unity_hub_impl(
 #[tauri::command]
 #[specta::specta]
 pub async fn environment_update_unity_paths_from_unity_hub(
+    app: AppHandle,
     settings: State<'_, SettingsState>,
     config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
 ) -> Result<bool, RustError> {
-    Ok(update_unity_paths_from_unity_hub(&settings, &config, &io).await?)
+    Ok(update_unity_paths_from_unity_hub(&app, &settings, &config, &io).await?)
 }
 
 #[tauri::command]

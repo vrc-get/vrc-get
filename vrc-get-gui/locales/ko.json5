@@ -6,6 +6,7 @@
     "general:loading...": "불러오는 중...",
     "general:name": "이름",
     "general:version": "버전",
+    "general:unity version": "Unity 버전",
     "general:packages": "패키지",
     "general:source": "소스",
     "general:project-path": "프로젝트 경로",
@@ -320,6 +321,7 @@
     "projects:manage:dialog:unity migrate finalizing...": "Unity {{unityMajor}} 버전을 백그라운드에서 실행하여 마이그레이션을 마무리하는 중입니다...",
     "projects:toast:unity migrated": "프로젝트를 Unity {{unityMajor}} 버전으로 마이그레이션했습니다.",
 
+    "projects:manage:dialog:confirm changes header": "변경 사항 적용",
     "projects:manage:dialog:confirm changes description": "이 프로젝트에 다음 변경 사항을 적용하려고 합니다.",
     "projects:manage:dialog:note breaking changes": "호환성에 영향을 줄 수 있는 변경 사항이 포함되어 있습니다.<br>일부 에셋, 설정 또는 도구가 예상대로 작동하지 않을 수 있습니다.<br>호환성 정보를 확인하고 주의해서 업데이트해 주세요.<br>업데이트 후 문제가 발생하면 이전 패키지 버전으로 되돌려 보세요.",
     "projects:manage:dialog:note incompatibility": "패키지 간 호환성 문제로 프로젝트를 불러오거나 도구를 사용할 때 오류가 발생할 수 있습니다.<br>호환성 정보를 확인하고 관련 패키지를 함께 업데이트하거나 주의해서 설치해 주세요.",
@@ -340,7 +342,6 @@
     "projects:manage:dialog:files and directories are removed as legacy": "다음 레거시 파일 및 디렉터리가 제거됩니다.",
     "projects:manage:dialog:packages installed in the following directories will be removed": "다음 디렉터리에 설치된 패키지가 제거됩니다.",
     "projects:manage:button:see changelog": "변경 내역 보기",
-    "projects:manage:button:apply changes": "변경 사항 적용",
     "projects:manage:button:apply": "적용",
 
     "projects:manage:dialog:missing dependencies": "패키지 정보를 찾을 수 없습니다",
@@ -403,7 +404,6 @@
     "vpm repositories:dialog:adding repositories...": "저장소 추가 중...",
 
     "packages:user packages": "사용자 패키지",
-    "user packages:version": "버전",
     "user packages:path": "경로",
     "user packages:button:add package": "패키지 등록",
     "user packages:tooltip:remove package": "패키지 등록 해제",
@@ -438,10 +438,8 @@
     "templates:dialog:create template": "템플릿 생성",
     "templates:dialog:general information": "템플릿 정보",
     "templates:dialog:base template": "기반 템플릿",
-    "templates:dialog:unity version": "Unity 버전",
     "templates:dialog:any version": "버전 무관",
     "templates:dialog:any unity specified version": "Unity {{version}}의 모든 버전",
-    "templates:dialog:version": "버전",
     "templates:dialog:unitypackages": "UnityPackage",
     "templates:dialog:no unitypackages": "없음",
     "templates:dialog:remove template": "템플릿 삭제",
@@ -456,7 +454,7 @@
     "templates:dialog:template name with name change": "<b>{{name}}</b> → <b>{{new_name}}</b>",
     "templates:dialog:confirm update information": "가져올 템플릿의 최종 수정일: <b>{{new_update}}</b><br>기존 템플릿의 최종 수정일: <b>{{old_update}}</b>",
     "templates:dialog:button:override templates": "템플릿 {{count}}개 업데이트",
-    "template:toast:removed": "템플릿을 삭제했습니다.",
+    "templates:toast:removed": "템플릿을 삭제했습니다.",
 
 
 // Settings Page
@@ -477,7 +475,6 @@
     "settings:button:reload unity from unity hub": "Unity 목록 새로고침",
     "settings:tooltip:reload unity from unity hub": "Unity Hub에서 Unity 정보를 불러오는 데 수십 초가 걸릴 수 있습니다.",
     "settings:button:add unity": "Unity 추가",
-    "settings:unity:version": "Unity 버전",
     "settings:unity:path": "경로",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "수동 등록",

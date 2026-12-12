@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog].
 
 ## [Unreleased]
 ### Added
-- `--method call-cli` for `vrc-get vcc unity update` to load the list of Unity installations with Unity CLI `#3137`
+- `--method call-cli` for `vrc-get vcc unity update` to load the list of Unity installations with Unity CLI `#3137` `#3418`
 
 ### Changed
 - Changed license of this project to MPL-2.0 `#3231`
@@ -52,6 +52,7 @@ The format is based on [Keep a Changelog].
   - Recently Unity Hub released the MSIX version of Unity Hub, and it's now default.
 - `vrc-get vcc unity update --method read-config` fails if Unity Hub is not installed `#3137`
 - Unity 2021.3.45f2 could not be added because its version string was rejected as invalid `#3204`
+- Installing a user package that contains symbolic links panics instead of showing an error `#3448`
 
 ### Security
 

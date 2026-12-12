@@ -8,11 +8,16 @@
  */
 
 use super::{BundleContext, create_tar_gz};
-use crate::utils::{make_executable, target_arch};
+use crate::utils::command::CommandExt;
+use crate::utils::{build_dir, cargo, make_executable, target_arch};
 use anyhow::{Context, Result};
 use std::fs;
+use std::path::{Path, PathBuf};
 
 static ICONS_NAME: &str = "icon.icns";
+
+// ALCOM looks for the helper at this path. Keep in sync with vrc-get-gui/src/unity_dependency/rosetta.rs
+static ROSETTA_HELPER_NAME: &str = "ALCOM Rosetta Helper";
 
 /// Creates `bundle/macos/ALCOM.app`.
 pub fn create_app_bundle(ctx: &BundleContext<'_>) -> Result<()> {
@@ -56,6 +61,11 @@ pub fn create_app_bundle(ctx: &BundleContext<'_>) -> Result<()> {
         let dst = resources_dir.join(ICONS_NAME);
         fs::copy(&icns, &dst)
             .with_context(|| format!("copying icon {} -> {}", icns.display(), dst.display()))?;
+    }
+
+    // x86_64 ALCOM runs on Intel Macs or under Rosetta, so it never needs to install Rosetta.
+    if matches!(target_arch(ctx.target_tuple), "universal" | "aarch64") {
+        create_rosetta_helper_app(ctx, &contents_dir.join("Helpers"))?;
     }
 
     // Generate Info.plist using the plist crate.
@@ -103,6 +113,71 @@ fn generate_info_plist(ctx: &BundleContext<'_>) -> Result<plist::Value> {
     dict.insert("NSHumanReadableCopyright".into(), ctx.copyright().into());
 
     Ok(Value::Dictionary(dict))
+}
+
+const ROSETTA_HELPER_TARGET: &str = "x86_64-apple-darwin";
+const ROSETTA_HELPER_PACKAGE: &str = "alcom-rosetta-helper";
+
+/// The helper must stay x86_64-only: macOS offers to install Rosetta only for apps without arm64 code.
+fn build_rosetta_helper(ctx: &BundleContext<'_>) -> Result<PathBuf> {
+    // panic=abort makes the helper no_std, which keeps it a few KB.
+    let profile_env_name = ctx.profile.to_ascii_uppercase().replace('-', "_");
+    cargo::command()
+        .current_dir(ctx.workspace_root)
+        .env(format!("CARGO_PROFILE_{profile_env_name}_LTO"), "fat")
+        .env(format!("CARGO_PROFILE_{profile_env_name}_PANIC"), "abort")
+        .env(format!("CARGO_PROFILE_{profile_env_name}_STRIP"), "symbols")
+        .arg("build")
+        .arg("-p")
+        .arg(ROSETTA_HELPER_PACKAGE)
+        .arg("--profile")
+        .arg(ctx.profile)
+        .arg("--target")
+        .arg(ROSETTA_HELPER_TARGET)
+        .run_checked("building the Rosetta helper")?;
+    Ok(build_dir(ROSETTA_HELPER_TARGET, ctx.profile).join(ROSETTA_HELPER_PACKAGE))
+}
+
+fn create_rosetta_helper_app(ctx: &BundleContext<'_>, helpers_dir: &Path) -> Result<()> {
+    use plist::Value;
+
+    let src_bin = build_rosetta_helper(ctx)?;
+
+    let contents_dir = helpers_dir
+        .join(format!("{ROSETTA_HELPER_NAME}.app"))
+        .join("Contents");
+    let macos_dir = contents_dir.join("MacOS");
+    fs::create_dir_all(&macos_dir).with_context(|| format!("creating {}", macos_dir.display()))?;
+
+    let dst_bin = macos_dir.join(ROSETTA_HELPER_NAME);
+    fs::copy(&src_bin, &dst_bin).with_context(|| {
+        format!(
+            "copying binary {} -> {}",
+            src_bin.display(),
+            dst_bin.display()
+        )
+    })?;
+    make_executable(&dst_bin)?;
+
+    let mut dict = plist::Dictionary::new();
+    dict.insert("CFBundleName".into(), ROSETTA_HELPER_NAME.into());
+    dict.insert("CFBundleExecutable".into(), ROSETTA_HELPER_NAME.into());
+    dict.insert(
+        "CFBundleIdentifier".into(),
+        format!("{}.rosetta-helper", ctx.identifier()).into(),
+    );
+    dict.insert("CFBundleVersion".into(), ctx.version().into());
+    dict.insert("CFBundleShortVersionString".into(), ctx.version().into());
+    dict.insert("CFBundlePackageType".into(), "APPL".into());
+    dict.insert("LSUIElement".into(), true.into());
+    dict.insert("LSMinimumSystemVersion".into(), "10.13.0".into());
+    dict.insert("NSHumanReadableCopyright".into(), ctx.copyright().into());
+
+    let plist_path = contents_dir.join("Info.plist");
+    Value::Dictionary(dict)
+        .to_file_xml(&plist_path)
+        .with_context(|| format!("writing {}", plist_path.display()))?;
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------

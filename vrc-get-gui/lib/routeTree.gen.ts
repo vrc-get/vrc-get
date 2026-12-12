@@ -27,6 +27,7 @@ import { Route as SetupSetupFinishIndexRouteImport } from './../app/_setup/setup
 import { Route as SetupSetupProjectPathIndexRouteImport } from './../app/_setup/setup/project-path/index'
 import { Route as SetupSetupSystemSettingIndexRouteImport } from './../app/_setup/setup/system-setting/index'
 import { Route as SetupSetupUnityHubIndexRouteImport } from './../app/_setup/setup/unity-hub/index'
+import { Route as SetupSetupUnityIndexRouteImport } from './../app/_setup/setup/unity/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -123,6 +124,11 @@ const SetupSetupUnityHubIndexRoute = SetupSetupUnityHubIndexRouteImport.update({
   path: '/setup/unity-hub/',
   getParentRoute: () => SetupRouteRoute,
 } as any)
+const SetupSetupUnityIndexRoute = SetupSetupUnityIndexRouteImport.update({
+  id: '/setup/unity/',
+  path: '/setup/unity/',
+  getParentRoute: () => SetupRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/setup/project-path/': typeof SetupSetupProjectPathIndexRoute
   '/setup/system-setting/': typeof SetupSetupSystemSettingIndexRoute
   '/setup/unity-hub/': typeof SetupSetupUnityHubIndexRoute
+  '/setup/unity/': typeof SetupSetupUnityIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/setup/project-path': typeof SetupSetupProjectPathIndexRoute
   '/setup/system-setting': typeof SetupSetupSystemSettingIndexRoute
   '/setup/unity-hub': typeof SetupSetupUnityHubIndexRoute
+  '/setup/unity': typeof SetupSetupUnityIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -180,6 +188,7 @@ export interface FileRoutesById {
   '/_setup/setup/project-path/': typeof SetupSetupProjectPathIndexRoute
   '/_setup/setup/system-setting/': typeof SetupSetupSystemSettingIndexRoute
   '/_setup/setup/unity-hub/': typeof SetupSetupUnityHubIndexRoute
+  '/_setup/setup/unity/': typeof SetupSetupUnityIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/setup/project-path/'
     | '/setup/system-setting/'
     | '/setup/unity-hub/'
+    | '/setup/unity/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/setup/project-path'
     | '/setup/system-setting'
     | '/setup/unity-hub'
+    | '/setup/unity'
   id:
     | '__root__'
     | '/'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/_setup/setup/project-path/'
     | '/_setup/setup/system-setting/'
     | '/_setup/setup/unity-hub/'
+    | '/_setup/setup/unity/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -374,6 +386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupSetupUnityHubIndexRouteImport
       parentRoute: typeof SetupRouteRoute
     }
+    '/_setup/setup/unity/': {
+      id: '/_setup/setup/unity/'
+      path: '/setup/unity'
+      fullPath: '/setup/unity/'
+      preLoaderRoute: typeof SetupSetupUnityIndexRouteImport
+      parentRoute: typeof SetupRouteRoute
+    }
   }
 }
 
@@ -412,6 +431,7 @@ interface SetupRouteRouteChildren {
   SetupSetupProjectPathIndexRoute: typeof SetupSetupProjectPathIndexRoute
   SetupSetupSystemSettingIndexRoute: typeof SetupSetupSystemSettingIndexRoute
   SetupSetupUnityHubIndexRoute: typeof SetupSetupUnityHubIndexRoute
+  SetupSetupUnityIndexRoute: typeof SetupSetupUnityIndexRoute
 }
 
 const SetupRouteRouteChildren: SetupRouteRouteChildren = {
@@ -421,6 +441,7 @@ const SetupRouteRouteChildren: SetupRouteRouteChildren = {
   SetupSetupProjectPathIndexRoute: SetupSetupProjectPathIndexRoute,
   SetupSetupSystemSettingIndexRoute: SetupSetupSystemSettingIndexRoute,
   SetupSetupUnityHubIndexRoute: SetupSetupUnityHubIndexRoute,
+  SetupSetupUnityIndexRoute: SetupSetupUnityIndexRoute,
 }
 
 const SetupRouteRouteWithChildren = SetupRouteRoute._addFileChildren(

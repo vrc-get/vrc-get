@@ -6,6 +6,7 @@ members = [
     "vrc-get",
     "vrc-get-gui",
     "vrc-get-gui/online-installer",
+    "vrc-get-gui/rosetta-helper",
     "vrc-get-vpm",
 ]
 

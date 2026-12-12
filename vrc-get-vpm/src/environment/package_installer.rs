@@ -82,7 +82,17 @@ impl<T: HttpClient> crate::PackageInstaller for PackageInstaller<'_, T> {
                 Ok(())
             }
             PackageInfoInner::Local(_, path) => {
-                crate::utils::copy_recursive(self.io, path.into(), io, dest_dir.into()).await?;
+                if let Err(e) =
+                    crate::utils::copy_recursive(self.io, path.into(), io, dest_dir.into()).await
+                {
+                    log::debug!(
+                        "Error occurred while copying local package {}@{}: {e}",
+                        package.name(),
+                        package.version(),
+                    );
+                    let _ = io.remove_dir_all(dest_dir).await;
+                    return Err(e);
+                }
                 Ok(())
             }
         }

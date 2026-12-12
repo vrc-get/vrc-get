@@ -61,7 +61,12 @@ pub(crate) fn bring_unity_to_front(project_path: &Path) -> io::Result<BringUnity
 
 /// On macOS, we try opening with NSWorkspace openApplicationAtURL:configuration:completionHandler:
 /// if the path is executable of the application bundle, and fallback to start_command_posix if not
-pub(crate) async fn start_command(name: &OsStr, path: &OsStr, args: &[&OsStr]) -> io::Result<()> {
+pub(crate) async fn start_command(
+    name: &OsStr,
+    path: &OsStr,
+    args: &[&OsStr],
+    options: &crate::os::StartOptions,
+) -> io::Result<()> {
     return if let (Some(app_bundle_path), Some(args)) = (
         app_bundle_path(path).await,
         args.iter()
@@ -74,7 +79,7 @@ pub(crate) async fn start_command(name: &OsStr, path: &OsStr, args: &[&OsStr]) -
     } else {
         // The path is not executable of an app bundle.
         // We use normal app part.
-        super::start_command_posix(name, path, args).await
+        super::start_command_posix(name, path, args, options).await
     };
 
     /// Check if the path ends with `AppName.app/Contents/MacOS/Executable` and the `Executable` is
@@ -117,6 +122,13 @@ pub(crate) async fn start_command(name: &OsStr, path: &OsStr, args: &[&OsStr]) -
 
         app_bundle_path.as_os_str().to_str()
     }
+}
+
+pub(crate) async fn launch_app_bundle(app_bundle: &Path) -> io::Result<()> {
+    let app_bundle = app_bundle
+        .to_str()
+        .ok_or_else(|| io::Error::other("non-UTF-8 app bundle path"))?;
+    launch_new_app_with_ns_workspace(app_bundle, &[]).await
 }
 
 fn launch_new_app_with_ns_workspace(
@@ -201,10 +213,9 @@ fn launch_new_app_with_ns_workspace(
                 &configuration,
                 Some(&*block2::RcBlock::new(
                     move |_: *mut NSRunningApplication, err: *mut NSError| {
-                        let result = if !err.is_null() {
-                            Err(io::Error::other(&*err))
-                        } else {
-                            Ok(())
+                        let result = match Retained::retain(err) {
+                            Some(err) => Err(io::Error::other(err)),
+                            None => Ok(()),
                         };
 
                         on_result(result);
@@ -243,9 +254,22 @@ pub(crate) fn fix_env_variables(_: &mut Command) {
     // nothing to do
 }
 
+pub(crate) fn apply_start_options(
+    _command: &mut std::process::Command,
+    _options: &crate::os::StartOptions,
+) {
+}
+
 pub fn is_noexec(path: &Path) -> bool {
     use nix::mount::MntFlags;
     nix::sys::statfs::statfs(path)
         .map(|s| s.flags().contains(MntFlags::MNT_NOEXEC))
+        .unwrap_or(false)
+}
+
+pub(crate) fn is_read_only_mount(path: &Path) -> bool {
+    use nix::mount::MntFlags;
+    nix::sys::statfs::statfs(path)
+        .map(|s| s.flags().contains(MntFlags::MNT_RDONLY))
         .unwrap_or(false)
 }

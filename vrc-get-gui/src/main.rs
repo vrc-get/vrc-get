@@ -24,6 +24,7 @@ mod unity_process;
 
 mod os;
 mod state;
+mod unity_dependency;
 mod updater;
 mod utils;
 
