@@ -2230,7 +2230,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.62.2",
+ "windows-core 0.60.1",
 ]
 
 [[package]]
@@ -6146,7 +6146,7 @@ dependencies = [
  "url",
  "uuid",
  "vrc-get-litedb",
- "windows 0.62.2",
+ "windows 0.101.0",
  "winreg 0.56.0",
 ]
 
@@ -7094,8 +7094,8 @@ dependencies = [
  "log",
  "serde",
  "thiserror 2.0.21",
- "windows 0.62.2",
- "windows-core 0.62.2",
+ "windows 0.60.0",
+ "windows-core 0.60.1",
 ]
 
 [[package]]
