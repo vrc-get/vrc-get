@@ -28,6 +28,7 @@ import type {
 	TauriPackage,
 	TauriPackageChange,
 	TauriPendingProjectChanges,
+	TauriPrereleasePreference,
 	TauriVersion,
 } from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
@@ -49,6 +50,7 @@ export type RequestedOperation =
 			type: "upgradeAll";
 			hasUnityIncompatibleLatest: boolean;
 			packages: TauriPackage[];
+			prereleasePreference: TauriPrereleasePreference;
 	  }
 	| {
 			type: "resolve";
@@ -65,6 +67,7 @@ export type RequestedOperation =
 			type: "bulkInstalled";
 			hasUnityIncompatibleLatest: boolean;
 			packages: TauriPackage[];
+			prereleasePreference: TauriPrereleasePreference;
 	  }
 	| {
 			type: "bulkReinstalled";
@@ -157,9 +160,11 @@ function createChanges(
 ): Promise<TauriPendingProjectChanges> {
 	switch (operation.type) {
 		case "install":
-			return commands.projectInstallPackages(projectPath, [
-				[operation.pkg.name, toVersionString(operation.pkg.version)],
-			]);
+			return commands.projectInstallPackages(
+				projectPath,
+				[[operation.pkg.name, toVersionString(operation.pkg.version)]],
+				"followSettings",
+			);
 		case "upgradeAll":
 			return commands.projectInstallPackages(
 				projectPath,
@@ -167,6 +172,7 @@ function createChanges(
 					pkg.name,
 					toVersionString(pkg.version),
 				]),
+				operation.prereleasePreference,
 			);
 		case "resolve":
 		case "reinstallAll":
@@ -180,6 +186,7 @@ function createChanges(
 					pkg.name,
 					toVersionString(pkg.version),
 				]),
+				operation.prereleasePreference,
 			);
 		case "bulkReinstalled":
 			return commands.projectReinstallPackages(
@@ -312,7 +319,9 @@ function ProjectChangesDialog({
 	return (
 		<div className={"contents whitespace-normal"}>
 			<DialogHeader>
-				<DialogTitle>{tc("projects:manage:button:apply changes")}</DialogTitle>
+				<DialogTitle>
+					{tc("projects:manage:dialog:confirm changes header")}
+				</DialogTitle>
 				<DialogDescription>
 					<p>{tc("projects:manage:dialog:confirm changes description")}</p>
 					{breakingChanges && (
@@ -713,22 +722,18 @@ function categorizeChange(
 	}
 }
 
-function isUpgradingMajorly(
+export function isUpgradingMajorly(
 	pkgId: string,
 	prevVersion: TauriVersion,
 	newVersion: TauriVersion,
 ): boolean {
-	function firstNonZeroVersionNum(version: TauriVersion): number {
-		if (version.major !== 0) return version.major;
-		if (version.minor !== 0) return version.minor;
-		return version.patch;
-	}
-
-	// generic case: non-zero first version number will be the major version
-	if (
-		firstNonZeroVersionNum(prevVersion) !== firstNonZeroVersionNum(newVersion)
-	) {
-		return true;
+	// generic case: the first non-zero version number will be the major version
+	if (prevVersion.major !== newVersion.major) return true;
+	if (prevVersion.major === 0) {
+		if (prevVersion.minor !== newVersion.minor) return true;
+		if (prevVersion.minor === 0 && prevVersion.patch !== newVersion.patch) {
+			return true;
+		}
 	}
 	// Special case: VRChat SDK uses Branding.Breaking.Bumps.
 	// Therefore the second number bump means major version bump.

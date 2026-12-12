@@ -6,6 +6,7 @@
     "general:loading...": "Loading...",
     "general:name": "Name",
     "general:version": "Version",
+    "general:unity version": "Unity Version",
     "general:packages": "Packages",
     "general:source": "Source",
     "general:project-path": "Project Path", // for labels like table label
@@ -21,6 +22,8 @@
     "general:button:select": "Select",
     "general:button:open location": "Open Location",
     "general:button:continue": "Continue",
+    "general:button:check installation": "Check Installation",
+    "general:button:copy": "Copy",
 
     // Used in place of date part but not known
     "general:unknown date": "Unknown Date",
@@ -79,6 +82,12 @@
     "setup:unity-hub:detection failed description": "Please click the above \"Recheck Installation\" button to re-detect Unity Hub installation. If this doesn't work, ALCOM fails to detect your Unity Hub installation. Please set Unity Hub Manually below.",
     "setup:unity-hub:not found": "Unity Hub was not found.",
 
+    "setup:steps card:Unity": "Unity",
+    "setup:unity:heading": "Install Unity",
+    "setup:unity:unity required": "Unity is required to open and edit projects.",
+    "setup:unity:installed": "Unity {{unity}} is installed.",
+    "setup:unity:other versions": "If you need other versions of Unity for reasons such as non-VRChat purposes, you can install them with Unity Hub at any time.",
+
     "setup:steps card:ProjectPath": "Save Location",
     "setup:project-path:heading": "Project Save Location",
     "setup:project-path:description": "When you create project with ALCOM, the project will be saved in this location.",
@@ -92,6 +101,7 @@
     "setup:steps card:SystemSetting": "System Config",
     "setup:system-setting:heading": "System Configurations",
     "setup:system-setting:vcc scheme description": "You can use ALCOM for vcc:// scheme instead of VCC to install repository to your PC. ALCOM and VCC will shares the same repository list but using ALCOM will give you quick installation without opening VCC.",
+    "setup:system-setting:vcc and alcom scheme description": "You can use ALCOM for vcc:// and alcom:// schemes to install repository to your PC.",
     "setup:system-setting:macos bug message": "There is nothing to configure on macOS. (This page should not be shown, showing this page is a bug)",
     "setup:system-setting:hostname-with-non-ascii": "Your hostname (PC Name) contains non-ASCII characters. This may cause problems with Unity 2022.<br/>It's highly recommended to change your PC Name to ASCII characters.",
 
@@ -102,8 +112,20 @@
 
 // Side Bar
     "sidebar:bad hostname": "Bad hostname",
+
     "sidebar:dialog:bad hostname": "There are issues with your hostname",
     "sidebar:dialog:bad hostname description": "You're using non-ASCII characters in hostname (PC Name). <br/>This may cause issues with modern Unity.<br/>It's highly recommended to change your PC Name to alphanumeric characters.",
+
+    "sidebar:unity not installed": "Unity is not installed",
+
+    "sidebar:dialog:unity not installed": "Unity is not installed",
+    "sidebar:dialog:unity not installed description": "Unity is required to open and edit projects, but no Unity installation was found.",
+    "sidebar:dialog:vrchat recommends unity": "For VRChat, Unity {{unity}} is recommended.",
+    "sidebar:dialog:install with unity hub": "Install it with Unity Hub, and click \"Check Installation\" after the installation finishes.",
+    "sidebar:dialog:unity hub not found": "Unity Hub was not found. Unity Hub is required to install Unity, so please install it first if you haven't.",
+    "sidebar:toast:unity found": "Unity installation found.",
+
+    "sidebar:update alcom": "Update ALCOM",
 
     "sidebar:toast:version copied": "Version name was copied.",
 
@@ -159,6 +181,8 @@
     "projects:hint:path of creating project": "The new project will be at <path>{{path}}</path>.",
     "projects:button:create": "Create",
     "projects:creating project...": "Creating the project...",
+    "projects:dialog:missing unitypackages": "Some unitypackages are not found",
+    "projects:dialog:missing unitypackages description": "The template includes the following unitypackages, but they are not found.<br/>Please move the files back to the original location, or edit the template to select the correct files.",
     "projects:toast:project created": "Project was created successfully.",
 
     "projects:toast:opening unity...": "Opening Unity...",
@@ -166,8 +190,9 @@
     "projects:toast:unity window not found": "No Unity window was found for this project.",
     "projects:toast:bring unity to front unsupported": "Bringing Unity to the front is not supported on your platform.",
     "projects:dialog:unity not found": "Unity was not found",
-    "projects:dialog:unity version of the project not found": "The project is using Unity {{unity}} but it was not found.<br>Please install Unity {{unity}} with Unity Hub and restart ALCOM.",
+    "projects:dialog:unity version of the project not found": "The project is using Unity {{unity}} but it was not found.<br>Please install Unity {{unity}} with Unity Hub, and click \"Check Installation\" after the installation finishes.",
     "projects:dialog:open unity hub": "Open Unity Hub",
+    "projects:dialog:unity still not found": "Unity {{unity}} was not found yet. If the installation is in progress, please try again after it finishes.",
     "projects:dialog:select unity header": "Select Unity",
     "projects:dialog:multiple unity found": "Multiple Unity installations of the version were found.",
     "projects:dialog:keep using this version": "Keep using this version",
@@ -177,6 +202,30 @@
     "projects:dialog:unity not found but international found": "Unity was not found but international version of Unity was found",
     "projects:dialog:unity version of the project not found but international found": "The Unity {{expectedUnity}} which is used in the project was not found.<br>However, we found international version of Unity {{internationalUnity}} in your computer.<br>Do you want to use the international version of Unity for this project?",
     "projects:dialog:use international version": "Use international Version of Unity",
+    "projects:dialog:rosetta required": "Rosetta 2 is required",
+    "projects:dialog:rosetta required description": "This Unity version requires Rosetta 2, but Rosetta 2 is not installed.<br>Without Rosetta 2, Unity freezes while opening the project.",
+    "projects:dialog:rosetta still not installed": "Rosetta 2 is not installed yet. If the installation is in progress, please try again after it finishes.",
+    "projects:dialog:install rosetta": "Install Rosetta 2",
+    "projects:dialog:continue without unity dependency": "Continue Anyway",
+    "projects:dialog:libxml2 required": "libxml2.so.2 is required",
+    "projects:dialog:libxml2 required description": "This Unity version requires libxml2.so.2, but it is not installed because recent Linux distributions have moved to libxml2.so.16.<br>One of the following workarounds may help:",
+    "projects:dialog:libxml2 required description without workarounds": "This Unity version requires libxml2.so.2, but it is not installed because recent Linux distributions have moved to libxml2.so.16.<br>ALCOM does not know a suitable workaround for your system.",
+    "projects:dialog:libxml2 still not installed": "libxml2.so.2 is not installed yet. Please try again after running the command.",
+    "projects:dialog:libxml2 install package title": "Install {{package}}",
+    "projects:dialog:libxml2 install package": "Install the {{package}} package, which provides libxml2.so.2, by running the following command in a terminal:",
+    "projects:dialog:libxml2 symlink deb package title": "Install a symlink deb package",
+    "projects:dialog:libxml2 symlink rpm package title": "Install a symlink rpm package",
+    "projects:dialog:libxml2 symlink package": "Install a small package that makes libxml2.so.16 available as libxml2.so.2.<br>Unlike a manual symlink, your package manager can track and remove it.",
+    "projects:dialog:button:save package": "Save Package",
+    "projects:dialog:libxml2 install saved package": "Run the following command in a terminal to install the saved package:",
+    "projects:dialog:libxml2 bundled title": "Use libxml2 bundled with ALCOM",
+    "projects:dialog:libxml2 bundled": "Use libxml2.so.2 bundled with ALCOM when it's missing.<br>This does not need administrator privileges, but it works only when you open Unity from ALCOM.<br>You can disable this later in the settings.",
+    "projects:dialog:libxml2 bundled warning": "The bundled libxml2 is an older version (2.13), and it might not have the latest security fixes.",
+    "projects:dialog:button:use bundled libxml2": "Use Bundled libxml2",
+    "projects:dialog:libxml2 create symlink title": "Create a symlink manually",
+    "projects:dialog:libxml2 create symlink": "Make libxml2.so.16 available as libxml2.so.2 by running the following command in a terminal:",
+    "projects:dialog:button:always continue": "Continue and Don't Ask Again",
+    "projects:toast:command copied": "The command was copied.",
     "projects:toast:invalid project unity version": "We couldn't detect suitable Unity installations.",
     "projects:toast:loading unity from unity hub": "Loading Unity from Unity Hub...",
     "projects:toast:match version unity not found": "Unity {{unity}} is not found. Please install Unity in your computer or add a Unity version in the ALCOM settings.",
@@ -207,6 +256,8 @@
     "projects:dialog:warn removing project": "You're about to remove the project <b>{{name}}</b>. Are you sure?",
     "projects:button:remove from list": "Remove from the List",
     "projects:button:remove directory": "Remove the Directory",
+    "projects:button:retry remove directory": "Retry Removing the Directory",
+    "projects:dialog:remove directory failed description": "Failed to trash the project directory <b>{{name}}</b>.<br>Some files might have already been removed.",
     "projects:dialog:removing project...": "Removing the project <b>{{name}}</b> ...",
     "projects:toast:project removed": "Project was removed successfully.",
 
@@ -236,16 +287,17 @@
     "projects:manage:suggest resolve": "Some required packages for this project are not installed.<br>It is strongly recommended to install the packages.",
     "projects:manage:button:resolve": "Install Packages",
 
-    "projects:manage:suggest unity migration": "Your project is using Unity 2019 which is no longer supported by VRChat SDK. VRChat recommends you migrate your project to Unity 2022.",
-    "projects:manage:suggest unity patch migration": "Your project is using a bit older version of Unity 2022. VRChat recommends you migrate your project to newer version of Unity 2022.",
+    "projects:manage:suggest unity migration": "Your project is using Unity {{currentUnity}} which is no longer supported by VRChat SDK. VRChat recommends you migrate your project to Unity {{targetUnity}}.",
+    "projects:manage:suggest unity patch migration": "Your project is using a bit older version of Unity {{unityMajor}}. VRChat recommends you migrate your project to newer version of Unity {{unityMajor}}.",
     "projects:manage:suggest unity china to international migration": "Your project is using China version of Unity. We recommend you to use International version of Unity for better compatibility with VRChat.",
     "projects:manage:button:unity migrate": "Migrate Project",
 
     "projects:manage:manage packages": "Manage Packages",
     "projects:manage:hidden packages": "Hidden Packages",
     "projects:manage:tooltip:refresh packages": "Refresh Packages",
-    "projects:manage:button:upgrade all": "Upgrade All (Latest)",
     "projects:manage:button:upgrade all stable": "Upgrade All (Stable)",
+    "projects:manage:button:upgrade all non-breaking": "Upgrade All (No Major)",
+    "projects:manage:button:upgrade all prerelease": "Upgrade All (Include Prerelease)",
     "projects:manage:button:reinstall all": "Reinstall All",
     "projects:manage:button:package filters": "Package Filters",
     "projects:manage:menu:repository filter": "Repository Filter",
@@ -268,8 +320,9 @@
     "projects:manage:menuitem:see documentation": "See Documentation",
     // note for translators: this key is used for button for installing or upgrading to the latest version of selected packages.
     //     It might be better to write both upgrade and latest depending on the language I think.
-    "projects:manage:button:install selected latest": "Install Selected (Latest)",
     "projects:manage:button:install selected stable latest": "Install Selected (Stable)",
+    "projects:manage:button:install selected non-breaking": "Install Selected (No Major)",
+    "projects:manage:button:install selected prerelease": "Install Selected (Include Prerelease)",
     "projects:manage:button:reinstall selected": "Reinstall Selected",
     "projects:manage:button:uninstall selected": "Uninstall Selected",
     "projects:manage:button:clear selection": "Clear Selection",
@@ -316,12 +369,11 @@
 
     "projects:manage:dialog:unity migrate header": "Unity Migration",
     "projects:dialog:migrate unity2022 patch description": "The project will be migrated to Unity {{unity}}.",
-    "projects:manage:dialog:exact version unity not found for patch migration description": "We could not find exact recommended version of Unity 2022 for patch migration.<br>Please install Unity {{unity}} with Unity Hub and restart ALCOM.",
-    "projects:manage:dialog:unity migrate finalizing...": "Launching Unity 2022 in background to finalize the migration...",
-    "projects:toast:unity migrate failed by unity not found": "Failed to migrate project: Unity 2022 not found",
-    "projects:toast:unity migration finalize failed by unity not found": "Failed to finalize the migration: Unity 2022 not found",
-    "projects:toast:unity migrated": "The project was migrated to Unity 2022",
+    "projects:manage:dialog:exact version unity not found for patch migration description": "We could not find exact recommended version of Unity {{unityMajor}} for patch migration.<br>Please install Unity {{unity}} with Unity Hub, and click \"Check Installation\" after the installation finishes.",
+    "projects:manage:dialog:unity migrate finalizing...": "Launching Unity {{unityMajor}} in background to finalize the migration...",
+    "projects:toast:unity migrated": "The project was migrated to Unity {{unityMajor}}",
 
+    "projects:manage:dialog:confirm changes header": "Apply Changes",
     "projects:manage:dialog:confirm changes description": "You're applying the following changes to the project.",
     "projects:manage:dialog:note breaking changes": "There are changes that may affect compatibility. <br/>Some assets, configurations, or tools might not work as expected. Check compatibility information and proceed with care.<br/>If you encounter any issues after the update, try reverting to the previous package version.",
     "projects:manage:dialog:note incompatibility": "There are some incompatibility with some other packages. <br/>Those tools may report error when loading project or while using. <br/>Check for compatibility information and upgrade related packages at once, or install with care.",
@@ -343,7 +395,6 @@
     "projects:manage:dialog:files and directories are removed as legacy": "The following legacy files and directories will be removed.",
     "projects:manage:dialog:packages installed in the following directories will be removed": "The packages installed in the following directories will be removed.",
     "projects:manage:button:see changelog": "See Changelog",
-    "projects:manage:button:apply changes": "Apply Changes",
     "projects:manage:button:apply": "Apply",
 
     "projects:manage:dialog:missing dependencies": "Some packages are not found",
@@ -407,7 +458,6 @@
     "vpm repositories:dialog:adding repositories...": "Adding repositories...",
 
     "packages:user packages": "User Packages",
-    "user packages:version": "Version",
     "user packages:path": "Path",
     "user packages:button:add package": "Add Package",
     "user packages:tooltip:remove package": "Remove Package",
@@ -441,11 +491,10 @@
     "templates:dialog:edit template": "Edit Template",
     "templates:dialog:create template": "Create Template",
     "templates:dialog:general information": "General Information",
+    "templates:dialog:name placeholder": "Your New Template",
     "templates:dialog:base template": "Base Template",
-    "templates:dialog:unity version": "Unity Version",
     "templates:dialog:any version": "Any Version",
     "templates:dialog:any unity specified version": "Any Unity {{version}}",
-    "templates:dialog:version": "Version",
     "templates:dialog:unitypackages": "UnityPackages",
     "templates:dialog:no unitypackages": "No UnityPackages",
     "templates:dialog:remove template": "Remove Template",
@@ -460,7 +509,7 @@
     "templates:dialog:template name with name change": "<b>{{name}}</b> (will be renamed to <b>{{new_name}}</b>)",
     "templates:dialog:confirm update information": "Importing version was updated at <b>{{new_update}}</b><br>Previous version was updated at <b>{{old_update}}</b>",
     "templates:dialog:button:override templates": "Update {{count}} templates",
-    "template:toast:removed": "Removed the Template",
+    "templates:toast:removed": "Removed the Template",
 
 
 // Settings Page
@@ -481,19 +530,31 @@
     "settings:button:reload unity from unity hub": "Reload Unity from Unity Hub",
     "settings:tooltip:reload unity from unity hub": "Loading Unity from Unity Hub took few tens of seconds.",
     "settings:button:add unity": "Add Unity",
-    "settings:unity:version": "Unity Version",
     "settings:unity:path": "Unity Path",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "Manual",
     "settings:toast:not unity": "Selected file is not Unity.",
     "settings:toast:unity already added": "Selected Unity was already added.",
     "settings:toast:unity added": "Added Unity successfully!",
-    "settings:use legacy unity hub loading": "Use legacy Unity Hub loading",
-    "settings:use legacy unity hub loading description": "Legacy Unity Hub loading is more reliable to load unity list from Unity Hub than new current method, but legacy method will take much time.<br/>Legacy method will be removed in future so if there is some problems with new method, please report developer from section below.",
+    "settings:unity hub access method": "Unity Loading Method",
+    "settings:unity hub access method description": "How ALCOM loads the list of Unity installations.",
+    "settings:unity hub access method:read config": "Read Unity Hub configuration files",
+    "settings:unity hub access method:call hub": "Launch Unity Hub in background",
+    "settings:unity hub access method:call cli": "Call Unity CLI",
+    "settings:unity hub access method:warning:call hub": "Launching Unity Hub takes much time, and this method will be removed in the future.<br/>If you use this method because of problems with reading configuration files, please report developer from section below.",
+    "settings:unity hub access method:warning:call cli": "Calling Unity CLI requires Unity CLI to be installed in addition to Unity Hub, and this method might be removed in the future.<br/>If you use this method because of problems with reading configuration files, please report developer from section below.",
+    "settings:unity cli path": "Unity CLI Path",
+    "settings:unity cli not found": "Unity CLI Not Found",
 
     "settings:default unity arguments": "Default Unity Command-line Arguments",
     "settings:default unity arguments description": "Those command-line arguments will be used when opening Unity from ALCOM.",
     "settings:dialog:default launch arguments": "Default Unity Command-line Arguments",
+
+    "settings:libxml2 missing action": "When libxml2.so.2 is missing",
+    "settings:libxml2 missing action description": "Older Unity versions need libxml2.so.2, which recent Linux distributions no longer provide.<br>This setting decides what ALCOM does when it is missing.",
+    "settings:libxml2 missing action:ask": "Ask every time",
+    "settings:libxml2 missing action:use bundled": "Use libxml2.so.2 bundled with ALCOM",
+    "settings:libxml2 missing action:ignore": "Open Unity without doing anything",
 
     "settings:project management": "Project Management",
 
@@ -577,8 +638,11 @@
 
     "settings:use alcom for vcc scheme": "Use ALCOM for <code>vcc:</code> URL Scheme",
     "settings:use vcc scheme description": "The <code>vcc:</code> URL scheme is used to open VCC to add a repository from web browsers.<br>As an alternative to the VCC, you can use ALCOM as an application to add repository from web browsers.<br>If this is enabled, ALCOM will register <code>vcc:</code> URL scheme handler on startup.<br>After (re)installing/upgrading VCC, you need to re-start ALCOM or manually register with button above to override VCC's registration.",
+    "settings:register vcc and alcom scheme handlers": "Register <code>vcc:</code> and <code>alcom:</code> URL Scheme Handlers",
+    "settings:register vcc and alcom scheme handlers description": "The <code>vcc:</code> and <code>alcom:</code> URL schemes are used to add a repository from web browsers.<br>You can use ALCOM as an application to add repository from web browsers.<br>If this is enabled, ALCOM will register <code>vcc:</code> and <code>alcom:</code> URL scheme handlers on startup.",
     "settings:register vcc scheme now": "Register URL Scheme Handler Now",
     "settings:toast:vcc scheme installed": "ALCOM was registered as the <code>vcc:</code> URL scheme handler.",
+    "settings:toast:vcc and alcom scheme installed": "ALCOM was registered as the <code>vcc:</code> and <code>alcom:</code> URL scheme handler.",
 
     "settings:licenses": "Licenses",
     "settings:licenses description": "Click <l>here</l> to view licenses of the projects used in ALCOM.",

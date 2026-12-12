@@ -31,4 +31,36 @@ export XDG_DATA_DIRS="$appdir/usr/shere:${XDG_DATA_DIRS:-/usr/local/share/:/usr/
 # run under /usr of appdir for webkit/enchant reloaction problem
 cd "$appdir/usr" || exit 1
 
+# Fallback libraries are almost always installed on the host, and other host libraries may depend on versions newer than we bundle,
+# so we should not shadow the host ones. This is why they are not on the normal library path.
+#
+# However, some hosts do not have them at all:
+# - libsystemd: distributions that do not use systemd as the init system (linked by our libdbus-1 and webkitgtk)
+# - libwayland-server: X11-only desktops without any Wayland compositor (linked by our webkitgtk)
+# - libwebp, libatomic: some minimal installations (linked by our webkitgtk and javascriptcoregtk)
+# ALCOM could not start there, so we bundle copies of them separately, and enable each one only if the host does not have it.
+#
+# LD_TRACE_LOADED_OBJECTS makes the host's dynamic loader resolve dependencies the same way as the real launch and list them,
+# without running any code of ALCOM or its libraries. The output format is not formally documented, but if the line is not matched
+# we only skip the fallback, so hosts with these libraries are never affected.
+#
+# For note, glibc have reverted LD_TRACE_LOADED_OBJECTS format changes in 2.36 development, for cmake compatibility.
+# Therefore, we can expect glibc team to think changes to LD_TRACE_LOADED_OBJECTS format is a risky choice.
+fallback_dir="$appdir/usr/lib/$debian_tuple/fallback"
+missing_libraries="$(LD_TRACE_LOADED_OBJECTS=1 "$appdir/usr/bin/ALCOM" 2>/dev/null \
+  | sed -n 's/^[[:space:]]*\([^[:space:]]*\) => not found$/\1/p')"
+for fallback in \
+  libsystemd.so.0:libsystemd0 \
+  libwayland-server.so.0:libwayland-server0 \
+  libwebp.so.7:libwebp7 \
+  libatomic.so.1:libatomic1 \
+  ;
+do
+  soname="${fallback%%:*}"
+  package="${fallback#*:}"
+  if printf '%s\n' "$missing_libraries" | grep -Fqx "$soname"; then
+    export LD_LIBRARY_PATH="${LD_LIBRARY_PATH+$LD_LIBRARY_PATH:}$fallback_dir/$package"
+  fi
+done
+
 exec "$appdir/usr/bin/ALCOM" "$@"

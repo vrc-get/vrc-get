@@ -91,7 +91,7 @@ export function ProjectRow({
 	project: TauriProject;
 	loading?: boolean;
 }) {
-	const cellClass = "p-2.5 compact:py-1";
+	const cellClass = "px-2.5 py-3 compact:py-1";
 	const noGrowCellClass = `${cellClass} w-1`;
 	const typeIconClass = "w-5 h-5";
 
@@ -144,7 +144,7 @@ export function ProjectRow({
 							<div className="flex flex-col">
 								<Tooltip>
 									<TooltipTriggerIfValid
-										className={"text-left select-text cursor-auto w-full"}
+										className={"text-left select-text cursor-auto w-full -my-1"}
 									>
 										<p className="font-normal whitespace-pre">
 											{project.display_name || project.name}
@@ -299,22 +299,24 @@ export function ProjectRow({
 }
 
 // A row that takes no vertical space but still feeds the table's column width
-// calculation, which is exactly what `visibility: collapse` is specified to do.
+// calculation. Its content is forced to zero height and hidden.
+// We used to use `visibility: collapse` for this, but WebKit before Safari 26.2 /
+// WebKitGTK 2.52 treats it as `hidden` on table rows, leaving an empty row.
 // It carries the widest possible button group, so the button column no longer
 // resizes when OpenUnityButton switches between "Open Unity", "Opening Unity",
 // "Bring Unity to Front" and "Unity Is Open".
 // Keep in sync with the button cell of ProjectRow above.
 export function ProjectRowWidthSizer() {
 	return (
-		<tr className="collapse" inert>
+		<tr inert>
 			<td />
 			<td />
 			<td />
 			<td />
 			<td />
 			<td />
-			<td className="p-2.5 compact:py-1 w-1">
-				<div className="flex flex-row gap-2 items-center">
+			<td className="px-2.5 py-0 w-1">
+				<div className="flex flex-row gap-2 items-center h-0 overflow-hidden">
 					<OpenUnityButtonWidthSizer className="flex-1" />
 					<Button variant="info">{tc("projects:button:manage")}</Button>
 					<Button variant="success">{tc("projects:backup")}</Button>
@@ -563,7 +565,7 @@ export const TooltipTriggerIfValid = ({
 }: ComponentProps<typeof TooltipTrigger>) => {
 	const rowContext = useContext(ProjectContext);
 	if (rowContext.removed || !(rowContext.is_valid ?? true)) {
-		return children;
+		return <div className={props.className}>{children}</div>;
 	} else {
 		return <TooltipTrigger {...props}>{children}</TooltipTrigger>;
 	}

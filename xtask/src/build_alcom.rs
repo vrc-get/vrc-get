@@ -8,6 +8,7 @@
  */
 
 use crate::utils;
+use crate::utils::cli;
 use crate::utils::command::{CommandExt, create_command};
 use crate::utils::{build_dir, build_target, replace_arch, target_arch};
 use anyhow::{Context, Result, bail};
@@ -17,67 +18,141 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
 
-/// Builds the ALCOM binary using `cargo build`.
-///
-/// When targeting `universal-apple-darwin`, both `aarch64-apple-darwin` and
-/// `x86_64-apple-darwin` are compiled and then combined with `lipo`.
-#[derive(clap::Parser)]
+static SPEC: cli::Spec = cli::Spec {
+    name: "build-alcom",
+    about: cli::about! {
+        /// Builds the ALCOM binary using `cargo build`.
+        ///
+        /// When targeting `universal-apple-darwin`, both `aarch64-apple-darwin` and
+        /// `x86_64-apple-darwin` are compiled and then combined with `lipo`.
+    },
+    options: &[
+        cli::options! {
+            /// Target triple (e.g. `universal-apple-darwin`, `x86_64-unknown-linux-gnu`).
+            ///
+            /// Defaults to the host triple.
+            value("target", "TARGET");
+        },
+        utils::BuildProfile::OPTIONS,
+        cli::options! {
+            /// Enable verbose cargo output.
+            flag("verbose");
+            /// Enables self updater of ALCOM. Enabled by default. can be disabled with --no-self-updater.
+            ///
+            /// With this feature enabled, ALCOM will try to update itself when newer version is released.
+            /// When disabled with --no-self-updater, ALCOM still checks for updates but just let user know
+            /// newer version is published with optional instruction for your package manager specified with
+            /// --updater-instruction-message build option.
+            flag("self-updater").negatable();
+            /// The message shown when a newer version of ALCOM is published.
+            ///
+            /// This message will be displayed after the short message indicating that a new version of ALCOM is available.
+            /// As of writing, the short message is "A new version of ALCOM is available."
+            /// It is recommended to include instructions on how to update ALCOM and how to ask the
+            /// package maintainer to update the package.
+            ///
+            /// You can specify the locale of the message in the form "ja=brewで更新してください".
+            /// If ALCOM supports the locale, it will show the corresponding message when the user selects that locale.
+            /// If no locale is specified, the message is assumed to be in English.
+            /// If messages for other locales are specified, an English message must also be provided.
+            value("updater-instruction-message", "UPDATER_INSTRUCTION_MESSAGE");
+            /// Suggests installing libxml2-legacy with pacman when Unity needs missing libxml2.so.2 on Linux.
+            /// Enabled by default except for non-x86_64 Linux targets, where it's not supported since pacman
+            /// installs libxml2-legacy for the target architecture but the Unity editor is x86_64 only.
+            /// can be disabled with --no-libxml2-arch-legacy-package.
+            ///
+            /// This checks if the repositories of pacman have libxml2-legacy like Arch Linux extra repository.
+            /// Package builds that are not for pacman should disable this.
+            flag("libxml2-arch-legacy-package").negatable();
+            /// Suggests installing the package that provides libxml2.so.2 with dnf, like libxml2_2.13 on Fedora,
+            /// when Unity needs missing libxml2.so.2 on Linux.
+            /// Enabled by default except for non-x86_64 Linux targets, where it's not supported since dnf
+            /// installs packages for the target architecture but the Unity editor is x86_64 only.
+            /// can be disabled with --no-libxml2-dnf-compat-package.
+            ///
+            /// This reads the metadata cache of dnf not to wait for downloading, so this suggests nothing
+            /// without the cache. Package builds that are not for dnf should disable this.
+            flag("libxml2-dnf-compat-package").negatable();
+            /// Embeds a .deb package that provides libxml2.so.2 as a symlink to libxml2.so.16,
+            /// for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This is offered only if dpkg manages libxml2.so.16.
+            flag("libxml2-deb-package").negatable();
+            /// Embeds a .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16,
+            /// for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This is offered only if rpm manages libxml2.so.16.
+            flag("libxml2-rpm-package").negatable();
+            /// Downloads, builds, and embeds libxml2.so.2 for Unity that needs missing libxml2.so.2 on Linux.
+            ///
+            /// This needs curl, tar with xz, make, and a C compiler for x86_64 Linux.
+            /// On other hosts, x86_64-linux-gnu-gcc is used by default or can be overridden with the CC_x86_64-unknown-linux-gnu environment variable.
+            /// To build without network access or with patched libxml2, set LIBXML2_13_SOURCE_TARBALL environment variable
+            /// to the source tarball of libxml2 that produces libxml2.so.2. If LIBXML2_13_SOURCE_TARBALL is set, curl won't be used.
+            flag("libxml2-bundled").negatable();
+            /// Enables devtools for ALCOM frontend.
+            ///
+            /// This allows debugging frontend with distribution build of ALCOM, but this is only for debugging
+            /// purposes. Please do not enable this feature for builds end-user uses.
+            flag("devtools").negatable();
+        },
+    ],
+    positionals: &[],
+};
+
 pub(super) struct Command {
-    /// Target triple (e.g. `universal-apple-darwin`, `x86_64-unknown-linux-gnu`).
-    ///
-    /// Defaults to the host triple.
-    #[arg(long)]
     target: Option<String>,
-
-    #[command(flatten)]
     profile: utils::BuildProfile,
-
-    /// Enable verbose cargo output.
-    #[arg(long)]
     verbose: bool,
-
-    #[command(flatten)]
     config: BuildConfig,
 }
 
+impl cli::Args for Command {
+    fn spec() -> &'static cli::Spec {
+        &SPEC
+    }
+
+    fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        let target: Option<String> = matches.value("target")?;
+        let target_triple = build_target(target.as_deref());
+        let x86_64_or_not_linux =
+            target_arch(target_triple) == "x86_64" || !target_triple.contains("-linux-");
+        let config = BuildConfig {
+            updater: matches.toggle("self-updater", true),
+            updater_instruction_message: matches.values("updater-instruction-message")?,
+            devtools: matches.toggle("devtools", false),
+            libxml2_arch_legacy_package: matches
+                .toggle("libxml2-arch-legacy-package", x86_64_or_not_linux),
+            libxml2_dnf_compat_package: matches
+                .toggle("libxml2-dnf-compat-package", x86_64_or_not_linux),
+            libxml2_deb_package: matches.toggle("libxml2-deb-package", false),
+            libxml2_rpm_package: matches.toggle("libxml2-rpm-package", false),
+            libxml2_bundled: matches.toggle("libxml2-bundled", false),
+        };
+        if config.updater && !config.updater_instruction_message.is_empty() {
+            return Err(cli::Error::usage(
+                "--updater-instruction-message requires --no-self-updater",
+            ));
+        }
+        Ok(Self {
+            target,
+            profile: utils::BuildProfile::from_matches(matches)?,
+            verbose: matches.flag("verbose"),
+            config,
+        })
+    }
+}
+
 // feature flags for alcom
-
-// see https://jwodder.github.io/kbits/posts/clap-bool-negate/ for negative option implementation
-#[derive(clap::Args)]
 struct BuildConfig {
-    #[arg(long = "no-self-updater", action = clap::ArgAction::SetFalse, hide = true)]
     updater: bool,
-    /// Enables self updater of ALCOM. Enabled by default. can be disabled with --no-self-updater.
-    ///
-    /// With this feature enabled, ALCOM will try to update itself when newer version is released.
-    /// When disabled with --no-self-updater, ALCOM still checks for updates but just let user know
-    /// newer version is published with optional instruction for your package manager specified with
-    /// --updater-instruction-message build option.
-    #[arg(long = "self-updater", overrides_with = "updater")]
-    _inv_updater: bool,
-
-    /// The message shown when a newer version of ALCOM is published.
-    ///
-    /// This message will be displayed after the short message indicating that a new version of ALCOM is available.
-    /// As of writing, the short message is "A new version of ALCOM is available."
-    /// It is recommended to include instructions on how to update ALCOM and how to ask the
-    /// package maintainer to update the package.
-    ///
-    /// You can specify the locale of the message in the form "ja=brewで更新してください".
-    /// If ALCOM supports the locale, it will show the corresponding message when the user selects that locale.
-    /// If no locale is specified, the message is assumed to be in English.
-    /// If messages for other locales are specified, an English message must also be provided.
-    #[arg(long, requires = "updater")]
     updater_instruction_message: Vec<String>,
-
-    /// Enables devtools for ALCOM frontend.
-    ///
-    /// This allows debugging frontend with distribution build of ALCOM, but this is only for debugging
-    /// purposes. Please do not enable this feature for builds end-user uses.
-    #[arg(long = "devtools", overrides_with = "_inv_devtools")]
     devtools: bool,
-    #[arg(long = "no-devtools", hide = true)]
-    _inv_devtools: bool,
+    libxml2_arch_legacy_package: bool,
+    libxml2_dnf_compat_package: bool,
+    libxml2_deb_package: bool,
+    libxml2_rpm_package: bool,
+    libxml2_bundled: bool,
 }
 
 impl crate::Command for Command {
@@ -193,6 +268,22 @@ fn build_cargo(
 
     if config.devtools {
         features.push("devtools");
+    }
+
+    if config.libxml2_arch_legacy_package {
+        features.push("libxml2-arch-legacy-package");
+    }
+    if config.libxml2_dnf_compat_package {
+        features.push("libxml2-dnf-compat-package");
+    }
+    if config.libxml2_deb_package {
+        features.push("libxml2-deb-package");
+    }
+    if config.libxml2_rpm_package {
+        features.push("libxml2-rpm-package");
+    }
+    if config.libxml2_bundled {
+        features.push("libxml2-bundled");
     }
 
     cmd.arg("--features").arg(features.iter().join(","));

@@ -28,7 +28,12 @@ import type React from "react";
 import { Suspense, useMemo } from "react";
 import { copyProject } from "@/app/_main/projects/manage/-copy-project";
 import { BackupProjectDialog } from "@/components/BackupProjectDialog";
-import { HNavBar, VStack } from "@/components/layout";
+import {
+	HNavBar,
+	HNavBarButton,
+	HNavBarElementSlot,
+	VStack,
+} from "@/components/layout";
 import { OpenUnityButton } from "@/components/OpenUnityButton";
 import { RemoveProjectDialog } from "@/components/RemoveProjectDialog";
 import { SetProjectDisplayNameDialog } from "@/components/SetProjectDisplayNameDialog";
@@ -66,7 +71,11 @@ import { type DialogContext, openSingleDialog } from "@/lib/dialog";
 import { tc } from "@/lib/i18n";
 import { nameFromPath } from "@/lib/os";
 import { toastSuccess, toastThrownError } from "@/lib/toast";
-import { compareUnityVersionString, parseUnityVersion } from "@/lib/version";
+import {
+	compareUnityVersionString,
+	parseUnityVersion,
+	unityMajorName,
+} from "@/lib/version";
 import { combinePackagesAndProjectDetails } from "./-collect-package-row-info";
 import { PackageListCard } from "./-package-list-card";
 import { PageContextProvider } from "./-page-context";
@@ -240,11 +249,13 @@ function UnityVersionSelector({
 	detailsResult,
 	requestChangeUnityVersion,
 	unityVersions,
+	className,
 }: {
 	disabled?: boolean;
 	detailsResult: UseQueryResult<TauriProjectDetails>;
 	requestChangeUnityVersion: (version: string) => void;
 	unityVersions?: TauriUnityVersions;
+	className?: string;
 }) {
 	const unityVersionNames = useMemo(() => {
 		if (unityVersions == null) return null;
@@ -315,7 +326,7 @@ function UnityVersionSelector({
 			value={detailsResult.data?.unity_str ?? undefined}
 			onValueChange={requestChangeUnityVersion}
 		>
-			<SelectTrigger className={"compact:h-10"}>
+			<SelectTrigger className={className}>
 				{detailsResult.status === "success" ? (
 					(detailsResult.data.unity_str ?? "unknown")
 				) : (
@@ -385,6 +396,14 @@ function MigrationCards({
 			detailsResult.unity_str,
 			unityVersionsResult.recommended_version,
 		) !== 0;
+	const isMigrationTo6000_0Recommended = detailsResult.unity[0] === 2022;
+	const is6000_0PatchMigrationRecommended =
+		detailsResult.unity[0] === 6000 &&
+		detailsResult.unity[1] === 0 &&
+		compareUnityVersionString(
+			detailsResult.unity_str,
+			unityVersionsResult.recommended_6000_0_version,
+		) !== 0;
 
 	const isChinaToInternationalMigrationRecommended =
 		parseUnityVersion(detailsResult.unity_str)?.chinaIncrement != null;
@@ -392,7 +411,9 @@ function MigrationCards({
 	return (
 		<>
 			{isMigrationTo2022Recommended && (
-				<SuggestMigrateTo2022Card
+				<SuggestMajorMigrationCard
+					currentUnity={unityMajorName(currentUnity)}
+					targetUnity={unityMajorName(unityVersionsResult.recommended_version)}
 					disabled={isLoading}
 					onMigrateRequested={() =>
 						requestChangeUnityVersion(
@@ -403,11 +424,41 @@ function MigrationCards({
 				/>
 			)}
 			{is2022PatchMigrationRecommended && (
-				<Suggest2022PatchMigrationCard
+				<SuggestPatchMigrationCard
+					unityMajor={unityMajorName(unityVersionsResult.recommended_version)}
 					disabled={isLoading}
 					onMigrateRequested={() =>
 						requestChangeUnityVersion(
 							unityVersionsResult.recommended_version,
+							true,
+						)
+					}
+				/>
+			)}
+			{isMigrationTo6000_0Recommended && (
+				<SuggestMajorMigrationCard
+					currentUnity={unityMajorName(currentUnity)}
+					targetUnity={unityMajorName(
+						unityVersionsResult.recommended_6000_0_version,
+					)}
+					disabled={isLoading}
+					onMigrateRequested={() =>
+						requestChangeUnityVersion(
+							unityVersionsResult.recommended_6000_0_version,
+							true,
+						)
+					}
+				/>
+			)}
+			{is6000_0PatchMigrationRecommended && (
+				<SuggestPatchMigrationCard
+					unityMajor={unityMajorName(
+						unityVersionsResult.recommended_6000_0_version,
+					)}
+					disabled={isLoading}
+					onMigrateRequested={() =>
+						requestChangeUnityVersion(
+							unityVersionsResult.recommended_6000_0_version,
 							true,
 						)
 					}
@@ -429,17 +480,31 @@ function MigrationCards({
 	);
 }
 
-function SuggestMigrateTo2022Card({
+function SuggestMajorMigrationCard({
+	currentUnity,
+	targetUnity,
 	disabled,
 	onMigrateRequested,
 }: {
+	currentUnity: string;
+	targetUnity: string;
 	disabled?: boolean;
 	onMigrateRequested: () => void;
 }) {
 	return (
 		<Card className={"shrink-0 p-2 flex flex-row items-center compact:p-1"}>
 			<p className="cursor-pointer py-1.5 font-bold grow-0 shrink overflow-hidden whitespace-normal text-sm pl-2">
-				{tc("projects:manage:suggest unity migration")}
+				{
+					<>
+						Note! You're using a beta version of ALCOM. This migration warning
+						might be shown for versions that are in beta in VRChat at that time.
+						<br />
+					</>
+				}
+				{tc("projects:manage:suggest unity migration", {
+					currentUnity,
+					targetUnity,
+				})}
 			</p>
 			<div className={"grow shrink-0 w-2"} />
 			<Button
@@ -453,17 +518,19 @@ function SuggestMigrateTo2022Card({
 	);
 }
 
-function Suggest2022PatchMigrationCard({
+function SuggestPatchMigrationCard({
+	unityMajor,
 	disabled,
 	onMigrateRequested,
 }: {
+	unityMajor: string;
 	disabled?: boolean;
 	onMigrateRequested: () => void;
 }) {
 	return (
 		<Card className={"shrink-0 p-2 flex flex-row items-center compact:p-1"}>
 			<p className="cursor-pointer py-1.5 font-bold grow-0 shrink overflow-hidden whitespace-normal text-sm pl-2">
-				{tc("projects:manage:suggest unity patch migration")}
+				{tc("projects:manage:suggest unity patch migration", { unityMajor })}
 			</p>
 			<div className={"grow shrink-0 w-2"} />
 			<Button
@@ -528,21 +595,20 @@ function ProjectViewHeader({
 				<>
 					<Tooltip>
 						<TooltipTrigger asChild>
-							<Button
-								className={"compact:h-10"}
+							<HNavBarButton
 								variant={"ghost"}
-								size={"sm"}
+								size={"icon"}
 								onClick={() => history.back()}
 							>
 								<ArrowLeft className={"w-5 h-5"} />
-							</Button>
+							</HNavBarButton>
 						</TooltipTrigger>
 						<TooltipContent>
 							{tc("projects:manage:tooltip:back to projects")}
 						</TooltipContent>
 					</Tooltip>
 
-					<div className={"pl-2 space-y-0 shrink min-w-0 compact:pl-0"}>
+					<div className={"pl-2 space-y-0 shrink min-w-0 compact:pl-0 -my-0.5"}>
 						<p className="cursor-pointer font-bold grow-0 whitespace-pre mb-0 leading-tight">
 							{projectName}
 						</p>
@@ -573,12 +639,14 @@ function ProjectViewHeader({
 							{tc("projects:manage:unity version")}
 						</p>
 						<div className={"flex"}>
-							<UnityVersionSelector
-								disabled={isLoading}
-								detailsResult={detailsResult}
-								unityVersions={unityVersionsResult.data}
-								requestChangeUnityVersion={requestChangeUnityVersion}
-							/>
+							<HNavBarElementSlot>
+								<UnityVersionSelector
+									disabled={isLoading}
+									detailsResult={detailsResult}
+									unityVersions={unityVersionsResult.data}
+									requestChangeUnityVersion={requestChangeUnityVersion}
+								/>
+							</HNavBarElementSlot>
 						</div>
 					</div>
 					<div className={"grow-0 shrink-0 w-max"}>
@@ -777,20 +845,21 @@ function ProjectButton({
 	return (
 		<DropdownMenu>
 			<div className={"flex divide-x"}>
-				<OpenUnityButton
-					projectPath={projectPath}
-					unityVersion={unityVersion}
-					unityRevision={unityRevision}
-					className={"rounded-r-none pl-4 pr-3 compact:h-10"}
-				/>
-				<DropdownMenuTrigger
-					asChild
-					className={"rounded-l-none pl-2 pr-2 compact:h-10"}
-				>
-					<Button>
-						<ChevronDown className={"w-4 h-4"} />
-					</Button>
-				</DropdownMenuTrigger>
+				<HNavBarElementSlot>
+					<OpenUnityButton
+						projectPath={projectPath}
+						unityVersion={unityVersion}
+						unityRevision={unityRevision}
+						className={"rounded-r-none"}
+					/>
+				</HNavBarElementSlot>
+				<HNavBarElementSlot>
+					<DropdownMenuTrigger asChild className={"rounded-l-none"}>
+						<Button>
+							<ChevronDown className={"w-4 h-4"} />
+						</Button>
+					</DropdownMenuTrigger>
+				</HNavBarElementSlot>
 			</div>
 			<DropdownMenuContent>
 				<DropdownMenuContentBody

@@ -70,7 +70,7 @@ struct UnityEditorWindow {
 }
 
 pub(crate) struct UnityRuntimeCache {
-    system: System,
+    system: Option<System>,
     refreshed_at: Option<Instant>,
     editor_windows: Vec<UnityEditorWindow>,
 }
@@ -79,6 +79,7 @@ pub(crate) async fn start_command(
     name: &OsStr,
     path: &OsStr,
     args: &[&OsStr],
+    _options: &crate::os::StartOptions,
 ) -> std::io::Result<()> {
     // prepare
     let mut cmd_args = Vec::new();
@@ -193,7 +194,9 @@ pub(crate) fn is_locked(path: &Path) -> io::Result<bool> {
 impl UnityRuntimeCache {
     pub(crate) fn new() -> Self {
         Self {
-            system: System::new(),
+            system: System::new()
+                .inspect_err(|e| log::error!("System::new failed with {e}"))
+                .ok(),
             refreshed_at: None,
             editor_windows: Vec::new(),
         }
@@ -257,7 +260,11 @@ impl UnityRuntimeCache {
     }
 
     fn refresh(&mut self, now: Instant) -> io::Result<()> {
-        let processes = crate::unity_process::refresh_unity_processes(&mut self.system);
+        let processes = if let Some(ref mut system) = self.system {
+            crate::unity_process::refresh_unity_processes(system)
+        } else {
+            vec![]
+        };
         let editor_windows = find_unity_editor_windows(processes);
         self.refreshed_at = Some(now);
 
@@ -513,8 +520,47 @@ pub fn initialize(_: tauri::AppHandle) {
     // nothing to initialize
 }
 
+pub(crate) fn apply_start_options(
+    _command: &mut std::process::Command,
+    _options: &crate::os::StartOptions,
+) {
+}
+
 pub fn is_noexec(_path: &Path) -> bool {
     false
+}
+
+pub(crate) fn is_read_only_mount(path: &Path) -> bool {
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Storage::FileSystem::{
+        FILE_FLAG_BACKUP_SEMANTICS, GetVolumeInformationByHandleW,
+    };
+    use windows::Win32::System::SystemServices::FILE_READ_ONLY_VOLUME;
+
+    // Opening follows mounted folders, junctions, and symbolic links to the actual volume,
+    // and std converts long paths to verbatim paths.
+    // FILE_FLAG_BACKUP_SEMANTICS is required to open directories.
+    let Ok(directory) = OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
+        .open(path)
+    else {
+        return false;
+    };
+    let mut flags = 0u32;
+    let result = unsafe {
+        GetVolumeInformationByHandleW(
+            HANDLE(directory.as_raw_handle()),
+            None,
+            None,
+            None,
+            Some(&mut flags),
+            None,
+        )
+    };
+    result.is_ok() && flags & FILE_READ_ONLY_VOLUME != 0
 }
 
 #[cfg(test)]

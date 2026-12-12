@@ -22,6 +22,10 @@ pub struct GuiConfig {
     pub window_size: WindowSize,
     #[serde(default)]
     pub fullscreen: bool,
+    /// The position of the main window in OS-native desktop coordinates.
+    /// See [`WindowPosition`] for details.
+    #[serde(default)]
+    pub window_position: Option<WindowPosition>,
     #[serde(default = "language_default")]
     pub language: String,
     #[serde(default = "theme_default")]
@@ -47,7 +51,7 @@ pub struct GuiConfig {
     pub gui_compact: bool,
     #[serde(default = "project_view_mode_default")]
     pub project_view_mode: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unity_hub_access_method")]
     pub unity_hub_access_method: UnityHubAccessMethod,
     // last element is the most recent one
     // 8 paths are saved
@@ -63,6 +67,33 @@ pub struct GuiConfig {
     /// The lastly used template, this will be the initially selected template
     #[serde(default)]
     pub last_used_template: Option<String>,
+    #[serde(default, deserialize_with = "libxml2_missing_action")]
+    pub libxml2_missing_action: Libxml2MissingAction,
+}
+
+/// What to do when Unity needs libxml2.so.2 which is missing on Linux.
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Serialize, Deserialize, Default, specta::Type)]
+pub enum Libxml2MissingAction {
+    /// Shows the dialog with the ways to fix
+    #[default]
+    Ask,
+    /// Launches Unity with the libxml2.so.2 bundled with ALCOM
+    UseBundled,
+    /// Launches Unity without doing anything
+    Ignore,
+}
+
+fn libxml2_missing_action<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Libxml2MissingAction, D::Error> {
+    // Any broken value falls back to Ask so that users can choose again
+    Ok(
+        match serde_json::Value::deserialize(deserializer)?.as_str() {
+            Some("UseBundled") => Libxml2MissingAction::UseBundled,
+            Some("Ignore") => Libxml2MissingAction::Ignore,
+            _ => Libxml2MissingAction::Ask,
+        },
+    )
 }
 
 #[derive(Copy, Clone, Debug, Serialize, Deserialize, Default, specta::Type)]
@@ -72,6 +103,18 @@ pub enum UnityHubAccessMethod {
     ReadConfig,
     /// Launches headless Unity Hub in background
     CallHub,
+    /// Calls the standalone Unity CLI
+    CallCli,
+}
+
+fn unity_hub_access_method<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<UnityHubAccessMethod, D::Error> {
+    Ok(match String::deserialize(deserializer)?.as_str() {
+        "CallHub" => UnityHubAccessMethod::CallHub,
+        "CallCli" => UnityHubAccessMethod::CallCli,
+        _ => UnityHubAccessMethod::default(),
+    })
 }
 
 impl Default for GuiConfig {
@@ -81,6 +124,7 @@ impl Default for GuiConfig {
             hide_local_user_packages: false,
             window_size: WindowSize::default(),
             fullscreen: false,
+            window_position: None,
             language: language_default(),
             theme: theme_default(),
             backup_format: backup_default(),
@@ -93,11 +137,12 @@ impl Default for GuiConfig {
             gui_animation: true,
             gui_compact: gui_compact_default(),
             project_view_mode: project_view_mode_default(),
-            unity_hub_access_method: UnityHubAccessMethod::ReadConfig,
+            unity_hub_access_method: UnityHubAccessMethod::default(),
             recent_project_locations: Vec::new(),
             exclude_vpm_packages_from_backup: false,
             favorite_templates: vec![],
             last_used_template: None,
+            libxml2_missing_action: Libxml2MissingAction::default(),
         }
     }
 }
@@ -188,4 +233,17 @@ impl Default for WindowSize {
             height: 800,
         }
     }
+}
+
+/// The position of the top-left corner of the window frame (outer position)
+/// in OS-native desktop coordinates, similar to Firefox's "desktop pixels".
+///
+/// - Windows: physical pixels, since there is no single logical coordinate
+///   space across monitors with different scale factors.
+/// - macOS: points (logical pixels), which is the native global coordinate space.
+/// - Linux (X11): GDK (logical) pixels, which use a single scale factor for all monitors.
+#[derive(Copy, Clone, Debug, Serialize, Deserialize)]
+pub struct WindowPosition {
+    pub x: f64,
+    pub y: f64,
 }

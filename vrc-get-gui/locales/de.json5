@@ -6,6 +6,7 @@
     "general:loading...": "Laden...",
     "general:name": "Name",
     "general:version": "Version",
+    "general:unity version": "Unity-Version",
     "general:packages": "Pakete",
     "general:source": "Quelle",
     "general:project-path": "Projektpfad", // for labels like table label
@@ -21,6 +22,8 @@
     "general:button:select": "Auswählen",
     "general:button:open location": "Pfad öffnen",
     "general:button:continue": "Weiter",
+    "general:button:check installation": "Installation prüfen",
+    "general:button:copy": "Kopieren",
 
     // Used in place of date part but not known
     "general:unknown date": "Unbekanntes Datum",
@@ -79,6 +82,12 @@
     "setup:unity-hub:detection failed description": "Bitte klicke die \"Prüfe Installation\" Schaltfläche um die Unity Hub Installation zu erkennen. Funktioniert dies nicht, kann ALCOM deine Unity Hub Installation nicht erkennen. Bitte definiere den Unity Hub-Pfad manuell.",
     "setup:unity-hub:not found": "Unity Hub nicht gefunden.",
 
+    "setup:steps card:Unity": "Unity",
+    "setup:unity:heading": "Installiere Unity",
+    "setup:unity:unity required": "Unity wird benötigt, um Projekte zu öffnen und zu bearbeiten.",
+    "setup:unity:installed": "Unity {{unity}} ist installiert.",
+    "setup:unity:other versions": "Falls du weitere Unity-Versionen benötigst, z. B. für Projekte außerhalb von VRChat, kannst du diese jederzeit über Unity Hub installieren.",
+
     "setup:steps card:ProjectPath": "Speicherpfad",
     "setup:project-path:heading": "Projekt Speicherpfad",
     "setup:project-path:description": "Über ALCOM erstellte Projekte werden hier gespeichert.<br/>Dies kann später in den Einstellungen geändert werden.",
@@ -92,6 +101,7 @@
     "setup:steps card:SystemSetting": "System", //Needed truncation of "Config" to fit properly
     "setup:system-setting:heading": "System Einstellungen",
     "setup:system-setting:vcc scheme description": "Du kannst ALCOM statt VCC für vcc:// Links registrieren, um Paketquellen direkt hinzuzufügen. ALCOM und VCC teilen die gleiche Paketquellen-Liste, diese Einstellung erlaubt schnelleres Hinzufügen von Paketlisten ohne VCC öffnen zu müssen.",
+    "setup:system-setting:vcc and alcom scheme description": "Du kannst ALCOM für vcc:// und alcom:// Protokollaufrufe verwenden, um Paketquellen hinzuzufügen.",
     "setup:system-setting:macos bug message": "Für MacOS muss nichts weiter eingestellt werden. (Du solltest diese Seite nicht sehen, dies ist ein Bug. Bitte melde uns dies.)",
     "setup:system-setting:hostname-with-non-ascii": "Du verwendest nicht-ASCII Zeichen im Hostnamen (PC Name). <br/>Dies könnte zu Problemen mit neueren Unity Versionen führen.<br/>Es wird empfohlen deinen Hostnamen zu ASCII-Zeichen zu ändern.",
 
@@ -102,8 +112,20 @@
 
 // Side Bar
     "sidebar:bad hostname": "Ungültiger Hostname",
+
     "sidebar:dialog:bad hostname": "Es gibt Probleme mit dem Hostnamen",
     "sidebar:dialog:bad hostname description": "Du verwendest nicht-ASCII Zeichen im Hostnamen (PC Name). <br/>Dies könnte zu Problemen mit neueren Unity Versionen führen.<br/>Es wird empfohlen deinen Hostnamen zu Alphanumerischen Zeichen zu ändern.",
+
+    "sidebar:unity not installed": "Unity ist nicht installiert",
+
+    "sidebar:dialog:unity not installed": "Unity ist nicht installiert",
+    "sidebar:dialog:unity not installed description": "Unity wird benötigt, um Projekte zu öffnen und zu bearbeiten, aber es wurde keine Unity-Installation gefunden.",
+    "sidebar:dialog:vrchat recommends unity": "Für VRChat wird Unity {{unity}} empfohlen.",
+    "sidebar:dialog:install with unity hub": "Installiere diese Version über Unity Hub und klicke nach Abschluss der Installation auf \"Installation prüfen\".",
+    "sidebar:dialog:unity hub not found": "Unity Hub wurde nicht gefunden. Unity Hub wird benötigt, um Unity zu installieren. Bitte installiere es zuerst, falls noch nicht geschehen.",
+    "sidebar:toast:unity found": "Unity-Installation gefunden.",
+
+    "sidebar:update alcom": "ALCOM aktualisieren",
 
     "sidebar:toast:version copied": "Versionsnummer kopiert",
 
@@ -166,8 +188,9 @@
     "projects:toast:unity window not found": "Kein Unity Fenster für dieses Projekt gefunden.",
     "projects:toast:bring unity to front unsupported": "Das Hervorholen eines Unity-Fensters wird auf dieser Plattform nicht unterstützt.",
     "projects:dialog:unity not found": "Unity wurde nicht gefunden",
-    "projects:dialog:unity version of the project not found": "Dieses Projekt verwendet Unity {{unity}}, welches nicht installiert ist.<br>Bitte installiere Unity {{unity}} über Unity Hub und starte ALCOM neu.",
+    "projects:dialog:unity version of the project not found": "Dieses Projekt verwendet Unity {{unity}}, welches nicht installiert ist.<br>Bitte installiere Unity {{unity}} über Unity Hub und klicke nach Abschluss der Installation auf \"Installation prüfen\".",
     "projects:dialog:open unity hub": "Öffne Unity Hub",
+    "projects:dialog:unity still not found": "Unity {{unity}} wurde noch nicht gefunden. Falls die Installation noch läuft, versuche es nach deren Abschluss erneut.",
     "projects:dialog:select unity header": "Wähle Unity",
     "projects:dialog:multiple unity found": "Es wurden mehrere Unity Installationen mit dieser Version gefunden.",
     "projects:dialog:keep using this version": "Diese Version weiterhin verwenden",
@@ -177,6 +200,30 @@
     "projects:dialog:unity not found but international found": "Internationale Unity-Version gefunden",
     "projects:dialog:unity version of the project not found but international found": "Die Unity Version {{expectedUnity}}, welche für dieses Projekt verwendet wurde, konnte nicht gefunden werden.<br>Allerdings konnten wir die internationale Unity-Version {{internationalUnity}} finden.<br>Möchtest du diese für das Projekt verwenden?",
     "projects:dialog:use international version": "Verwende Internationale Unity-Version",
+    "projects:dialog:rosetta required": "Rosetta 2 wird benötigt",
+    "projects:dialog:rosetta required description": "Diese Unity-Version benötigt Rosetta 2, aber Rosetta 2 ist nicht installiert.<br>Ohne Rosetta 2 friert Unity beim Öffnen des Projekts ein.",
+    "projects:dialog:rosetta still not installed": "Rosetta 2 ist noch nicht installiert. Falls die Installation noch läuft, versuche es nach deren Abschluss erneut.",
+    "projects:dialog:install rosetta": "Rosetta 2 installieren",
+    "projects:dialog:continue without unity dependency": "Trotzdem fortfahren",
+    "projects:dialog:libxml2 required": "libxml2.so.2 wird benötigt",
+    "projects:dialog:libxml2 required description": "Diese Unity-Version benötigt libxml2.so.2, die aber nicht installiert ist, da aktuelle Linux-Distributionen auf libxml2.so.16 umgestiegen sind.<br>Eine der folgenden Lösungen kann helfen:",
+    "projects:dialog:libxml2 required description without workarounds": "Diese Unity-Version benötigt libxml2.so.2, die aber nicht installiert ist, da aktuelle Linux-Distributionen auf libxml2.so.16 umgestiegen sind.<br>ALCOM kennt für dein System keine passende Lösung.",
+    "projects:dialog:libxml2 still not installed": "libxml2.so.2 ist noch nicht installiert. Bitte versuche es nach dem Ausführen des Befehls erneut.",
+    "projects:dialog:libxml2 install package title": "{{package}} installieren",
+    "projects:dialog:libxml2 install package": "Installiere das Paket {{package}}, das libxml2.so.2 bereitstellt, indem du den folgenden Befehl in einem Terminal ausführst:",
+    "projects:dialog:libxml2 symlink deb package title": "Symlink-deb-Paket installieren",
+    "projects:dialog:libxml2 symlink rpm package title": "Symlink-rpm-Paket installieren",
+    "projects:dialog:libxml2 symlink package": "Installiere ein kleines Paket, das libxml2.so.16 als libxml2.so.2 verfügbar macht.<br>Anders als ein manuell erstellter Symlink kann dein Paketmanager es nachverfolgen und wieder entfernen.",
+    "projects:dialog:button:save package": "Paket speichern",
+    "projects:dialog:libxml2 install saved package": "Führe den folgenden Befehl in einem Terminal aus, um das gespeicherte Paket zu installieren:",
+    "projects:dialog:libxml2 bundled title": "Mit ALCOM mitgelieferte libxml2 verwenden",
+    "projects:dialog:libxml2 bundled": "Verwendet die mit ALCOM mitgelieferte libxml2.so.2, falls sie fehlt.<br>Dafür sind keine Administratorrechte nötig, es funktioniert aber nur, wenn du Unity aus ALCOM heraus öffnest.<br>Du kannst dies später in den Einstellungen deaktivieren.",
+    "projects:dialog:libxml2 bundled warning": "Die mitgelieferte libxml2 ist eine ältere Version (2.13) und enthält möglicherweise nicht die neuesten Sicherheitskorrekturen.",
+    "projects:dialog:button:use bundled libxml2": "Mitgelieferte libxml2 verwenden",
+    "projects:dialog:libxml2 create symlink title": "Symlink manuell erstellen",
+    "projects:dialog:libxml2 create symlink": "Mache libxml2.so.16 als libxml2.so.2 verfügbar, indem du den folgenden Befehl in einem Terminal ausführst:",
+    "projects:dialog:button:always continue": "Fortfahren und nicht mehr fragen",
+    "projects:toast:command copied": "Der Befehl wurde kopiert.",
     "projects:toast:invalid project unity version": "Wir konnten keine gültige Unity Installation finden",
     "projects:toast:loading unity from unity hub": "Lade Unity von Unity Hub...",
     "projects:toast:match version unity not found": "Unity Version {{unity}} nicht gefunden. Bitte installiere diese oder füge sie in den Einstellungen hinzu.",
@@ -199,15 +246,17 @@
     "projects:toast:project migrated": "Projekt erfolgreich migriert",
 
     "projects:dialog:backup header": "Backup erstellen",
-    "projects:dialog:creating backup...": "Erstelle Backup, bitte warten...",
+    "projects:dialog:creating backup of...": "Erstelle Backup von <b>{{name}}</b> ...",
     "projects:dialog:proceed k/n": "Verarbeite {{count}}/{{total}} Einträge",
     "projects:toast:backup canceled": "Backup abgebrochen",
-    "projects:toast:backup succeeded": "Backup erfolgreich erstellt",
+    "projects:toast:backup succeeded with name": "Backup von {{name}} erfolgreich erstellt.",
 
     "projects:dialog:warn removing project": "Du bist dabei, das Projekt <b>{{name}}</b> zu entfernen. Bist du sicher?",
     "projects:button:remove from list": "Von Liste entfernen",
-    "projects:button:remove directory": "Dauerhaft löschen",
-    "projects:dialog:removing...": "Entferne Projekt...",
+    "projects:button:remove directory": "Ordner löschen",
+    "projects:button:retry remove directory": "Löschen erneut versuchen",
+    "projects:dialog:remove directory failed description": "Der Projektordner <b>{{name}}</b> konnte nicht in den Papierkorb verschoben werden.<br>Einige Dateien wurden möglicherweise bereits entfernt.",
+    "projects:dialog:removing project...": "Entferne Projekt <b>{{name}}</b> ...",
     "projects:toast:project removed": "Projekt erfolgreich entfernt",
 
     "projects:set project display name": "Anzeigenamen setzen",
@@ -236,16 +285,17 @@
     "projects:manage:suggest resolve": "Das Projekt benötigt Pakete, welche nicht installiert sind. Es wird empfohlen diese zu installieren.",
     "projects:manage:button:resolve": "Pakete installieren",
 
-    "projects:manage:suggest unity migration": "Das Projekt verwendet Unity 2019, welches nicht mehr vom VRChat SDK unterstützt wird. Es wird empfohlen zu Unity 2022 zu migrieren.",
-    "projects:manage:suggest unity patch migration": "Das Projekt verwendet einen älteren Unity 2022 patch. VRChat empfiehlt zu einer neueren Version von Unity 2022 zu migrieren.",
+    "projects:manage:suggest unity migration": "Das Projekt verwendet Unity {{currentUnity}}, welches nicht mehr vom VRChat SDK unterstützt wird. Es wird empfohlen zu Unity {{targetUnity}} zu migrieren.",
+    "projects:manage:suggest unity patch migration": "Das Projekt verwendet einen älteren Unity {{unityMajor}} patch. VRChat empfiehlt zu einer neueren Version von Unity {{unityMajor}} zu migrieren.",
     "projects:manage:suggest unity china to international migration": "Dieses Projekt verwendet die Chinesische Version von Unity. Für die beste Kompatibilität mit VRChat empfehlen wir die Internationale Version.",
     "projects:manage:button:unity migrate": "Migriere Projekt",
 
     "projects:manage:manage packages": "Pakete verwalten",
     "projects:manage:hidden packages": "Versteckte Pakete",
     "projects:manage:tooltip:refresh packages": "Pakete aktualisieren",
-    "projects:manage:button:upgrade all": "Alle aktualisieren",
     "projects:manage:button:upgrade all stable": "Alle aktualisieren (Stabil)",
+    "projects:manage:button:upgrade all non-breaking": "Alle aktualisieren (Ohne Hauptversion)",
+    "projects:manage:button:upgrade all prerelease": "Alle aktualisieren (Inkl. Vorschau)",
     "projects:manage:button:reinstall all": "Alle Pakete neu installieren",
     "projects:manage:button:package filters": "Paketquellen filtern",
     "projects:manage:menu:repository filter": "Paketquellen",
@@ -268,8 +318,9 @@
     "projects:manage:menuitem:see documentation": "Dokumentation anzeigen",
     // note for translators: this key is used for button for installing or upgrading to the latest version of selected packages.
     //     It might be better to write both upgrade and latest depending on the language I think.
-    "projects:manage:button:install selected latest": "Installieren",
     "projects:manage:button:install selected stable latest": "Installieren (Nur Stabile Versionen)",
+    "projects:manage:button:install selected non-breaking": "Installieren (Ohne Hauptversion)",
+    "projects:manage:button:install selected prerelease": "Installieren (Inkl. Vorschau)",
     "projects:manage:button:reinstall selected": "Neu installieren",
     "projects:manage:button:uninstall selected": "Deinstallieren",
     "projects:manage:button:clear selection": "Auswahl aufheben",
@@ -316,12 +367,11 @@
 
     "projects:manage:dialog:unity migrate header": "Unity Migration",
     "projects:dialog:migrate unity2022 patch description": "Das Projekt wird zu Unity {{unity}} migriert.",
-    "projects:manage:dialog:exact version unity not found for patch migration description": "Wir konnten nicht die genaue Unity 2022 Version finden. <br>Bitte installiere Unity {{unity}} über Unity Hub und starte ALCOM neu.",
-    "projects:manage:dialog:unity migrate finalizing...": "Starte Unity 2022 im Hintergrund, um die Migration abzuschließen...",
-    "projects:toast:unity migrate failed by unity not found": "Fehler beim Migrieren: Unity 2022 nicht gefunden",
-    "projects:toast:unity migration finalize failed by unity not found": "Fehler beim Abschluss der Migration: Unity 2022 nicht gefunden",
-    "projects:toast:unity migrated": "Das Projekt wurde zu Unity 2022 migriert",
+    "projects:manage:dialog:exact version unity not found for patch migration description": "Wir konnten die empfohlene Version von Unity {{unityMajor}} für die Patch-Migration nicht finden.<br>Bitte installiere Unity {{unity}} über Unity Hub und klicke nach Abschluss der Installation auf \"Installation prüfen\".",
+    "projects:manage:dialog:unity migrate finalizing...": "Starte Unity {{unityMajor}} im Hintergrund, um die Migration abzuschließen...",
+    "projects:toast:unity migrated": "Das Projekt wurde zu Unity {{unityMajor}} migriert",
 
+    "projects:manage:dialog:confirm changes header": "Änderungen anwenden",
     "projects:manage:dialog:confirm changes description": "Du bist dabei, die folgenden Änderungen vorzunehmen",
     "projects:manage:dialog:note breaking changes": "Einige Pakete haben inkompatible Änderungen. <br/>Deine Assets, Einstellungen und Tools in diesem Projekt sind hiermit möglicherweise inkompatibel. <br/>Prüfe Kompatibilität und upgrade auf eigene Gefahr.",
     "projects:manage:dialog:note incompatibility": "Es besteht Inkompatibilität zu anderen Paketen. <br/>Bei Nutzung kommt es möglicherweise zu Fehlermeldungen. <br/>Prüfe die Kompatibilität und upgrade alle Pakete, oder fahre auf eigene Gefahr fort.",
@@ -343,7 +393,6 @@
     "projects:manage:dialog:files and directories are removed as legacy": "Die folgenden veralteten Daten und Verzeichnisse werden entfernt",
     "projects:manage:dialog:packages installed in the following directories will be removed": "Pakete die in diesem Verzeichnis installiert sind werden entfernt.",
     "projects:manage:button:see changelog": "Changelog anzeigen",
-    "projects:manage:button:apply changes": "Änderungen anwenden",
     "projects:manage:button:apply": "Anwenden",
 
     "projects:manage:dialog:missing dependencies": "Einige Pakete wurden nicht gefunden",
@@ -407,7 +456,6 @@
     "vpm repositories:dialog:adding repositories...": "Füge Paketquellen hinzu...",
 
     "packages:user packages": "Eigene Pakete",
-    "user packages:version": "Version",
     "user packages:path": "Pfad",
     "user packages:button:add package": "Paket hinzufügen",
     "user packages:tooltip:remove package": "Paket entfernen",
@@ -441,11 +489,10 @@
     "templates:dialog:edit template": "Vorlage bearbeiten",
     "templates:dialog:create template": "Vorlage erstellen",
     "templates:dialog:general information": "Allgemeine Informationen",
+    "templates:dialog:name placeholder": "Deine neue Vorlage",
     "templates:dialog:base template": "Referenz-Vorlage",
-    "templates:dialog:unity version": "Unity-Version",
     "templates:dialog:any version": "Beliebige Version",
     "templates:dialog:any unity specified version": "Beliebiges Unity {{version}}",
-    "templates:dialog:version": "Version",
     "templates:dialog:unitypackages": "UnityPackages",
     "templates:dialog:no unitypackages": "Keine UnityPackages",
     "templates:dialog:remove template": "Vorlage löschen",
@@ -460,7 +507,7 @@
     "templates:dialog:template name with name change": "Vorlage <b>{{name}}</b> (Umbenannt zu <b>{{new_name}}</b>)",
     "templates:dialog:confirm update information": "Importierte Version aktualisiert auf <b>{{new_update}}</b> (vorherige Version <b>{{old_update}})</b>",
     "templates:dialog:button:override templates": "Aktualisiere {{count}} Vorlagen",
-    "template:toast:removed": "Template entfernt",
+    "templates:toast:removed": "Template entfernt",
 
 
 // Settings Page
@@ -481,19 +528,30 @@
     "settings:button:reload unity from unity hub": "Über Unity Hub erkennen",
     "settings:tooltip:reload unity from unity hub": "Die Erkennung aller Unity Installationen über das Unity Hub kann einen Moment dauern.",
     "settings:button:add unity": "Unity hinzufügen",
-    "settings:unity:version": "Version",
     "settings:unity:path": "Pfad",
     "settings:unity:source:unity hub": "Unity Hub",
     "settings:unity:source:manual": "Benutzerdefiniert",
     "settings:toast:not unity": "Ungültige Unity-Datei",
     "settings:toast:unity already added": "Ausgewähltes Unity bereits vorhanden",
     "settings:toast:unity added": "Unity erfolgreich hinzugefügt!",
-    "settings:use legacy unity hub loading": "Verwende alte Unity Hub Installationserkennung",
-    "settings:use legacy unity hub loading description": "Die alte Installationserkennung ist möglicherweise zuverlässiger, benötigt aber wesentlich mehr Zeit.<br/>Diese alte Methode wird in Zukunft entfernt, bitte melde Probleme über 'Fehler melden' weiter unten.",
+    "settings:unity hub access method": "Unity Lademethode",
+    "settings:unity hub access method description": "Wie soll ALCOM die Liste der Unity Installationen abrufen?",
+    "settings:unity hub access method:read config": "Unity Hub Konfigurationsdaten lesen",
+    "settings:unity hub access method:call hub": "Unity Hub im Hintergrund starten",
+    "settings:unity hub access method:call cli": "Unity CLI verwenden",
+    "settings:unity hub access method:warning:call hub": "Unity Hub zu starten dauert etwas länger. Diese Option wird in der Zukunft möglicherweise entfernt.<br/>Solltest du diese Methode benutzen weil es Probleme beim Lesen der Konfigurationsdaten gibt, melde das bitte den Entwicklern. (Fehler Melden, weiter unten.)",
+    "settings:unity hub access method:warning:call cli": "Um Unity CLI zu verwenden, muss diese neben Unity Hub installiert sein. Diese Option wird in der Zukunft möglicherweise entfernt.<br/>Solltest du diese Methode benutzen weil es Probleme beim Lesen der Konfigurationsdaten gibt, melde das bitte den Entwicklern. (Fehler Melden, weiter unten.)",
+    "settings:unity cli path": "Unity CLI Pfad",
+    "settings:unity cli not found": "Unity CLI nicht gefunden",
 
     "settings:default unity arguments": "Standard-Befehlszeilenparameter von Unity",
     "settings:default unity arguments description": "Diese Befehlzeilenparameter werden benutzt wenn Unity über ALCOM geöffnet wird.",
     "settings:dialog:default launch arguments": "Standard-Befehlszeilenparameter von Unity bearbeiten",
+    "settings:libxml2 missing action": "Wenn libxml2.so.2 fehlt",
+    "settings:libxml2 missing action description": "Ältere Unity-Versionen benötigen libxml2.so.2, die aktuelle Linux-Distributionen nicht mehr bereitstellen.<br>Diese Einstellung legt fest, was ALCOM tut, wenn sie fehlt.",
+    "settings:libxml2 missing action:ask": "Jedes Mal fragen",
+    "settings:libxml2 missing action:use bundled": "Mit ALCOM mitgelieferte libxml2.so.2 verwenden",
+    "settings:libxml2 missing action:ignore": "Unity ohne weitere Maßnahmen öffnen",
 
     "settings:project management": "Projektmanagement",
 
@@ -577,8 +635,11 @@
 
     "settings:use alcom for vcc scheme": "Benutze ALCOM für das <code>vcc:</code> Protokoll",
     "settings:use vcc scheme description": "Das <code>vcc:</code> Protokoll wird verwendet, um VCC-Paketlisten direkt vom Browser aus hinzufügen zu können.<br>Als alternative zu VCC kann ALCOM diese Anfragen annehmen.<br>Wenn aktiviert, wird ALCOM das <code>vcc:</code> Protokoll beim start registrieren.<br>Wird VCC (neu)installiert oder geupdated, starte ALCOM neu oder klicke auf die Schaltfläche um die Registrierung wiederherzustellen.",
+    "settings:register vcc and alcom scheme handlers": "Registriere <code>vcc:</code> und <code>alcom:</code> Protokolle",
+    "settings:register vcc and alcom scheme handlers description": "Die <code>vcc:</code> und <code>alcom:</code> Protokolle werden verwendet um Paketquellen direkt über links im Browser zu importieren.<br>Für diesen Zweck kann ALCOM verwendet werden.<br>Ist dies aktiviert, wird ALCOM die <code>vcc:</code> und <code>alcom:</code> Protokolle beim Start registrieren.",
     "settings:register vcc scheme now": "Registrierung jetzt ausführen",
     "settings:toast:vcc scheme installed": "ALCOM wurde als Programm für <code>vcc:</code> Links registriert.",
+    "settings:toast:vcc and alcom scheme installed": "ALCOM wurde für das <code>vcc:</code> und <code>alcom:</code> Protokoll registriert.",
 
     "settings:licenses": "Lizenzen",
     "settings:licenses description": "Klicke <l>hier</l>, um die Lizenzen von Drittanbieter-Projekten zu sehen, die in ALCOM verwendet wurden.",

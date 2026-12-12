@@ -84,9 +84,10 @@ pub fn util_get_version() -> String {
 pub async fn check_for_update(
     app_handle: AppHandle,
     stable: bool,
+    gui_toast: bool,
 ) -> updater::Result<Option<Update>> {
     let endpoint = Url::parse(&updater::common::get_updater_url(stable)).unwrap();
-    updater::check_for_update(&app_handle, endpoint).await
+    updater::check_for_update(&app_handle, endpoint, gui_toast).await
 }
 
 #[derive(serde::Serialize, specta::Type)]
@@ -107,7 +108,7 @@ pub async fn util_check_for_update(
     config: State<'_, GuiConfigState>,
 ) -> Result<Option<CheckForUpdateResponse>, RustError> {
     let stable = config.get().release_channel == "stable";
-    let Some(response) = check_for_update(app_handle, stable).await? else {
+    let Some(response) = check_for_update(app_handle, stable, true).await? else {
         return Ok(None);
     };
     let current_version = response.current_version.clone();
@@ -129,6 +130,27 @@ pub async fn util_check_for_update(
         update_description,
         updater_disabled_messages,
     }))
+}
+
+// Returns the version name of the available update, for background periodic checks.
+//
+// This check is silent: never never shows a toast on failure, and `UpdaterState` is not touched
+// so the update dialog currently opened stays valid.
+#[tauri::command]
+#[specta::specta]
+pub async fn util_check_for_update_background(
+    app_handle: AppHandle,
+    config: State<'_, GuiConfigState>,
+) -> Result<Option<String>, RustError> {
+    let stable = config.get().release_channel == "stable";
+    match check_for_update(app_handle, stable, false).await {
+        Ok(update) => Ok(update.map(|x| x.version)),
+        Err(e) => {
+            let message = format!("background update check failed: {e}");
+            log::error!(gui_toast = false; "{message}");
+            Err(RustError::Unrecoverable { message })
+        }
+    }
 }
 
 #[derive(serde::Serialize, specta::Type, Clone)]

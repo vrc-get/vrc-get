@@ -19,7 +19,6 @@ import { RefreshCw } from "lucide-react";
 import type React from "react";
 import { Suspense, useEffect, useEffectEvent, useTransition } from "react";
 import Loading from "@/app/-loading";
-import { CheckForUpdateMessage } from "@/components/CheckForUpdateMessage";
 import {
 	BackupFormatSelect,
 	BackupPathWarnings,
@@ -31,6 +30,7 @@ import {
 	ProjectSyncModeSelect,
 	ProjectSyncModeWarning,
 	ThemeSelector,
+	WarningMessage,
 } from "@/components/common-setting-parts";
 import { HNavBar, HNavBarText, VStack } from "@/components/layout";
 import { ScrollableCardTable } from "@/components/ScrollableCardTable";
@@ -41,6 +41,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
@@ -50,17 +58,17 @@ import {
 	useUnityArgumentsSettings,
 } from "@/components/unity-arguments-settings";
 import { assertNever } from "@/lib/assert-never";
-import type { OpenOptions, UnityHubAccessMethod } from "@/lib/bindings";
+import type {
+	Libxml2MissingAction,
+	OpenOptions,
+	UnityHubAccessMethod,
+} from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
+import { checkForUpdateAndShowResult } from "@/lib/check-for-update";
 import { type DialogContext, openSingleDialog } from "@/lib/dialog";
 import globalInfo, { useGlobalInfo } from "@/lib/global-info";
 import { tc, tt } from "@/lib/i18n";
-import {
-	toastError,
-	toastNormal,
-	toastSuccess,
-	toastThrownError,
-} from "@/lib/toast";
+import { toastError, toastSuccess, toastThrownError } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_main/settings/")({
@@ -99,8 +107,12 @@ function Settings() {
 
 	const updateUnityPaths = async () => {
 		updateUnityPathsTransition(async () => {
-			await commands.environmentUpdateUnityPathsFromUnityHub();
-			await queryClient.invalidateQueries(environmentGetSettings);
+			try {
+				await commands.environmentUpdateUnityPathsFromUnityHub();
+				await queryClient.invalidateQueries(environmentGetSettings);
+			} catch (e) {
+				toastThrownError(e);
+			}
 		});
 	};
 
@@ -122,6 +134,7 @@ function Settings() {
 					updateUnityPaths={updateUnityPaths}
 				/>
 				<UnityLaunchArgumentsCard />
+				{globalInfo.osType === "Linux" && <Libxml2MissingActionCard />}
 				<DefaultProjectPathCard />
 				<BackupCard />
 				<PackagesCard />
@@ -211,12 +224,13 @@ function UnityInstallationsCard({
 }) {
 	const queryClient = useQueryClient();
 	const {
-		data: { unityPaths, unityHubAccessMethod },
+		data: { unityPaths, unityHubAccessMethod, unityCli },
 	} = useSuspenseQuery({
 		...environmentGetSettings,
 		select: (data) => ({
 			unityPaths: data.unity_paths,
 			unityHubAccessMethod: data.unity_hub_access_method,
+			unityCli: data.unity_cli,
 		}),
 	});
 
@@ -246,6 +260,9 @@ function UnityInstallationsCard({
 		},
 		onSettled: async () => {
 			await queryClient.invalidateQueries(environmentGetSettings);
+			await queryClient.invalidateQueries({
+				queryKey: ["environmentUnityVersions"],
+			});
 		},
 	});
 	const setAccessMethod = useMutation({
@@ -273,7 +290,7 @@ function UnityInstallationsCard({
 	});
 
 	const UNITY_TABLE_HEAD = [
-		"settings:unity:version",
+		"general:unity version",
 		"settings:unity:path",
 		"general:source",
 	];
@@ -353,18 +370,52 @@ function UnityInstallationsCard({
 				</tbody>
 			</ScrollableCardTable>
 			<div>
-				<label className={"flex items-center gap-2"}>
-					<Checkbox
-						checked={unityHubAccessMethod === "CallHub"}
-						onCheckedChange={(e) =>
-							setAccessMethod.mutate(e === true ? "CallHub" : "ReadConfig")
-						}
-					/>
-					{tc("settings:use legacy unity hub loading")}
-				</label>
+				<h3>{tc("settings:unity hub access method")}</h3>
 				<p className={"text-sm whitespace-normal"}>
-					{tc("settings:use legacy unity hub loading description")}
+					{tc("settings:unity hub access method description")}
 				</p>
+				<Select
+					value={unityHubAccessMethod}
+					onValueChange={(value) =>
+						setAccessMethod.mutate(value as UnityHubAccessMethod)
+					}
+				>
+					<SelectTrigger>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectGroup>
+							<SelectItem value={"ReadConfig"}>
+								{tc("settings:unity hub access method:read config")}
+							</SelectItem>
+							<SelectItem value={"CallHub"}>
+								{tc("settings:unity hub access method:call hub")}
+							</SelectItem>
+							<SelectItem value={"CallCli"}>
+								{tc("settings:unity hub access method:call cli")}
+							</SelectItem>
+						</SelectGroup>
+					</SelectContent>
+				</Select>
+				<div className="mb-2" />
+				{unityHubAccessMethod === "CallHub" && (
+					<WarningMessage>
+						{tc("settings:unity hub access method:warning:call hub")}
+					</WarningMessage>
+				)}
+				{unityHubAccessMethod === "CallCli" && (
+					<>
+						<WarningMessage>
+							{tc("settings:unity hub access method:warning:call cli")}
+						</WarningMessage>
+						<h3 className="mt-2">{tc("settings:unity cli path")}</h3>
+						<FilePathRow
+							path={unityCli ?? ""}
+							notFoundMessage={tt("settings:unity cli not found")}
+							withOpen={false}
+						/>
+					</>
+				)}
 			</div>
 		</SettingsCard>
 	);
@@ -482,6 +533,77 @@ function LaunchArgumentsEditDialogBody({
 	);
 }
 
+function Libxml2MissingActionCard() {
+	const queryClient = useQueryClient();
+	const {
+		data: { action, bundledAvailable },
+	} = useSuspenseQuery({
+		...environmentGetSettings,
+		select: (data) => ({
+			action: data.libxml2_missing_action,
+			bundledAvailable: data.libxml2_bundled_available,
+		}),
+	});
+
+	const setAction = useMutation({
+		mutationFn: async (action: Libxml2MissingAction) =>
+			await commands.environmentSetLibxml2MissingAction(action),
+		onMutate: async (action) => {
+			await queryClient.cancelQueries(environmentGetSettings);
+			const current = queryClient.getQueryData(environmentGetSettings.queryKey);
+			if (current != null) {
+				queryClient.setQueryData(environmentGetSettings.queryKey, {
+					...current,
+					libxml2_missing_action: action,
+				});
+			}
+			return current;
+		},
+		onError: (e, _, prev) => {
+			console.error(e);
+			toastThrownError(e);
+			queryClient.setQueryData(environmentGetSettings.queryKey, prev);
+		},
+		onSettled: async () => {
+			await queryClient.invalidateQueries(environmentGetSettings);
+		},
+	});
+
+	return (
+		<SettingsCard className={"flex flex-col gap-2"}>
+			<h2>{tc("settings:libxml2 missing action")}</h2>
+			<p className={"whitespace-normal"}>
+				{tc("settings:libxml2 missing action description")}
+			</p>
+			<Select
+				value={action}
+				onValueChange={(value) =>
+					setAction.mutate(value as Libxml2MissingAction)
+				}
+			>
+				<SelectTrigger>
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectGroup>
+						<SelectItem value={"Ask"}>
+							{tc("settings:libxml2 missing action:ask")}
+						</SelectItem>
+						{(bundledAvailable || action === "UseBundled") && (
+							<SelectItem value={"UseBundled"}>
+								{tc("settings:libxml2 missing action:use bundled")}
+							</SelectItem>
+						)}
+						<SelectItem value={"Ignore"}>
+							{tc("settings:libxml2 missing action:ignore")}
+						</SelectItem>
+					</SelectGroup>
+				</SelectContent>
+			</Select>
+		</SettingsCard>
+	);
+}
+
 function DefaultProjectPathCard() {
 	const queryClient = useQueryClient();
 
@@ -525,7 +647,7 @@ function DefaultProjectPathCard() {
 		<SettingsCard>
 			<h2 className={"mb-2"}>{tc("settings:project management")}</h2>
 			<h3>{tc("settings:default project path")}</h3>
-			<p className={"whitespace-normal"}>
+			<p className={"whitespace-normal text-sm"}>
 				{tc("settings:default project path description")}
 			</p>
 			<FilePathRow
@@ -534,7 +656,7 @@ function DefaultProjectPathCard() {
 			/>
 			<ProjectPathWarnings projectPath={defaultProjectPath} />
 			<h3 className="mt-2">{tc("settings:projects:sync-mode")}</h3>
-			<p className={"whitespace-normal"}>
+			<p className={"whitespace-normal text-sm"}>
 				{tc("settings:projects:sync-mode:description")}
 			</p>
 			<ProjectSyncModeSelect projectListSyncMode={projectListSyncMode} />
@@ -844,32 +966,24 @@ function AlcomCard() {
 		},
 	});
 
+	const registersAlcomScheme = globalInfo.registersAlcomScheme;
+
 	const installVccProtocol = useMutation({
 		mutationFn: async () => await commands.deepLinkInstallVcc(),
 		onSuccess: () => {
-			toastSuccess(tc("settings:toast:vcc scheme installed"));
+			toastSuccess(
+				tc(
+					registersAlcomScheme
+						? "settings:toast:vcc and alcom scheme installed"
+						: "settings:toast:vcc scheme installed",
+				),
+			);
 		},
 		onError: (e) => {
 			console.error(e);
 			toastThrownError(e);
 		},
 	});
-
-	const checkForUpdate = async () => {
-		try {
-			const checkVersion = await commands.utilCheckForUpdate();
-			if (checkVersion) {
-				await openSingleDialog(CheckForUpdateMessage, {
-					response: checkVersion,
-				});
-			} else {
-				toastNormal(tc("check update:toast:no updates"));
-			}
-		} catch (e) {
-			toastThrownError(e);
-			console.error(e);
-		}
-	};
 
 	const reportIssue = async () => {
 		const url = new URL("https://github.com/vrc-get/vrc-get/issues/new");
@@ -893,7 +1007,7 @@ function AlcomCard() {
 			<h2>ALCOM</h2>
 			<div className={"flex flex-row flex-wrap gap-2"}>
 				{globalInfo.checkForUpdates && (
-					<Button onClick={checkForUpdate}>
+					<Button onClick={checkForUpdateAndShowResult}>
 						{tc("settings:check update")}
 					</Button>
 				)}
@@ -926,7 +1040,11 @@ function AlcomCard() {
 								setUseAlcomForVccProtocol.mutate(value === true)
 							}
 						/>
-						{tc("settings:use alcom for vcc scheme")}
+						{tc(
+							registersAlcomScheme
+								? "settings:register vcc and alcom scheme handlers"
+								: "settings:use alcom for vcc scheme",
+						)}
 					</label>
 					<Button
 						className={"my-1"}
@@ -936,10 +1054,14 @@ function AlcomCard() {
 						{tc("settings:register vcc scheme now")}
 					</Button>
 					<p className={"text-sm whitespace-normal"}>
-						{tc([
-							"settings:use vcc scheme description",
-							"settings:vcc scheme description",
-						])}
+						{tc(
+							registersAlcomScheme
+								? "settings:register vcc and alcom scheme handlers description"
+								: [
+										"settings:use vcc scheme description",
+										"settings:vcc scheme description",
+									],
+						)}
 					</p>
 				</div>
 			)}

@@ -11,13 +11,13 @@ use crate::state::SettingsState;
 use log::debug;
 use std::io;
 use std::mem::DropGuard;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 use tokio::spawn;
 use tokio::sync::Mutex;
 use tokio::sync::oneshot;
-use vrc_get_vpm::environment::{VccDatabaseConnection, find_unity_hub};
+use vrc_get_vpm::environment::{VccDatabaseConnection, find_unity_cli, find_unity_hub};
 use vrc_get_vpm::io::DefaultEnvironmentIo;
-use vrc_get_vpm::unity_hub;
+use vrc_get_vpm::{unity_cli, unity_hub};
 
 use crate::commands::prelude::*;
 use crate::config::UnityHubAccessMethod;
@@ -61,6 +61,7 @@ pub async fn is_loading_from_unity_hub_in_progress() -> bool {
 }
 
 pub async fn update_unity_paths_from_unity_hub(
+    app: &AppHandle,
     settings: &SettingsState,
     config: &GuiConfigState,
     io: &DefaultEnvironmentIo,
@@ -117,6 +118,7 @@ pub async fn update_unity_paths_from_unity_hub(
             for x in state.waiters {
                 x.send(tiny).ok();
             }
+            app.emit("unity-installations-updated", ()).ok();
             return result;
         }
     }
@@ -146,6 +148,13 @@ async fn update_unity_paths_from_unity_hub_impl(
 
             unity_hub::load_unity_by_calling_unity_hub(unity_hub_path.as_ref()).await?
         }
+        UnityHubAccessMethod::CallCli => {
+            let Some(unity_cli_path) = find_unity_cli(io).await? else {
+                return Ok(false);
+            };
+
+            unity_cli::load_unity_by_calling_unity_cli(unity_cli_path.as_ref()).await?
+        }
     };
 
     {
@@ -164,11 +173,12 @@ async fn update_unity_paths_from_unity_hub_impl(
 #[tauri::command]
 #[specta::specta]
 pub async fn environment_update_unity_paths_from_unity_hub(
+    app: AppHandle,
     settings: State<'_, SettingsState>,
     config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
 ) -> Result<bool, RustError> {
-    Ok(update_unity_paths_from_unity_hub(&settings, &config, &io).await?)
+    Ok(update_unity_paths_from_unity_hub(&app, &settings, &config, &io).await?)
 }
 
 #[tauri::command]

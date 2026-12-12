@@ -387,6 +387,14 @@ pub async fn environment_add_project_with_picker(
     Ok(TauriAddProjectWithPickerResult::Successful)
 }
 
+#[derive(Serialize, specta::Type)]
+#[serde(tag = "type")]
+pub enum TauriRemoveProjectResult {
+    Successful,
+    // Moving the project directory to the trash failed. The project is kept in the project list.
+    DirectoryRemovalFailed { message: String },
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn environment_remove_project_by_path(
@@ -394,29 +402,55 @@ pub async fn environment_remove_project_by_path(
     io: State<'_, DefaultEnvironmentIo>,
     project_path: String,
     directory: bool,
-) -> Result<(), RustError> {
-    let settings_mut = settings.extern_mutation().await;
-    let mut projects = ProjectManagement::start(io.inner()).await?;
-    let Some(project) = projects.find_project(&project_path)? else {
-        return Err(RustError::unrecoverable_str("project not found"));
-    };
-    projects
-        .remove_projects(std::slice::from_ref(&project))
-        .await?;
-    settings_mut.finish();
-
+) -> Result<TauriRemoveProjectResult, RustError> {
     if directory {
+        let project = {
+            let settings_mut = settings.extern_mutation().await;
+            let projects = ProjectManagement::start(io.inner()).await?;
+            let Some(project) = projects.find_project(&project_path)? else {
+                return Err(RustError::unrecoverable_str("project not found"));
+            };
+            settings_mut.finish();
+            project
+        };
+
         let path = project.path();
         info!("removing project directory: {path}");
 
         if let Err(err) = trash_delete(PathBuf::from(path)).await {
-            error!("failed to remove project directory: {err}");
-        } else {
-            info!("removed project directory: {path}");
+            error!(gui_toast = false; "failed to remove project directory: {err}");
+            return Ok(TauriRemoveProjectResult::DirectoryRemovalFailed {
+                message: err.to_string(),
+            });
         }
-    }
+        info!("removed project directory: {path}");
 
-    Ok(())
+        let settings_mut = settings.extern_mutation().await;
+        let mut projects = ProjectManagement::start(io.inner()).await?;
+        let Some(project) = projects.find_project(&project_path)? else {
+            // if project is removed while trashing, ignore
+            return Ok(TauriRemoveProjectResult::Successful);
+        };
+        projects
+            .remove_projects(std::slice::from_ref(&project))
+            .await?;
+        settings_mut.finish();
+
+        Ok(TauriRemoveProjectResult::Successful)
+    } else {
+        let settings_mut = settings.extern_mutation().await;
+        let mut projects = ProjectManagement::start(io.inner()).await?;
+        let Some(project) = projects.find_project(&project_path)? else {
+            return Err(RustError::unrecoverable_str("project not found"));
+        };
+
+        projects
+            .remove_projects(std::slice::from_ref(&project))
+            .await?;
+        settings_mut.finish();
+
+        Ok(TauriRemoveProjectResult::Successful)
+    }
 }
 
 #[derive(Serialize, specta::Type, Clone)]
@@ -630,7 +664,7 @@ impl From<&ProjectTemplateInfo> for TauriProjectTemplateInfo {
                 .map(|x| x.to_string())
                 .unique()
                 .collect(),
-            update_date: info.update_date.map(|x| x.to_rfc3339()),
+            update_date: info.update_date.map(|x| x.to_string()),
             has_unitypackage: info
                 .alcom_template
                 .as_ref()
@@ -747,10 +781,10 @@ pub async fn environment_check_project_name(
 }
 
 #[derive(Serialize, specta::Type)]
+#[serde(tag = "type")]
 pub enum TauriCreateProjectResult {
-    AlreadyExists,
-    TemplateNotFound,
     Successful,
+    MissingUnityPackages { paths: Vec<String> },
 }
 
 #[tauri::command]
@@ -844,7 +878,10 @@ pub async fn environment_create_project(
     match tokio::fs::create_dir(&path).await {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-            return Ok(TauriCreateProjectResult::AlreadyExists);
+            return Err(RustError::unrecoverable_str(format!(
+                "project folder already exists: {}",
+                path.display()
+            )));
         }
         Err(e) => {
             return Err(e.into());
@@ -862,19 +899,23 @@ pub async fn environment_create_project(
     .await
     {
         Ok(unity_project) => unity_project,
-        Err(CreateProjectErr::Io(e)) => return Err(e.into()),
-        Err(CreateProjectErr::NoSuchTemplate) => {
-            return Ok(TauriCreateProjectResult::TemplateNotFound);
+        Err(e) => {
+            // remove_dir only succeeds if nothing has been written yet
+            tokio::fs::remove_dir(&path).await.ok();
+            return match e {
+                CreateProjectErr::MissingUnityPackages(paths) => {
+                    let paths: Vec<_> = paths.iter().map(|p| p.display().to_string()).collect();
+                    error!(gui_toast = false; "unitypackage files not found: {}", paths.join(", "));
+                    Ok(TauriCreateProjectResult::MissingUnityPackages { paths })
+                }
+                e => Err(RustError::unrecoverable(e)),
+            };
         }
     };
 
-    let packages;
-    {
-        let settings = settings.load(io.inner()).await?;
-        packages = packages_state
-            .load_fully(&settings, io.inner(), http.inner())
-            .await?;
-    }
+    let packages = packages_state
+        .load_fully(&settings, io.inner(), http.inner(), &config)
+        .await?;
 
     // add the project to listing
     let settings_mut = settings.extern_mutation().await;

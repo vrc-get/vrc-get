@@ -22,7 +22,7 @@ import { HeadingPageName } from "@/app/_main/packages/-tab-selector";
 import Loading from "@/app/-loading";
 import { FilePathRow } from "@/components/common-setting-parts";
 import { FavoriteStarToggleButton } from "@/components/FavoriteStarButton";
-import { HNavBar, VStack } from "@/components/layout";
+import { HNavBar, HNavBarButton, VStack } from "@/components/layout";
 import { Overlay } from "@/components/Overlay";
 import {
 	ReorderableList,
@@ -97,14 +97,13 @@ function RouteComponent() {
 				trailing={
 					<DropdownMenu>
 						<div className={"flex divide-x"}>
-							<CreateTemplateButton className={"rounded-r-none compact:h-10"} />
-							<DropdownMenuTrigger
-								asChild
-								className={"rounded-l-none pl-2 pr-2 compact:h-10"}
-							>
-								<Button>
+							<HNavBarButton asChild>
+								<CreateTemplateButton className={"rounded-r-none"} />
+							</HNavBarButton>
+							<DropdownMenuTrigger asChild>
+								<HNavBarButton className={"rounded-l-none pl-2 pr-2"}>
 									<ChevronDown className={"w-4 h-4"} />
-								</Button>
+								</HNavBarButton>
 							</DropdownMenuTrigger>
 						</div>
 						<DropdownMenuContent>
@@ -178,7 +177,7 @@ function TemplatesTableBody() {
 	const removeTemplate = async (id: string) => {
 		try {
 			await commands.environmentRemoveTemplate(id);
-			toastSuccess(tc("template:toast:removed"));
+			toastSuccess(tc("templates:toast:removed"));
 		} catch (e) {
 			console.error(e);
 			toastThrownError(e);
@@ -264,7 +263,7 @@ function TemplateRow({
 	duplicate?: (id: string) => void;
 	favorite: boolean;
 }) {
-	const cellClass = "p-2.5 compact:py-1";
+	const cellClass = "p-1.5 compact:py-1";
 	const id = useId();
 
 	const category = projectTemplateCategory(template.id);
@@ -889,7 +888,7 @@ function TemplateEditor({
 										)}
 										value={name}
 										onChange={(e) => setName(e.target.value)}
-										placeholder={"Your New Template"}
+										placeholder={tt("templates:dialog:name placeholder")}
 									/>
 								</td>
 							</tr>
@@ -910,7 +909,7 @@ function TemplateEditor({
 							</tr>
 							<tr className={"contents"}>
 								<th className={"content-center text-start whitespace-nowrap"}>
-									{tc("templates:dialog:unity version")}:
+									{tc("general:unity version")}:
 								</th>
 								<td className={"flex"}>
 									<Autocomplete

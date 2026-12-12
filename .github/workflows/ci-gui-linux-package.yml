@@ -3,13 +3,7 @@ name: CI (Build GUI Linux Packages)
 on:
   push:
     branches: [ "master" ]
-  pull_request:
-    paths:
-      - '.github/workflows/ci-gui-linux-package.yml'
-      - 'vrc-get-gui/**'
-      - 'vrc-get-vpm/**'
-      - 'Cargo.lock'
-      - 'Cargo.toml'
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -213,7 +207,8 @@ jobs:
       - name: build deb package
         working-directory: vrc-get
         run: |
-          sudo --preserve-env=INSTALL_RUST,INSTALL_NODEJS pbuilder build --use-network yes ../alcom_${PKG_VERSION//-/\~}-1.dsc
+          # the bundled libxml2 is always built for amd64, and the profile enables it for other architectures
+          sudo --preserve-env=INSTALL_RUST,INSTALL_NODEJS pbuilder build --use-network yes --profiles pkg.alcom.libxml2-bundled ../alcom_${PKG_VERSION//-/\~}-1.dsc
       - name: copy built binaries
         run: |
           mkdir -p artifacts

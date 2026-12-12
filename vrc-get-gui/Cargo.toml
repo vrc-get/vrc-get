@@ -1,6 +1,6 @@
 [package]
 name = "vrc-get-gui"
-version = "1.2.0-beta.1"
+version = "1.2.0-beta.6"
 description = "A fast open-source alternative of VRChat Creator Companion"
 
 homepage.workspace = true
@@ -14,26 +14,29 @@ name = "ALCOM"
 path = "src/main.rs"
 
 [build-dependencies]
+ar = { version = "0.9", optional = true }
 flate2 = "1"
 tar = "0.4"
+rpm = { version = "0.30", default-features = false, features = ["payload", "gzip-compression"], optional = true }
+sha2 = { version = "0.11", optional = true }
 tauri-build = { version = "2", features = [ "config-toml" ] }
 
 [dependencies]
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 serde_with = { version = "3", features = ["base64"] }
-tauri = { version = "=2.12.5", features = [ "config-toml" ] } # = for sync version between npm and cargo
+tauri = { version = "=2.13.0", features = [ "config-toml" ] } # = for sync version between npm and cargo
 vrc-get-vpm = { path = "../vrc-get-vpm", features = ["experimental-project-management", "experimental-unity-management"] }
 reqwest = { version = "0.13", features = ["gzip", "brotli", "json"] }
-specta = { version = "2.0.0-rc.24", features = [ "chrono", "url", "indexmap" ] }
+specta = { version = "2.0.0-rc.24", features = [ "url", "indexmap" ] }
 tauri-specta = { version = "2.0.0-rc.24", features = ["typescript"] }
 specta-typescript = "0.0.12"
 open = "5"
 arc-swap = "1"
 log = { version = "0.4", features = [ "std", "kv" ] }
-chrono = { version = "0.4", features = [ "serde" ] }
+jiff = { version = "1", features = [ "serde" ] }
 ringbuffer = "0.16"
-tokio = { version = "1", features = ["process"] }
+tokio = { version = "1", features = ["process", "macros"] }
 tokio-util = "0.7"
 fs_extra = "1"
 indexmap = "2"
@@ -61,12 +64,12 @@ yoke = { version = "0.8", features = ["derive"] }
 atomicbox = "0.4"
 stable_deref_trait = "1"
 itertools = "0.15"
-sysinfo = "0.39.3"
+sysinfo = "0.40.3"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_Storage_FileSystem", "Win32_System_IO", "Win32_NetworkManagement_IpHelper", "Wdk_System_SystemServices", "Win32_System_SystemInformation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.101", features = ["Win32_Storage_FileSystem", "Win32_System_IO", "Win32_NetworkManagement_IpHelper", "Wdk_System_SystemServices", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 winreg = "0.56"
-wmi = "0.18"
+wmi = { version = "0.18", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 plist = { version = "1" }
@@ -75,15 +78,16 @@ objc2-foundation = "0.3.0"
 block2 = "0.6.0"
 objc2 = "0.6.0"
 dispatch2 = "0.3.0"
-rlimit = "0.11.0"
+rlimit = "0.12.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19" # same version as tao / tauri to get GtkWindow size without client-side decorations
 x11rb = { version = "0.14", default-features = false }
 wayland-client = "0.31"
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", features = ["fs", "mount"] }
+nix = { version = "0.32", features = ["fs", "mount"] }
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem and the built-in dev server is disabled.
@@ -99,3 +103,16 @@ no-self-updater = []
 # It's not recommended to enable this for production builds,
 # development use only!
 devtools = ["tauri/devtools"]
+
+# Ways to workaround missing libxml2.so.2 needed by older Unity on Linux. See src/unity_dependency/libxml2.rs.
+# Suggests installing libxml2-legacy if the repositories of pacman have it.
+libxml2-arch-legacy-package = []
+# Suggests installing the package that provides libxml2.so.2 if the repositories of dnf have it.
+libxml2-dnf-compat-package = []
+# Embeds a .deb package that provides libxml2.so.2 as a symlink to libxml2.so.16.
+libxml2-deb-package = ["dep:ar"]
+# Embeds a .rpm package that provides libxml2.so.2 as a symlink to libxml2.so.16.
+libxml2-rpm-package = ["dep:rpm"]
+# Downloads and builds libxml2.so.2 for x86_64, and embeds it.
+# Needs curl, make, and a C compiler for x86_64 linux (see build.rs).
+libxml2-bundled = ["dep:sha2"]

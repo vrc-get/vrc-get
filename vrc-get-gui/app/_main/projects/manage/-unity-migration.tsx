@@ -8,8 +8,10 @@
  */
 
 import type { NavigateFn } from "@tanstack/react-router";
+import { LoaderCircle } from "lucide-react";
 import React, { Fragment, useEffect, useState } from "react";
 import { BackupProjectDialog } from "@/components/BackupProjectDialog";
+import { WarningMessage } from "@/components/common-setting-parts";
 import { Button } from "@/components/ui/button";
 import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
@@ -23,11 +25,17 @@ import type {
 import { commands } from "@/lib/bindings";
 import { callAsyncCommand } from "@/lib/call-async-command";
 import { VRCSDK_UNITY_VERSIONS } from "@/lib/constants";
-import { type DialogContext, openSingleDialog, showDialog } from "@/lib/dialog";
+import { type DialogContext, showDialog } from "@/lib/dialog";
 import { tc, tt } from "@/lib/i18n";
 import { queryClient } from "@/lib/query-client";
 import { toastError, toastSuccess, toastThrownError } from "@/lib/toast";
-import { compareUnityVersionString, parseUnityVersion } from "@/lib/version";
+import { confirmUnityDependencies } from "@/lib/unity-dependency";
+import { useRecheckUnity } from "@/lib/unity-detection";
+import {
+	compareUnityVersionString,
+	parseUnityVersion,
+	unityMajorName,
+} from "@/lib/version";
 
 export async function unityVersionChange({
 	version: targetUnityVersion,
@@ -57,22 +65,30 @@ export async function unityVersionChange({
 		}
 		const header = headerText(data);
 
-		const unityVersions = await commands.environmentUnityVersions();
-		const findResult = findUnityForUnityChange(
-			unityVersions,
-			targetUnityVersion,
-			mayUseChinaVariant,
-		);
+		const findUnity = (unityVersions: TauriUnityVersions) =>
+			findUnityForUnityChange(
+				unityVersions,
+				targetUnityVersion,
+				mayUseChinaVariant,
+			);
+		using dialog = showDialog();
+
+		let findResult = findUnity(await commands.environmentUnityVersions());
 		if (!findResult.found) {
-			await openSingleDialog(NoExactUnity2022Dialog, {
+			const installed = await dialog.ask(NoExactUnity2022Dialog, {
 				expectedVersion: targetUnityVersion,
 				installWithUnityHubLink: findResult.installLink,
+				findUnity,
 				header,
 			});
-			return;
+			if (installed == null) return;
+			// installing unity might take long time so check again
+			if (await commands.projectIsUnityLaunching(projectPath)) {
+				toastError(tt("projects:toast:close unity before migration"));
+				return;
+			}
+			findResult = installed;
 		}
-
-		using dialog = showDialog();
 
 		let backupTypePromise: Promise<ProjectBackupType | null>;
 		if (data.isVRC && data.isTargetVersionSupportedByVRC) {
@@ -108,6 +124,16 @@ export async function unityVersionChange({
 			unityPath = selected.unityPath;
 		}
 
+		const unityVersion =
+			findResult.installations.find(([p]) => p === unityPath)?.[1] ?? null;
+		const confirmed = await confirmUnityDependencies(
+			unityPath,
+			unityVersion,
+			dialog,
+			{ batchMode: true },
+		);
+		if (!confirmed) return;
+
 		let migrateProjectPath: string;
 		switch (backupType) {
 			case "none":
@@ -139,13 +165,20 @@ export async function unityVersionChange({
 			data.kind === "upgradeMajor" &&
 			targetUnityVersion.startsWith("2022.")
 		) {
-			await commands.projectMigrateProjectTo2022(migrateProjectPath);
+			await commands.projectMigrateVrcUnity(migrateProjectPath, "2022");
+		} else if (
+			data.isVRC &&
+			data.kind === "upgradeMajor" &&
+			targetUnityVersion.startsWith("6000.0.")
+		) {
+			await commands.projectMigrateVrcUnity(migrateProjectPath, "6000.0");
 		}
 
 		const finalizeResult = await dialog.askClosing(
 			MigrationCallingUnityForMigrationDialog,
 			{
 				unityPath,
+				unityVersion: targetUnityVersion,
 				migrateProjectPath,
 				header,
 			},
@@ -159,7 +192,11 @@ export async function unityVersionChange({
 				toastError(tt("projects:toast:unity exits with non-zero"));
 				break;
 			case "FinishedSuccessfully":
-				toastSuccess(tt("projects:toast:unity migrated"));
+				toastSuccess(
+					tt("projects:toast:unity migrated", {
+						unityMajor: unityMajorName(targetUnityVersion),
+					}),
+				);
 				break;
 			default:
 				assertNever(finalizeResult);
@@ -200,14 +237,24 @@ function headerText(data: ChangeUnityData) {
 function NoExactUnity2022Dialog({
 	expectedVersion,
 	installWithUnityHubLink,
+	findUnity,
 	dialog,
 	header,
 }: {
 	expectedVersion: string;
 	installWithUnityHubLink?: string;
-	dialog: DialogContext<void>;
+	findUnity: (unityVersions: TauriUnityVersions) => FindUnityResult;
+	dialog: DialogContext<FindUnityFoundResult | null>;
 	header: React.ReactNode;
 }) {
+	const { rechecking, notFound, recheck } = useRecheckUnity(
+		(unityVersions) => {
+			const result = findUnity(unityVersions);
+			return result.found ? result : null;
+		},
+		(result) => dialog.close(result),
+	);
+
 	return (
 		<>
 			<DialogTitle>{header}</DialogTitle>
@@ -215,9 +262,21 @@ function NoExactUnity2022Dialog({
 				<p>
 					{tc(
 						"projects:manage:dialog:exact version unity not found for patch migration description",
-						{ unity: expectedVersion },
+						{
+							unity: expectedVersion,
+							unityMajor: unityMajorName(expectedVersion),
+						},
 					)}
 				</p>
+				{notFound && (
+					<div className={"mt-2"}>
+						<WarningMessage>
+							{tc("projects:dialog:unity still not found", {
+								unity: expectedVersion,
+							})}
+						</WarningMessage>
+					</div>
+				)}
 			</div>
 			<DialogFooter className={"gap-2"}>
 				{installWithUnityHubLink && (
@@ -229,7 +288,15 @@ function NoExactUnity2022Dialog({
 						{tc("projects:dialog:open unity hub")}
 					</Button>
 				)}
-				<Button onClick={() => dialog.close()} className="mr-1">
+				<Button onClick={recheck} disabled={rechecking} aria-busy={rechecking}>
+					<span className="inline-flex items-center gap-2">
+						{rechecking && (
+							<LoaderCircle className="size-4 animate-spin" aria-hidden />
+						)}
+						{tc("general:button:check installation")}
+					</span>
+				</Button>
+				<Button onClick={() => dialog.close(null)} className="mr-1">
 					{tc("general:button:close")}
 				</Button>
 			</DialogFooter>
@@ -515,6 +582,17 @@ function findUnityForUnityChange(
 				installLink: unityVersions.install_recommended_version_link,
 				found: false,
 			};
+		} else if (
+			compareUnityVersionString(
+				targetUnityVersion,
+				unityVersions.recommended_6000_0_version,
+			) === 0
+		) {
+			return {
+				// This is using link to international version but china version of hub will handle international to china conversion
+				installLink: unityVersions.install_recommended_6000_0_version_link,
+				found: false,
+			};
 		} else {
 			return {
 				found: false,
@@ -529,11 +607,13 @@ function findUnityForUnityChange(
 
 function MigrationCallingUnityForMigrationDialog({
 	unityPath,
+	unityVersion,
 	migrateProjectPath,
 	dialog,
 	header,
 }: {
 	unityPath: string;
+	unityVersion: string;
 	migrateProjectPath: string;
 	dialog: DialogContext<"cancelled" | TauriCallUnityForMigrationResult>;
 	header: React.ReactNode;
@@ -572,7 +652,11 @@ function MigrationCallingUnityForMigrationDialog({
 		<>
 			<DialogTitle>{header}</DialogTitle>
 			<div>
-				<p>{tc("projects:manage:dialog:unity migrate finalizing...")}</p>
+				<p>
+					{tc("projects:manage:dialog:unity migrate finalizing...", {
+						unityMajor: unityMajorName(unityVersion),
+					})}
+				</p>
 				<p>{tc("projects:do not close")}</p>
 				{/* TODO: use ScrollArea (I failed to use it inside dialog) */}
 				<pre

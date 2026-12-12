@@ -12,10 +12,12 @@ use crate::commands::async_command::*;
 use crate::commands::prelude::*;
 use crate::compressor::TauriCreateBackupProgress;
 use crate::compressor::parallel_compress_zip;
+use crate::config::Libxml2MissingAction;
+use crate::os::StartOptions;
 use crate::utils::{collect_notable_project_files_tree, project_backup_path};
 use async_zip::{Compression, DeflateOption};
 use log::{error, info, warn};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -28,7 +30,7 @@ use vrc_get_vpm::io::{DefaultEnvironmentIo, IoTrait};
 use vrc_get_vpm::unity_project::pending_project_changes::{
     ConflictInfo, PackageChange, RemoveReason,
 };
-use vrc_get_vpm::unity_project::{AddPackageOperation, PendingProjectChanges};
+use vrc_get_vpm::unity_project::{AddPackageOperation, PendingProjectChanges, UnityMigration};
 use vrc_get_vpm::version::{StrictEqVersion, Version};
 
 #[derive(Serialize, specta::Type)]
@@ -184,6 +186,14 @@ macro_rules! changes {
     }};
 }
 
+#[derive(Deserialize, specta::Type, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub enum TauriPrereleasePreference {
+    FollowSettings,
+    Stable,
+    Prerelease,
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn project_install_packages(
@@ -193,6 +203,7 @@ pub async fn project_install_packages(
     io: State<'_, DefaultEnvironmentIo>,
     project_path: String,
     installs: Vec<(String, String)>,
+    prerelease_preference: TauriPrereleasePreference,
 ) -> Result<TauriPendingProjectChanges, RustError> {
     let settings = settings.load(io.inner()).await?;
     let Some(packages) = packages.get() else {
@@ -226,7 +237,13 @@ pub async fn project_install_packages(
 
         let unity_project = load_project(project_path).await?;
 
-        let allow_prerelease = settings.show_prerelease_packages();
+        // With prerelease disallowed, the resolver still selects prerelease dependencies
+        // when the ranges require them.
+        let allow_prerelease = match prerelease_preference {
+            TauriPrereleasePreference::FollowSettings => settings.show_prerelease_packages(),
+            TauriPrereleasePreference::Stable => false,
+            TauriPrereleasePreference::Prerelease => true,
+        };
 
         unity_project
             .add_package_request(
@@ -246,14 +263,16 @@ pub async fn project_reinstall_packages(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     changes: State<'_, ChangesState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
     package_ids: Vec<String>,
 ) -> Result<TauriPendingProjectChanges, RustError> {
-    let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
+    let packages = packages
+        .load(settings.inner(), &io, &http, &config, app_handle)
+        .await?;
 
     changes!(packages, changes, |collection| {
         let unity_project = load_project(project_path).await?;
@@ -268,17 +287,20 @@ pub async fn project_reinstall_packages(
 
 #[tauri::command]
 #[specta::specta]
+#[allow(clippy::too_many_arguments)]
 pub async fn project_resolve(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     changes: State<'_, ChangesState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
 ) -> Result<TauriPendingProjectChanges, RustError> {
-    let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
+    let packages = packages
+        .load(settings.inner(), &io, &http, &config, app_handle)
+        .await?;
     changes!(packages, changes, |collection| {
         let unity_project = load_project(project_path).await?;
 
@@ -338,25 +360,42 @@ pub async fn project_clear_pending_changes(
     Ok(())
 }
 
+#[derive(Deserialize, specta::Type)]
+pub enum TauriMigrateVrcUnityVersion {
+    #[serde(rename = "2022")]
+    Unity2022,
+    #[serde(rename = "6000.0")]
+    Unity6000_0,
+}
+
 #[tauri::command]
 #[specta::specta]
-pub async fn project_migrate_project_to_2022(
+#[allow(clippy::too_many_arguments)]
+pub async fn project_migrate_vrc_unity(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
+    version: TauriMigrateVrcUnityVersion,
 ) -> Result<(), RustError> {
     {
-        let settings = settings.load(io.inner()).await?;
-        let packages = packages.load(&settings, &io, &http, app_handle).await?;
+        let packages = packages
+            .load(settings.inner(), &io, &http, &config, app_handle)
+            .await?;
         let mut unity_project = load_project(project_path).await?;
 
         let installer = PackageInstaller::new(io.inner(), Some(http.inner()));
 
+        let migration = match version {
+            TauriMigrateVrcUnityVersion::Unity2022 => UnityMigration::UNITY_2022,
+            TauriMigrateVrcUnityVersion::Unity6000_0 => UnityMigration::UNITY_6000_0,
+        };
+
         unity_project
-            .migrate_unity_2022(packages.collection(), &installer)
+            .migrate_unity(migration, packages.collection(), &installer)
             .await?;
 
         update_project_last_modified(&io, unity_project.project_dir()).await;
@@ -378,15 +417,20 @@ pub enum TauriCallUnityForMigrationResult {
 #[specta::specta]
 pub async fn project_call_unity_for_migration(
     window: Window,
+    config: State<'_, GuiConfigState>,
     channel: String,
     project_path: String,
     unity_path: String,
 ) -> Result<AsyncCallResult<String, TauriCallUnityForMigrationResult>, RustError> {
+    let libxml2_action = config.get().libxml2_missing_action;
     async_command(channel, window, async {
         let unity_project = load_project(project_path).await?;
+        let start_options = unity_start_options(libxml2_action).await;
 
         With::<String>::continue_async(move |context| async move {
-            let mut child = Command::new(unity_path)
+            let mut command = Command::new(unity_path);
+            crate::os::apply_start_options(command.as_std_mut(), &start_options);
+            let mut child = command
                 .args([
                     "-quit".as_ref(),
                     "-batchmode".as_ref(),
@@ -421,28 +465,84 @@ pub async fn project_call_unity_for_migration(
                 stdout: impl tokio::io::AsyncRead + Unpin,
                 context: AsyncCommandContext<String>,
             ) {
-                let stdout = BufReader::new(stdout);
-                let mut stdout = stdout.lines();
-                loop {
-                    match stdout.next_line().await {
-                        Err(e) => {
-                            error!("error reading unity output: {e}");
-                            break;
-                        }
-                        Ok(None) => break,
-                        Ok(Some(line)) => {
-                            log::debug!(target: "vrc_get_gui::unity", "{line}");
-                            let line = line.trim().to_string();
-                            if let Err(e) = context.emit(line) {
-                                error!("error sending stdout: {e}")
-                            }
-                        }
+                read_unity_output_lines(stdout, |line| {
+                    if let Err(e) = context.emit(line.trim().to_string()) {
+                        error!("error sending stdout: {e}")
                     }
-                }
+                })
+                .await
             }
         })
     })
     .await
+}
+
+/// Reads the output of Unity line by line until EOF.
+///
+/// The output of Unity is not guaranteed to be valid UTF-8.
+/// Unity itself writes its log in UTF-8, but child processes of Unity write to the same pipe
+/// in the system code page. Therefore, we decode each line lossy.
+/// We must keep reading even if we found invalid lines; Unity never exits if we stop reading.
+async fn read_unity_output_lines(
+    output: impl tokio::io::AsyncRead + Unpin,
+    mut on_line: impl FnMut(&str),
+) {
+    let mut output = BufReader::new(output);
+    let mut buffer = Vec::new();
+    loop {
+        buffer.clear();
+        match output.read_until(b'\n', &mut buffer).await {
+            Err(e) => {
+                error!("error reading unity output: {e}");
+                break;
+            }
+            Ok(0) => break,
+            Ok(_) => {
+                let line = buffer.strip_suffix(b"\n").unwrap_or(&buffer);
+                let line = line.strip_suffix(b"\r").unwrap_or(line);
+                match std::str::from_utf8(line) {
+                    Ok(line) => {
+                        log::debug!(target: "vrc_get_gui::unity", "{line}");
+                        on_line(line);
+                    }
+                    Err(_) => {
+                        // The GUI receives lossy one, so we keep the original bytes in the log.
+                        // We use a different target to distinguish escaped lines from
+                        // normal lines exactly.
+                        log::debug!(
+                            target: "vrc_get_gui::unity::escaped",
+                            "{}",
+                            escape_non_utf8_line(line)
+                        );
+                        on_line(&String::from_utf8_lossy(line));
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Escapes the non UTF-8 line without losing information.
+///
+/// Bytes of invalid UTF-8 sequences become `\xNN`, and `\` becomes `\\` to make it unambiguous.
+/// Valid UTF-8 parts are kept as-is, to keep the log small and readable.
+fn escape_non_utf8_line(line: &[u8]) -> String {
+    use std::fmt::Write as _;
+
+    let mut escaped = String::with_capacity(line.len() + 16);
+    for chunk in line.utf8_chunks() {
+        for c in chunk.valid().chars() {
+            if c == '\\' {
+                escaped.push_str("\\\\");
+            } else {
+                escaped.push(c);
+            }
+        }
+        for byte in chunk.invalid() {
+            write!(escaped, "\\x{byte:02x}").unwrap();
+        }
+    }
+    escaped
 }
 
 #[tauri::command]
@@ -451,12 +551,15 @@ pub async fn project_migrate_project_to_vpm(
     app_handle: AppHandle,
     settings: State<'_, SettingsState>,
     packages: State<'_, PackagesState>,
+    config: State<'_, GuiConfigState>,
     io: State<'_, DefaultEnvironmentIo>,
     http: State<'_, reqwest::Client>,
     project_path: String,
 ) -> Result<(), RustError> {
+    let packages = packages
+        .load(settings.inner(), &io, &http, &config, app_handle)
+        .await?;
     let settings = settings.load(&io).await?;
-    let packages = packages.load(&settings, &io, &http, app_handle).await?;
 
     let mut unity_project = load_project(project_path).await?;
     let installer = PackageInstaller::new(io.inner(), Some(http.inner()));
@@ -547,6 +650,7 @@ pub async fn project_open_unity(
     }
 
     let unity_args = custom_args.or_else(|| config.get().default_unity_arguments.clone());
+    let libxml2_action = config.get().libxml2_missing_action;
     let unity_state = unity_state.inner().clone();
     tokio::spawn(async move {
         let mut args = vec!["-projectPath".as_ref(), OsStr::new(project_path.as_str())];
@@ -557,7 +661,10 @@ pub async fn project_open_unity(
             args.extend(DEFAULT_UNITY_ARGUMENTS.iter().map(OsStr::new));
         }
 
-        if let Err(e) = crate::os::start_command("Unity".as_ref(), unity_path.as_ref(), &args).await
+        let start_options = unity_start_options(libxml2_action).await;
+        if let Err(e) =
+            crate::os::start_command("Unity".as_ref(), unity_path.as_ref(), &args, &start_options)
+                .await
         {
             unity_state.clear_opening(&project_path_key);
             log::error!("Launching Unity: {e}");
@@ -565,6 +672,14 @@ pub async fn project_open_unity(
     });
 
     Ok(true)
+}
+
+async fn unity_start_options(libxml2_action: Libxml2MissingAction) -> StartOptions {
+    let _ = libxml2_action;
+    StartOptions {
+        #[cfg(target_os = "linux")]
+        library_dir: crate::unity_dependency::libxml2_library_dir_for_launch(libxml2_action).await,
+    }
 }
 
 #[tauri::command]
@@ -731,7 +846,7 @@ pub async fn project_create_backup(
             let backup_name = format!(
                 "{project_name}-{timestamp}",
                 project_name = project_name,
-                timestamp = chrono::Local::now().format("%Y-%m-%dT%H-%M-%S"),
+                timestamp = jiff::ZonedDateTime::now().strftime("%Y-%m-%dT%H-%M-%S"),
             );
 
             super::create_dir_all_with_err(&backup_dir).await?;
@@ -766,7 +881,7 @@ pub async fn project_create_backup(
                         &backup_path,
                         project_path.as_ref(),
                         Compression::Deflate,
-                        DeflateOption::Fast,
+                        DeflateOption::Other(1),
                         exclude_vpm,
                         ctx,
                     )
@@ -781,7 +896,7 @@ pub async fn project_create_backup(
                         &backup_path,
                         project_path.as_ref(),
                         Compression::Deflate,
-                        DeflateOption::Maximum,
+                        DeflateOption::Other(9),
                         exclude_vpm,
                         ctx,
                     )
@@ -798,7 +913,7 @@ pub async fn project_create_backup(
                         &backup_path,
                         project_path.as_ref(),
                         Compression::Deflate,
-                        DeflateOption::Fast,
+                        DeflateOption::Other(1),
                         exclude_vpm,
                         ctx,
                     )
@@ -911,4 +1026,50 @@ pub async fn project_set_display_name(
             .await?;
     }
     Ok(success)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn read_lines(output: &[u8]) -> Vec<String> {
+        let mut lines = Vec::new();
+        read_unity_output_lines(output, |line| lines.push(line.to_string())).await;
+        lines
+    }
+
+    #[tokio::test]
+    async fn unity_output_lines() {
+        assert_eq!(
+            read_lines(b"lf\ncrlf\r\n\nno newline at end").await,
+            ["lf", "crlf", "", "no newline at end"]
+        );
+        assert_eq!(read_lines(b"").await, [] as [&str; 0]);
+    }
+
+    #[tokio::test]
+    async fn unity_output_non_utf8_line_does_not_stop_reading() {
+        // "日本語" in UTF-8, in CP932 (as child processes of Unity write), and in UTF-8 again
+        let output =
+            b"utf8 \xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\r\ncp932 \x93\xFA\x96\x7B\x8C\xEA\r\nafter \xE6\x97\xA5\r\n";
+        assert_eq!(
+            read_lines(output).await,
+            [
+                "utf8 \u{65E5}\u{672C}\u{8A9E}",
+                "cp932 \u{FFFD}\u{FFFD}\u{FFFD}{\u{FFFD}\u{FFFD}",
+                "after \u{65E5}",
+            ]
+        );
+    }
+
+    #[test]
+    fn escape_non_utf8_line_escapes_only_invalid_bytes_and_backslash() {
+        // CP932 bytes, a backslash, and valid UTF-8 "日"
+        assert_eq!(
+            escape_non_utf8_line(b"cp932 \x93\xFA\x96\x7B\x8C\xEA C:\\dir \xE6\x97\xA5"),
+            r"cp932 \x93\xfa\x96{\x8c\xea C:\\dir 日"
+        );
+        // truncated UTF-8 sequence at the end of the line
+        assert_eq!(escape_non_utf8_line(b"\xE6\x97"), r"\xe6\x97");
+    }
 }

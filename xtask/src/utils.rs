@@ -10,12 +10,12 @@
 #![allow(dead_code)]
 
 use crate::utils::rustc::rustc_host_triple;
-use anyhow::Context;
 use std::io::IoSlice;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
 pub mod cargo;
+pub mod cli;
 pub mod command;
 pub mod dpkg;
 pub mod ds_store;
@@ -61,19 +61,30 @@ pub fn build_dir<'a>(target: impl MayOption<&'a str>, profile: &str) -> PathBuf 
     }
 }
 
-#[derive(clap::Args)]
-#[command(group(
-    clap::ArgGroup::new("profile_select")
-        .args(["release", "profile"])
-))]
 pub struct BuildProfile {
-    /// Alias for --profile release
-    #[arg(long)]
     release: bool,
-
-    /// Builds for specified profile. dev profile is used by defaykt
-    #[arg(long)]
     profile: Option<String>,
+}
+
+impl BuildProfile {
+    /// The options to build `BuildProfile`. Use this in `cli::Spec::options`.
+    pub const OPTIONS: &'static [cli::Opt] = cli::options! {
+        /// Alias for --profile release
+        flag("release");
+        /// Builds for specified profile. dev profile is used by default
+        value("profile", "PROFILE");
+    };
+
+    pub fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        let release = matches.flag("release");
+        let profile = matches.value("profile")?;
+        if release && profile.is_some() {
+            return Err(cli::Error::usage(
+                "--release and --profile cannot be used at the same time",
+            ));
+        }
+        Ok(Self { release, profile })
+    }
 }
 
 impl BuildProfile {
@@ -97,10 +108,14 @@ pub fn make_executable(path: &Path) -> anyhow::Result<()> {
     cfg_select! {
         unix => {
             use std::os::unix::fs::PermissionsExt;
+            use anyhow::Context;
             fs::set_permissions(path, fs::Permissions::from_mode(0o755))
                 .with_context(|| format!("chmod 755 {}", path.display()))
         }
-        _ => Ok(())
+        _ => {
+            let _ = path;
+            Ok(())
+        }
     }
 }
 

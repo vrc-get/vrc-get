@@ -8,7 +8,7 @@
  */
 
 import { useMutation } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { CircleAlert, RefreshCw } from "lucide-react";
 import type React from "react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { VStack } from "@/components/layout";
@@ -54,13 +54,24 @@ export async function createProject() {
 
 		dialog.replace(<CreatingProject />);
 
-		await commands.environmentCreateProject(
+		const createResult = await commands.environmentCreateProject(
 			result.projectLocation,
 			result.projectName,
 			result.templateId,
 			information.templates_version,
 			result.unityVersion,
 		);
+		switch (createResult.type) {
+			case "MissingUnityPackages":
+				await dialog.askClosing(MissingUnityPackagesDialog, {
+					paths: createResult.paths,
+				});
+				return;
+			case "Successful":
+				break;
+			default:
+				assertNever(createResult);
+		}
 		dialog.close();
 		toastSuccess(tt("projects:toast:project created"));
 		await queryClient.invalidateQueries({
@@ -74,6 +85,40 @@ export async function createProject() {
 	} catch (e) {
 		toastThrownError(e);
 	}
+}
+
+function MissingUnityPackagesDialog({
+	paths,
+	dialog,
+}: {
+	paths: string[];
+	dialog: DialogContext<void>;
+}) {
+	return (
+		<div>
+			<DialogTitle className={"text-destructive"}>
+				<CircleAlert className="size-6 inline" />{" "}
+				{tc("projects:dialog:missing unitypackages")}
+			</DialogTitle>
+			<div>
+				<p className={"whitespace-normal"}>
+					{tc("projects:dialog:missing unitypackages description")}
+				</p>
+				<ul className={"list-disc ml-4 mt-2"}>
+					{paths.map((path) => (
+						<li key={path} className={"break-all"}>
+							{path}
+						</li>
+					))}
+				</ul>
+			</div>
+			<DialogFooter>
+				<Button onClick={() => dialog.close()}>
+					{tc("general:button:close")}
+				</Button>
+			</DialogFooter>
+		</div>
+	);
 }
 
 function DialogBase({

@@ -7,6 +7,7 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
+use crate::utils::cli;
 use crate::utils::{self, build_dir, build_target, target_os};
 use anyhow::{Context, Result, bail};
 use std::fs;
@@ -18,102 +19,141 @@ mod dmg;
 mod linux;
 mod setup_exe;
 
-/// Individual bundle artifact that can be produced.
-///
-/// Pass one or more values to `--bundles` to produce only those artifacts.
-/// If `--bundles` is not specified, all artifacts for the target platform are produced.
-///
-/// **macOS** artifacts:
-/// - `app` - `ALCOM.app` application bundle
-/// - `dmg` - `ALCOM_<version>_<arch>.dmg` disk image
-/// - `app-updater` - `ALCOM.app.tar.gz` updater payload
-///
-/// **Linux** artifacts:
-/// - `app-image` - `ALCOM_<version>_<arch>.AppImage`
-/// - `app-image-updater` - `ALCOM_<version>_<arch>.AppImage.tar.gz` updater payload
-/// - `deb` - `ALCOM_<version>_<arch>.deb` Debian package
-/// - `rpm` - `ALCOM-<version>-1.<arch>.rpm` RPM package
-/// - `buildroot` - The package manager independent buildroot for external package managers.
-///
-/// **Windows** artifacts:
-/// - `setup-exe` - `-setup.exe` for first-time installation
-/// - `setup-exe-zip` - `-setup.exe.zip` to workaround warning from browsers
-/// - `exe-updater` - `-updater.exe` for the updater. This includes
-#[derive(clap::ValueEnum, Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum BundleKind {
-    // --- macOS ---
-    /// ALCOM.app bundle
-    App,
-    /// Disk image (requires ALCOM.app to already exist in bundle dir)
-    Dmg,
-    /// ALCOM.app.tar.gz updater payload (requires ALCOM.app to already exist)
-    AppUpdater,
-    // --- Linux ---
-    /// AppImage portable image
-    #[value(name = "appimage")]
-    AppImage,
-    /// AppImage.tar.gz updater payload (requires AppImage to already exist)
-    #[value(name = "appimage-updater")]
-    AppImageUpdater,
-    /// Package manager independent buildroot for external package managers
+cli::value_enum! {
+    /// Individual bundle artifact that can be produced.
     ///
-    /// Unlike dmg depends on app, deb/rpm doesn't depend on this bundle.
-    Buildroot,
-    /// Windows setup.exe
-    SetupExe,
-    /// Windows setup.exe in zip (requires setup.exe to already exist in bundle dir)
-    SetupExeZip,
-    /// Windows setup.exe for updater
-    ExeUpdater,
+    /// Pass one or more values to `--bundles` to produce only those artifacts.
+    /// If `--bundles` is not specified, all artifacts for the target platform are produced.
+    ///
+    /// **macOS** artifacts:
+    /// - `app` - `ALCOM.app` application bundle
+    /// - `dmg` - `ALCOM_<version>_<arch>.dmg` disk image
+    /// - `app-updater` - `ALCOM.app.tar.gz` updater payload
+    ///
+    /// **Linux** artifacts:
+    /// - `app-image` - `ALCOM_<version>_<arch>.AppImage`
+    /// - `app-image-updater` - `ALCOM_<version>_<arch>.AppImage.tar.gz` updater payload
+    /// - `deb` - `ALCOM_<version>_<arch>.deb` Debian package
+    /// - `rpm` - `ALCOM-<version>-1.<arch>.rpm` RPM package
+    /// - `buildroot` - The package manager independent buildroot for external package managers.
+    ///
+    /// **Windows** artifacts:
+    /// - `setup-exe` - `-setup.exe` for first-time installation
+    /// - `setup-exe-uninstaller` - `-uninstaller.e64`, the uninstaller to be signed for `setup-exe`.
+    ///   Used with `--signed-uninstaller` of `setup-exe`.
+    /// - `exe-updater` - `-updater.exe` for the updater. This includes
+    #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+    pub(crate) enum BundleKind {
+        // --- macOS ---
+        /// ALCOM.app bundle (for universal and aarch64, also builds the Rosetta helper, which requires the x86_64-apple-darwin target)
+        App = "app",
+        /// Disk image (requires ALCOM.app to already exist in bundle dir)
+        Dmg = "dmg",
+        /// ALCOM.app.tar.gz updater payload (requires ALCOM.app to already exist)
+        AppUpdater = "app-updater",
+        // --- Linux ---
+        /// AppImage portable image
+        AppImage = "appimage",
+        /// AppImage.tar.gz updater payload (requires AppImage to already exist)
+        AppImageUpdater = "appimage-updater",
+        /// Package manager independent buildroot for external package managers
+        ///
+        /// Unlike dmg depends on app, deb/rpm doesn't depend on this bundle.
+        Buildroot = "buildroot",
+        // --- Windows ---
+        /// Windows setup.exe
+        SetupExe = "setup-exe",
+        /// Generates only the uninstaller of setup.exe for signing
+        SetupExeUninstaller = "setup-exe-uninstaller",
 
-    // deleted
-    #[value(hide = true)]
-    Deb,
-    #[value(hide = true)]
-    Rpm,
+        // deleted
+        #[hidden]
+        Deb = "deb",
+        #[hidden]
+        Rpm = "rpm",
+        #[hidden]
+        SetupExeZip = "setup-exe-zip",
+        #[hidden]
+        ExeUpdater = "exe-updater",
+    }
 }
 
-/// Bundles the ALCOM application for the target platform.
-///
-/// This reimplements the tauri bundler functionality so we do not need to depend on
-/// `tauri bundle` / `tauri-apps/tauri-action` for creating distributable packages.
-///
-/// Outputs (relative to the profile build directory, e.g. `target/<triple>/release/`):
-///
-/// **macOS**
-/// - `bundle/macos/ALCOM.app`                       – application bundle
-/// - `bundle/macos/ALCOM.app.tar.gz`               – tarball used by the updater
-/// - `bundle/dmg/ALCOM_<version>_universal.dmg`    – disk image for distribution
-///
-/// **Linux**
-/// - `bundle/appimage/ALCOM_<version>_amd64.AppImage`                  – portable image
-/// - `bundle/appimage/ALCOM_<version>_amd64.AppImage.tar.gz`           – tarball for updater
-/// - `bundle/deb/ALCOM_<version>_amd64.deb`                            – Debian package
-/// - `bundle/rpm/ALCOM-<version>-1.x86_64.rpm`                         – RPM package
-#[derive(clap::Parser)]
+static SPEC: cli::Spec = cli::Spec {
+    name: "bundle-alcom",
+    about: cli::about! {
+        /// Bundles the ALCOM application for the target platform.
+        ///
+        /// This reimplements the tauri bundler functionality so we do not need to depend on
+        /// `tauri bundle` / `tauri-apps/tauri-action` for creating distributable packages.
+        ///
+        /// Outputs (relative to the profile build directory, e.g. `target/<triple>/release/`):
+        ///
+        /// **macOS**
+        /// - `bundle/macos/ALCOM.app`                       – application bundle
+        /// - `bundle/macos/ALCOM.app.tar.gz`               – tarball used by the updater
+        /// - `bundle/dmg/ALCOM_<version>_universal.dmg`    – disk image for distribution
+        ///
+        /// **Linux**
+        /// - `bundle/appimage/ALCOM_<version>_amd64.AppImage`                  – portable image
+        /// - `bundle/appimage/ALCOM_<version>_amd64.AppImage.tar.gz`           – tarball for updater
+        /// - `bundle/deb/ALCOM_<version>_amd64.deb`                            – Debian package
+        /// - `bundle/rpm/ALCOM-<version>-1.x86_64.rpm`                         – RPM package
+    },
+    options: &[
+        cli::options! {
+            /// Target triple (e.g. `universal-apple-darwin`, `x86_64-unknown-linux-gnu`).
+            ///
+            /// Defaults to the host triple.
+            value("target", "TARGET");
+        },
+        utils::BuildProfile::OPTIONS,
+        cli::options! {
+            /// Specific bundle artifacts to produce (comma-separated or repeated).
+            ///
+            /// When not specified, all artifacts for the target platform are produced.
+            /// Use this to split the bundling process - e.g. produce only `app` first,
+            /// then sign it, then produce `dmg` and `app-updater`.
+            value("bundles", "BUNDLES").delimiter(',').possible_values(BundleKind::VALUES);
+            /// Output directory for buildroot
+            ///
+            /// Only valid for buildroot bundle
+            value("buildroot", "BUILDROOT");
+            /// Use the signed uninstaller for setup-exe bundle
+            ///
+            /// Only valid for setup-exe bundle. If specified, the uninstaller is embedded with the
+            /// signature of `bundle/setup/alcom-uninstaller.e64` in the build directory, and the
+            /// command fails if the file is not signed yet.
+            /// To get the file to sign, run with `--bundles setup-exe-uninstaller` first,
+            /// sign the file in place, then run with `--bundles setup-exe --signed-uninstaller`.
+            /// If not specified, the uninstaller is left unsigned.
+            flag("signed-uninstaller");
+        },
+    ],
+    positionals: &[],
+};
+
 pub(super) struct Command {
-    /// Target triple (e.g. `universal-apple-darwin`, `x86_64-unknown-linux-gnu`).
-    ///
-    /// Defaults to the host triple.
-    #[arg(long)]
     target: Option<String>,
-
-    #[command(flatten)]
     profile: utils::BuildProfile,
-
-    /// Specific bundle artifacts to produce (comma-separated or repeated).
-    ///
-    /// When not specified, all artifacts for the target platform are produced.
-    /// Use this to split the bundling process - e.g. produce only `app` first,
-    /// then sign it, then produce `dmg` and `app-updater`.
-    #[arg(long, value_delimiter = ',')]
     bundles: Vec<BundleKind>,
-
-    /// Output directory for buildroot
-    ///
-    /// Only valid for buildroot bundle
-    #[arg(long)]
     buildroot: Option<PathBuf>,
+    signed_uninstaller: bool,
+}
+
+impl cli::Args for Command {
+    fn spec() -> &'static cli::Spec {
+        &SPEC
+    }
+
+    fn from_matches(matches: &cli::Matches) -> Result<Self, cli::Error> {
+        Ok(Self {
+            target: matches.value("target")?,
+            profile: utils::BuildProfile::from_matches(matches)?,
+            bundles: matches.values("bundles")?,
+            buildroot: matches.value("buildroot")?,
+            signed_uninstaller: matches.flag("signed-uninstaller"),
+        })
+    }
 }
 
 impl crate::Command for Command {
@@ -126,6 +166,14 @@ impl crate::Command for Command {
             bail!(
                 "--bundles deb and --bundles rpm are removed. Please use native packaging configuration at vrc-get-gui/bundles"
             )
+        }
+
+        if bundles.contains(&BundleKind::SetupExeZip) {
+            bail!("--bundles setup-exe-zip is removed. If you want, zip yourself.")
+        }
+
+        if bundles.contains(&BundleKind::ExeUpdater) {
+            bail!("--bundles exe-updater is removed. Use setup.exe directly.")
         }
 
         if bundles.is_empty() {
@@ -156,16 +204,12 @@ impl crate::Command for Command {
             linux::create_install_build_root(&ctx, self.buildroot.as_deref())?;
         }
 
+        if bundles.contains(&BundleKind::SetupExeUninstaller) {
+            setup_exe::create_setup_exe_uninstaller(&ctx)?;
+        }
+
         if bundles.contains(&BundleKind::SetupExe) {
-            setup_exe::create_setup_exe(&ctx)?;
-        }
-
-        if bundles.contains(&BundleKind::SetupExeZip) {
-            setup_exe::create_setup_exe_zip(&ctx)?;
-        }
-
-        if bundles.contains(&BundleKind::ExeUpdater) {
-            setup_exe::create_updater_exe(&ctx)?;
+            setup_exe::create_setup_exe(&ctx, self.signed_uninstaller)?;
         }
 
         Ok(0)
@@ -174,12 +218,12 @@ impl crate::Command for Command {
 
 /// Shared context passed to every platform bundler.
 pub(crate) struct BundleContext<'a> {
-    #[allow(dead_code)]
     pub workspace_root: &'a Path,
     pub gui_dir: PathBuf,
     pub host_build_dir: &'a Path,
     pub build_dir: PathBuf,
     pub bundle_dir: PathBuf,
+    #[allow(dead_code)]
     pub target: Option<&'a str>,
     pub target_tuple: &'a str,
     pub profile: &'a str,

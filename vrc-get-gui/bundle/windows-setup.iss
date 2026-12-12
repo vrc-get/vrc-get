@@ -30,9 +30,10 @@
 #define MyAppPublisher "anatawa12"
 #define MyAppURL "https://vrc-get.anatawa12.com/alcom/"
 #define MyAppExeName "ALCOM.exe"
+#define MyAppId "{4C3D0631-AE29-4D20-A231-678D9CF8D6DB}"
 
 [Setup]
-AppId={{4C3D0631-AE29-4D20-A231-678D9CF8D6DB}
+AppId={#StringChange(MyAppId, "{", "{{")}
 AppName={#MyAppName}
 AppVersion={#ApplicationVersion}
 AppPublisher={#MyAppPublisher}
@@ -62,11 +63,52 @@ WizardStyle=modern dynamic
 ; this would cause ALCOM to be installed to multiple location, but user may move ALCOM
 ; without uninstalling ALCOM so this is 'safer' option than normal one.
 DisableDirPage=no
-// SetupArchitecture=x64 # We'll enable when inno setup 7 is released
+SetupArchitecture=x64
+; RedirectionGuard is disabled because Inno Setup propagates it to the ALCOM launched by the postinstall [Run] entry on current-user installs,
+; which makes ALCOM unable to read junctions.
+;
+; RedirectionGuard is a security feature of Inno Setup to prevent privilege escalation via file writes.
+; The feature is intended for installers that write to shared directories that any (most) users can write to.
+; If some user creates a junction to a privileged directory that the user cannot write to,
+; without RedirectionGuard protection, Inno Setup may write to the directory the user intends, which is a privilege escalation.
+;
+; However, this protection has little value for ALCOM because:
+; - Current-user installs run Inno Setup with the user's own privileges, so there is no privilege boundary to escalate across.
+;   In addition, the protection matters only when an attacker can write to the target directory,
+;   but ALCOM by default installs to {autopf}\ALCOM, which is under AppData, a directory that other users cannot write to.
+; - All-users installs run Inno Setup with administrator privileges, but it only writes ALCOM.exe and unins000.*, and
+;   by default ALCOM installs to {autopf}\ALCOM, which is under Program Files, a directory that normal users cannot write to.
+;   In addition, the registry entries install location is stored is under HKLM, which normal users cannot write to.
+;   Therefore, it's hard to attack by just writing ALCOM.exe and unins000.* to arbitrary directories with administrator privileges.
+; In both cases, the user can change the installation directory to write to any directory they want, but we consider protecting the installation directory is the user's responsibility.
+;
+; On the other hand, as of Inno Setup 7.1.1, Inno Setup propagates the RedirectionGuard flag to runasoriginaluser Runs with current-user installation (Setup runs without elevating).
+; This prevents ALCOM launched from Inno Setup from reading junctions.
+; Users may place projects under some junctions, and RedirectionGuard prevents accessing junctions created by the process's user, so such projects are falsely shown as removed.
+; This has been filed as a bug of ALCOM several times.
+; ref: https://github.com/vrc-get/vrc-get/issues/2954
+; ref: https://github.com/vrc-get/vrc-get/issues/3061 (This is about Unity reading junctions, but ALCOM simply propagates the flag as the Win32 API does)
+; ref: https://github.com/vrc-get/vrc-get/issues/3259 (This is also about Unity reading junctions, but ALCOM simply propagates the flag as the Win32 API does)
+; ref: https://github.com/vrc-get/vrc-get/issues/3319
+;
+; Comparing the risks and problems, we decided to disable RedirectionGuard.
+; This is a known limitation of 7.1.1. Re-enable it (the default) once it is fixed.
+; ref: https://jrsoftware.org/files/is7-whatsnew.htm (7.1.1)
+RedirectionGuard=no
+#ifdef SignedUninstallerDir
+SignedUninstaller=yes
+SignedUninstallerDir={#SignedUninstallerDir}
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
+
+[CustomMessages]
+english.NsisAllUsersWarning=ALCOM installed by the old installer was found for the current user.%nIf you continue installing for all users, the old installation will remain and ALCOM will be installed twice.%n%nInstead, do you want to install for the current user only, to update the existing installation to the new version?%n%nSelect No to continue installing for all users, or Cancel to exit Setup.
+japanese.NsisAllUsersWarning=旧インストーラーによって現在のユーザー用にインストールされた ALCOM が見つかりました。%nこの状態ですべてのユーザー用にインストールを行うと、古い ALCOM が残り、ALCOM が二重にインストールされます。%n%n現在のユーザー用のインストールに切り替えますか？%n切り替えると、既存の ALCOM が新しいバージョンに更新されます。%n%n「いいえ」ですべてのユーザー用のインストールを続行、「キャンセル」でインストールを中止します。
+english.NsisRelaunchFailed=Failed to start Setup for installing for the current user.%n%nPlease run the installer again and choose "Install for me only", or start ALCOM and update again.
+japanese.NsisRelaunchFailed=現在のユーザー用のインストーラーを起動できませんでした。%n%nインストーラーをもう一度実行して再度「現在のユーザー用にインストール」を選ぶか、ALCOM を起動してもう一度更新を試みてください。
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -92,6 +134,12 @@ Root: HKA; Subkey: "Software\Classes\.alcomrepositories\OpenWithProgids"; ValueT
 Root: HKA; Subkey: "Software\Classes\Anatawa12.ALCOM.Repositories"; ValueType: string; ValueName: ""; ValueData: "ALCOM Repositories"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Anatawa12.ALCOM.Repositories\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
 Root: HKA; Subkey: "Software\Classes\Anatawa12.ALCOM.Repositories\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+
+; alcom: URL scheme. This is unique to ALCOM so we always register, unlike vcc: which is registered by ALCOM itself on demand.
+Root: HKA; Subkey: "Software\Classes\alcom"; ValueType: string; ValueName: ""; ValueData: "URL:ALCOM Protocol"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\alcom"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\alcom\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKA; Subkey: "Software\Classes\alcom\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" link ""%1"""
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -126,7 +174,92 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 //   Inno Setup: HKA\Software\Microsoft\Windows\CurrentVersion\Uninstall\${AppId}_is1 "Inno Setup: Language"
 //   We will remove the old key, but no migration will be done
 
+const
+  InnoUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppId}_is1';
+  NsisRegKey = 'Software\anatawa12\vrc-get-gui';
+
 var NsisMigration: Boolean;
+
+// NSIS installer only supports per-user install, so migration happens only in current user mode.
+// If the user chose all users install mode while NSIS per-user installation exists,
+// ALCOM will be installed twice. We warn and offer to switch to current user mode.
+
+// Check HKCU of the original (non-elevated) user since HKCU of the elevated process may be
+// another user's one when the user elevated with credentials of another account.
+// Note: This doesn't work if Setup was started already-elevated ("Run as administrator").
+function OriginalUserHasKey(const Key: String): Boolean;
+var
+  Code: Integer;
+begin
+  // reg query exits with 0 if the key exists, 1 otherwise
+  Result := ExecAsOriginalUser(ExpandConstant('{sys}\reg.exe'),
+              'query "HKCU\' + Key + '"', '',
+              SW_HIDE, ewWaitUntilTerminated, Code)
+            and (Code = 0);
+end;
+
+// True if the original user has NSIS installation and no per-user Inno Setup installation.
+function OriginalUserHasNsisInstall: Boolean;
+begin
+  Result := OriginalUserHasKey(NsisRegKey)
+    and not OriginalUserHasKey(InnoUninstallKey);
+end;
+
+function IsNsisMigrationToAllUsers: Boolean;
+begin
+  Result := IsAdminInstallMode
+    and not RegKeyExists(HKLM, InnoUninstallKey)
+    and OriginalUserHasNsisInstall;
+end;
+
+function ParamsForCurrentUser: String;
+var
+  I: Integer;
+  P: String;
+begin
+  Result := '/CURRENTUSER /LANG=' + ActiveLanguage;
+  for I := 1 to ParamCount do
+  begin
+    P := ParamStr(I);
+    if (CompareText(P, '/ALLUSERS') <> 0) and
+       (CompareText(P, '/CURRENTUSER') <> 0) and
+       (Pos('/LANG=', Uppercase(P)) <> 1) then
+      Result := Result + ' ' + AddQuotes(P);
+  end;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Code: Integer;
+begin
+  Result := True;
+  if WizardSilent or not IsNsisMigrationToAllUsers then
+    Exit;
+
+  Log('NSIS per-user installation found while all users install mode is selected');
+  case MsgBox(CustomMessage('NsisAllUsersWarning'), mbConfirmation, MB_YESNOCANCEL or MB_DEFBUTTON1) of
+    IDYES:
+      begin
+        // Relaunch Setup in current user mode as the original user, and exit this instance.
+        // Exit code is not propagated, but no caller relies on it in non-silent mode.
+        // Exec functions refuse to execute {srcexe} before installation starts, so we pass
+        // the whole command line with '>' as Filename. (Inno Setup itself re-executes {srcexe}
+        // before installation starts for elevation, so this should be safe.)
+        if not ExecAsOriginalUser('>', AddQuotes(ExpandConstant('{srcexe}')) + ' ' + ParamsForCurrentUser,
+                                  ExtractFileDir(ExpandConstant('{srcexe}')),
+                                  SW_SHOWNORMAL, ewWaitUntilTerminated, Code) then
+        begin
+          Log('Failed to relaunch Setup in current user mode: ' + SysErrorMessage(Code));
+          MsgBox(CustomMessage('NsisRelaunchFailed'), mbError, MB_OK);
+        end;
+        Result := False;
+      end;
+    IDNO:
+      Log('User chose to continue all users install');
+  else
+    Result := False;
+  end;
+end;
 
 procedure InitializeWizard();
 var
@@ -138,7 +271,7 @@ begin
     // We'll find NSIS install information
     Log('No Inno Setup installation found while single user installation is enabled, trying migration from NSIS');
 
-    if RegQueryStringValue(HKEY_CURRENT_USER, 'Software\anatawa12\vrc-get-gui', '', NsisInstallPath) then
+    if RegQueryStringValue(HKEY_CURRENT_USER, NsisRegKey, '', NsisInstallPath) then
     begin
       Log('Previous NSIS installation path found: ' + NsisInstallPath);
       NsisMigration := True;
@@ -154,7 +287,7 @@ begin
   if NsisMigration then
   begin
     // remove old uninstall entry
-    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\anatawa12\vrc-get-gui');
+    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, NsisRegKey);
     RegDeleteKeyIfEmpty(HKEY_CURRENT_USER, 'Software\anatawa12');
     RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\ALCOM');
     // remove uninstaller from NSIS
