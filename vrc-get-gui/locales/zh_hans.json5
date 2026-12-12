@@ -219,7 +219,7 @@
     "projects:dialog:button:use bundled libxml2": "使用捆绑的 libxml2",
     "projects:dialog:libxml2 create symlink title": "手动创建符号链接",
     "projects:dialog:libxml2 create symlink": "在终端运行以下命令为 libxml2.so.16 创建一个名为 libxml2.so.2 符号链接：",
-    "projects:dialog:button:always continue": "不再提醒并继续启动 Unity",
+    "projects:dialog:button:dont ask again": "不再询问",
     "projects:toast:command copied": "命令已复制",
     "projects:toast:invalid project unity version": "我们没有检测到合适的 Unity 版本",
     "projects:toast:loading unity from unity hub": "正在从 Unity Hub 获取已安装的 Unity...",

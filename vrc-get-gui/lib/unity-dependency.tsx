@@ -18,6 +18,7 @@ import {
 	AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { assertNever } from "@/lib/assert-never";
 import {
@@ -118,11 +119,15 @@ function MissingUnityDependencyDialog({
 	});
 
 	let body: ReactNode;
-	let extraButtons: ReactNode;
+	let actionOnClose: () => void;
+	let showDontAskAgain = false;
+	const [dontAskAgain, setDontAskAgain] = useState(false);
+
 	switch (missing.type) {
 		case "Rosetta":
 			body = <RosettaBody stillMissing={stillMissing} />;
-			extraButtons = null;
+			showDontAskAgain = false;
+			actionOnClose = () => {};
 			break;
 		case "Libxml2":
 			body = (
@@ -132,17 +137,11 @@ function MissingUnityDependencyDialog({
 					continueLaunch={() => dialog.close("continue")}
 				/>
 			);
-			extraButtons = (
-				<Button
-					onClick={async () => {
-						// Unity can be launched as-is even if saving failed
-						await setLibxml2MissingAction("Ignore");
-						dialog.close("continue");
-					}}
-				>
-					{tc("projects:dialog:button:always continue")}
-				</Button>
-			);
+
+			showDontAskAgain = true;
+			actionOnClose = async () => {
+				if (dontAskAgain) await setLibxml2MissingAction("Ignore");
+			};
 			break;
 		default:
 			assertNever(missing);
@@ -151,11 +150,26 @@ function MissingUnityDependencyDialog({
 	return (
 		<>
 			{body}
+			{showDontAskAgain && (
+				<div className={"flex justify-end"}>
+					<label className={"flex items-center gap-2"}>
+						<Checkbox
+							checked={dontAskAgain}
+							onCheckedChange={(checked) => setDontAskAgain(checked === true)}
+						/>
+						{tc("projects:dialog:button:dont ask again")}
+					</label>
+				</div>
+			)}
 			<DialogFooter className={"gap-2"}>
+				<Button onClick={() => dialog.close("cancel")}>
+					{tc("general:button:close")}
+				</Button>
 				<Button
 					onClick={() => recheck.mutate()}
 					disabled={recheck.isPending}
 					aria-busy={recheck.isPending}
+					variant={"info"}
 				>
 					<span className="inline-flex items-center gap-2">
 						{recheck.isPending && (
@@ -164,12 +178,14 @@ function MissingUnityDependencyDialog({
 						{tc("general:button:check installation")}
 					</span>
 				</Button>
-				<Button onClick={() => dialog.close("continue")}>
+				<Button
+					onClick={() => {
+						actionOnClose();
+						dialog.close("continue");
+					}}
+					variant={"destructive"}
+				>
 					{tc("projects:dialog:continue without unity dependency")}
-				</Button>
-				{extraButtons}
-				<Button onClick={() => dialog.close("cancel")} className="mr-1">
-					{tc("general:button:close")}
 				</Button>
 			</DialogFooter>
 		</>

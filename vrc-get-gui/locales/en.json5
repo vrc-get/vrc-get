@@ -224,7 +224,7 @@
     "projects:dialog:button:use bundled libxml2": "Use Bundled libxml2",
     "projects:dialog:libxml2 create symlink title": "Create a symlink manually",
     "projects:dialog:libxml2 create symlink": "Make libxml2.so.16 available as libxml2.so.2 by running the following command in a terminal:",
-    "projects:dialog:button:always continue": "Continue and Don't Ask Again",
+    "projects:dialog:button:dont ask again": "Don't Ask Again",
     "projects:toast:command copied": "The command was copied.",
     "projects:toast:invalid project unity version": "We couldn't detect suitable Unity installations.",
     "projects:toast:loading unity from unity hub": "Loading Unity from Unity Hub...",
