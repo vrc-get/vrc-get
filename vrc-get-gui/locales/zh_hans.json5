@@ -383,6 +383,8 @@
     "projects:manage:dialog:package version conflicts": "存在版本冲突。",
     "projects:manage:dialog:unity version conflicts": "存在 Unity 版本冲突。",
     "projects:manage:dialog:package not supported your unity": "<b>{{pkg}}</b> 不支持您的 Unity 版本。",
+    "projects:manage:dialog:installed missing packages are kept": "列出的软件包在任何仓库中都找不到。ALCOM 不会修改这些软件包。",
+    "projects:manage:dialog:keep package": "保持版本不变 <b>{{name}}</b> <b>{{version}}</b>",
     // TODO: plurals
     "projects:manage:dialog:files and directories are removed as legacy": "将删除以下旧文件和目录。",
     "projects:manage:dialog:packages installed in the following directories will be removed": "安装在以下目录中的软件包将被删除。",
