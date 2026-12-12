@@ -270,20 +270,23 @@ pub fn install_icons(ctx: &BundleContext<'_>, icons_base: &Path) -> Result<()> {
 /// system's `ld.so` cache, so a normally bundled copy would shadow the host's library on
 /// every distribution that does have it. That is the same failure mode as #2596, where the
 /// bundled wayland-client conflicted with the host's EGL/NVIDIA stack.
-static FALLBACK_LIBRARIES: &[&str] = &[
+///
+/// The second element lists the dependencies bundled into the same directory.
+static FALLBACK_LIBRARIES: &[(&str, &[&str])] = &[
     // systemd-less distributions (Void Linux, Artix, Devuan, ...) have no libsystemd.so.0,
     // which our bundled libdbus-1, libwebkit2gtk-4.1 and libjavascriptcoregtk-4.1 link.
     // libsystemd.so.0 APIs used by them are not harmful without systemd running.
-    "libsystemd0",
+    ("libsystemd0", &[]),
     // Some minimal X11 environments (Xfce) may not have libwayland-server.so.0,
     // which our bundled libwebkit2gtk-4.1 links.
-    "libwayland-server0",
+    ("libwayland-server0", &[]),
     // Xfce Desktop Environment may not depend on libwebp.so.7,
     // which our bundled libwebkit2gtk-4.1, libwebpdemux and libwebpmux link.
-    "libwebp7",
+    // libwebp 1.3 and later links libsharpyuv.so.0, which used to be part of libwebp.
+    ("libwebp7", &["libsharpyuv0"]),
     // Xfce Desktop Environment may not depend on libatomic.so.1 depending on build configuration,
     // which our bundled libjavascriptcoregtk-4.1 links.
-    "libatomic1",
+    ("libatomic1", &[]),
 ];
 
 fn prepare_fallback_libraries(
@@ -293,12 +296,13 @@ fn prepare_fallback_libraries(
     bundled_packages: &[String],
     system_packages: &HashSet<String>,
 ) -> Result<()> {
-    for library in FALLBACK_LIBRARIES {
+    for (library, bundled_together) in FALLBACK_LIBRARIES {
         prepare_fallback_library(
             ctx,
             appimage_root,
             sysroot,
             library,
+            bundled_together,
             bundled_packages,
             system_packages,
         )
@@ -312,6 +316,7 @@ fn prepare_fallback_library(
     appimage_root: &Path,
     sysroot: &Path,
     library: &str,
+    bundled_together: &[&str],
     bundled_packages: &[String],
     system_packages: &HashSet<String>,
 ) -> Result<()> {
@@ -336,10 +341,10 @@ fn prepare_fallback_library(
         bail!("fallback library {library} is also bundled as a normal library");
     }
 
-    let other_packages = (packages.iter())
+    let (with_library, other_packages): (Vec<_>, Vec<_>) = (packages.iter())
         .filter(|x| **x != package)
         .cloned()
-        .collect::<Vec<_>>();
+        .partition(|x| bundled_together.contains(&x.split_once(':').unwrap().0));
 
     // Dependencies that only contain documents (e.g. gcc-*-base, which holds the copyright of gcc runtime libraries)
     // are bundled together since they don't affect library loading, and dropping them may leave
@@ -361,6 +366,9 @@ fn prepare_fallback_library(
     println!("Bundling {library} as a fallback, which includes");
 
     files.extend(list_deps::collect_files_to_bundle(&[package])?);
+    if !with_library.is_empty() {
+        files.extend(list_deps::collect_files_to_bundle(&with_library)?);
+    }
     files.sort();
     files.dedup();
 
