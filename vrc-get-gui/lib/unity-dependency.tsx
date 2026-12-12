@@ -157,7 +157,7 @@ function MissingUnityDependencyDialog({
 							checked={dontAskAgain}
 							onCheckedChange={(checked) => setDontAskAgain(checked === true)}
 						/>
-						{tc("projects:dialog:button:dont ask me again")}
+						{tc("projects:dialog:button:dont ask again")}
 					</label>
 				</div>
 			)}
