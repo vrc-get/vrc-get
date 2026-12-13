@@ -4,9 +4,9 @@ Maintainer: anatawa12 <i@anatawa12.com>
 Build-Depends:
  debhelper-compat (= 13),
  pkg-config,
- cargo,
- nodejs,
- npm,
+ cargo <!pkg.alcom.install-rust>,
+ nodejs <!pkg.alcom.install-nodejs>,
+ npm <!pkg.alcom.install-nodejs>,
 # curl for rust-install build and the bundled libxml2
  curl,
  ca-certificates,

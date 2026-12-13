@@ -9,7 +9,7 @@ export NPM_CONFIG_CACHE = $(CURDIR)/debian/npm_cache
 	dh $@
 
 # install rust in configure phase when requested
-ifeq ($(INSTALL_RUST),1)
+ifneq ($(filter pkg.alcom.install-rust,$(DEB_BUILD_PROFILES)),)
 export RUSTUP_HOME = $(CURDIR)/debian/rustup_home
 export PATH := $(CURDIR)/debian/cargo_home/bin:$(PATH)
 
@@ -17,7 +17,7 @@ override_dh_auto_configure::
 	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
 endif
 
-ifeq ($(INSTALL_NODEJS),1)
+ifneq ($(filter pkg.alcom.install-nodejs,$(DEB_BUILD_PROFILES)),)
 export RUSTUP_HOME = $(CURDIR)/debian/rustup_home
 export PATH := $(CURDIR)/debian/nodejs_installed/bin:$(PATH)
 
