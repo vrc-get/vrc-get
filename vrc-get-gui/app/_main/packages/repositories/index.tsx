@@ -237,6 +237,10 @@ function PageBody() {
 	}).data;
 
 	const userRepos = result.data?.user_repositories;
+	const useOfficialRepository = result.data?.use_official_repository ?? true;
+	const useCuratedRepository = result.data?.use_curated_repository ?? true;
+	const builtInRepositoryCount =
+		Number(useOfficialRepository) + Number(useCuratedRepository);
 
 	const listIdMapRef = useRef<Map<string, string>>(new Map());
 
@@ -394,8 +398,8 @@ function PageBody() {
 	const activeVisualIndex = useMemo(() => {
 		if (!activeId) return 0;
 		const effectiveId = overId ?? activeId;
-		return orderedListIds.indexOf(effectiveId) + 2; // +2 for the 2 fixed rows
-	}, [activeId, overId, orderedListIds]);
+		return orderedListIds.indexOf(effectiveId) + builtInRepositoryCount;
+	}, [activeId, overId, orderedListIds, builtInRepositoryCount]);
 
 	function handleDragStart(event: DragStartEvent) {
 		setActiveId(event.active.id as string);
@@ -503,6 +507,8 @@ function PageBody() {
 							hiddenUserRepos={hiddenUserRepos}
 							theadRowRef={theadRowRef}
 							guiAnimation={guiAnimation}
+							useOfficialRepository={useOfficialRepository}
+							useCuratedRepository={useCuratedRepository}
 							onToggleVisibility={(id, shown) =>
 								setHideRepository.mutate({ id, shown })
 							}
@@ -538,6 +544,8 @@ function RepositoryTableBody({
 	hiddenUserRepos,
 	theadRowRef,
 	guiAnimation,
+	useOfficialRepository,
+	useCuratedRepository,
 	onToggleVisibility,
 	isDragActive,
 	search,
@@ -547,6 +555,8 @@ function RepositoryTableBody({
 	hiddenUserRepos: Set<string>;
 	theadRowRef: React.RefObject<HTMLTableRowElement | null>;
 	guiAnimation: boolean;
+	useOfficialRepository: boolean;
+	useCuratedRepository: boolean;
 	onToggleVisibility: (id: string, shown: boolean) => void;
 	isDragActive: boolean;
 	search: string;
@@ -571,29 +581,40 @@ function RepositoryTableBody({
 				</tr>
 			</thead>
 			<tbody>
-				<RepositoryRow
-					repoId={"com.vrchat.repos.official"}
-					url={"https://packages.vrchat.com/official?download"}
-					displayName={tt("vpm repositories:source:official")}
-					hiddenUserRepos={hiddenUserRepos}
-					canRemove={false}
-					rowIndex={0}
-					guiAnimation={guiAnimation}
-					onToggleVisibility={onToggleVisibility}
-					isDragActive={isDragActive}
-				/>
-				<RepositoryRow
-					repoId={"com.vrchat.repos.curated"}
-					url={"https://packages.vrchat.com/curated?download"}
-					displayName={tt("vpm repositories:source:curated")}
-					hiddenUserRepos={hiddenUserRepos}
-					className={"border-b border-primary/10"}
-					canRemove={false}
-					rowIndex={1}
-					guiAnimation={guiAnimation}
-					onToggleVisibility={onToggleVisibility}
-					isDragActive={isDragActive}
-				/>
+				{useOfficialRepository && (
+					<RepositoryRow
+						repoId={"com.vrchat.repos.official"}
+						url={"https://packages.vrchat.com/official?download"}
+						displayName={tt("vpm repositories:source:official")}
+						hiddenUserRepos={hiddenUserRepos}
+						canRemove={false}
+						rowIndex={0}
+						guiAnimation={guiAnimation}
+						onToggleVisibility={onToggleVisibility}
+						isDragActive={isDragActive}
+					/>
+				)}
+				{useCuratedRepository && (
+					<RepositoryRow
+						repoId={"com.vrchat.repos.curated"}
+						url={"https://packages.vrchat.com/curated?download"}
+						displayName={tt("vpm repositories:source:curated")}
+						hiddenUserRepos={hiddenUserRepos}
+						canRemove={false}
+						rowIndex={useOfficialRepository ? 1 : 0}
+						guiAnimation={guiAnimation}
+						onToggleVisibility={onToggleVisibility}
+						isDragActive={isDragActive}
+					/>
+				)}
+				{(useOfficialRepository || useCuratedRepository) && (
+					<tr>
+						<td
+							colSpan={TABLE_HEAD.length}
+							className={"h-px bg-primary/10 p-0"}
+						/>
+					</tr>
+				)}
 				<SortableContext
 					items={orderedListIds}
 					strategy={verticalListSortingStrategy}
@@ -619,7 +640,11 @@ function RepositoryTableBody({
 								displayName={repo.display_name}
 								url={repo.url}
 								hiddenUserRepos={hiddenUserRepos}
-								rowIndex={2 + index}
+								rowIndex={
+									Number(useOfficialRepository) +
+									Number(useCuratedRepository) +
+									index
+								}
 								guiAnimation={guiAnimation}
 								onToggleVisibility={onToggleVisibility}
 								isDragActive={isDragActive}
@@ -739,7 +764,6 @@ function RepositoryRow({
 	displayName,
 	url,
 	hiddenUserRepos,
-	className,
 	canRemove = true,
 	rowIndex,
 	guiAnimation,
@@ -752,7 +776,6 @@ function RepositoryRow({
 	displayName: TauriUserRepository["display_name"];
 	url: TauriUserRepository["url"];
 	hiddenUserRepos: Set<string>;
-	className?: string;
 	canRemove?: boolean;
 	rowIndex: number;
 	guiAnimation: boolean;
@@ -798,7 +821,7 @@ function RepositoryRow({
 		<tr
 			ref={setNodeRef}
 			style={dragStyle}
-			className={cn(visualIndex % 2 === 1 ? "bg-secondary/30" : "", className)}
+			className={visualIndex % 2 === 1 ? "bg-secondary/30" : ""}
 		>
 			<RepositoryRowCells
 				labelId={labelId}

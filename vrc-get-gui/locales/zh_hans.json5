@@ -383,6 +383,8 @@
     "projects:manage:dialog:package version conflicts": "存在版本冲突。",
     "projects:manage:dialog:unity version conflicts": "存在 Unity 版本冲突。",
     "projects:manage:dialog:package not supported your unity": "<b>{{pkg}}</b> 不支持您的 Unity 版本。",
+    "projects:manage:dialog:installed missing packages are kept": "列出的软件包在任何仓库中都找不到。ALCOM 不会修改这些软件包。",
+    "projects:manage:dialog:keep package": "保持版本不变 <b>{{name}}</b> <b>{{version}}</b>",
     // TODO: plurals
     "projects:manage:dialog:files and directories are removed as legacy": "将删除以下旧文件和目录。",
     "projects:manage:dialog:packages installed in the following directories will be removed": "安装在以下目录中的软件包将被删除。",
@@ -597,6 +599,11 @@
     "settings:theme:system": "跟随系统",
     "settings:theme:light": "明亮",
     "settings:theme:dark": "暗黑",
+
+    "settings:experimental features": "实验性功能",
+    "settings:experimental features description": "以下功能是实验性的并且随时发生变化。",
+    "settings:disable official repository": "禁用内置的 VRChat 官方仓库",
+    "settings:disable curated repository": "禁用内置的 VRChat 精选仓库",
 
     "settings:files and directories": "文件 & 目录",
     "settings:files and directories:description": "快速访问与 ALCOM 相关的文件和目录。",
