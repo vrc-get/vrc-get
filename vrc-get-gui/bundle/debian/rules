@@ -47,3 +47,7 @@ override_dh_auto_build:
 
 override_dh_auto_install:
 	cargo xtask bundle-alcom --release --bundles buildroot --buildroot=$(CURDIR)/debian/alcom
+
+# CHANGELOG.md, which newer debhelper finds by itself, is the changelog of vrc-get CLI
+override_dh_installchangelogs:
+	dh_installchangelogs CHANGELOG-gui.md
