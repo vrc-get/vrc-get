@@ -551,6 +551,8 @@ function RepositoryTableBody({
 	isDragActive: boolean;
 	search: string;
 }) {
+	const searchLowerCase = search.toLowerCase();
+
 	return (
 		<>
 			<thead>
@@ -600,11 +602,11 @@ function RepositoryTableBody({
 						const repo = userRepoByListId.get(listId);
 						if (!repo) return null;
 						if (
-							search !== "" &&
-							!repo.id.includes(search) &&
-							!repo.url?.includes(search) &&
-							!repo.display_name.includes(search) &&
-							!repo.listId.includes(search)
+							searchLowerCase !== "" &&
+							!repo.id.toLowerCase().includes(searchLowerCase) &&
+							!repo.url?.toLowerCase().includes(searchLowerCase) &&
+							!repo.display_name.toLowerCase().includes(searchLowerCase) &&
+							!repo.listId.toLowerCase().includes(searchLowerCase)
 						)
 							return null;
 
