@@ -600,6 +600,11 @@
     "settings:theme:light": "明亮",
     "settings:theme:dark": "暗黑",
 
+    "settings:experimental features": "实验性功能",
+    "settings:experimental features description": "以下功能是实验性的并且随时发生变化。",
+    "settings:disable official repository": "禁用内置的 VRChat 官方仓库",
+    "settings:disable curated repository": "禁用内置的 VRChat 精选仓库",
+
     "settings:files and directories": "文件 & 目录",
     "settings:files and directories:description": "快速访问与 ALCOM 相关的文件和目录。",
     "settings:button:open settings.json": "打开 settings.json",
