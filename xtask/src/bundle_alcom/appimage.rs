@@ -144,12 +144,16 @@ pub fn prepare_system_libraries(ctx: &BundleContext<'_>, appimage_root: &Path) -
 
     let packages = utils::dpkg::dpkg_query_search(file_names.iter().flatten().flatten())
         .context("Querying packages of dependant packages")?;
-    for (lib, _) in lib_names.iter().zip(file_names).filter(|(_, paths)| {
-        !paths
-            .as_ref()
-            .is_some_and(|x| x.iter().any(|path| packages.contains_key(path)))
-    }) {
-        eprintln!("Package of library {lib:?} not found")
+    let missing = (lib_names.iter().zip(file_names))
+        .filter(|(_, paths)| {
+            !paths
+                .as_ref()
+                .is_some_and(|x| x.iter().any(|path| packages.contains_key(path)))
+        })
+        .map(|(lib, _)| lib)
+        .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        bail!("{missing:?}, needed by ALCOM, are not found in installed packages");
     }
 
     let required_packages = list_deps::collect_dependency_packages(
