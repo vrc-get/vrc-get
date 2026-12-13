@@ -88,6 +88,7 @@ The format is based on [Keep a Changelog].
 - Upgrading all or selected packages to stable versions now prefers stable versions for their dependencies too, even if prerelease packages are shown `#3424`
   - Prerelease dependencies are still installed if a package requires them.
 - Resolving and reinstalling packages now keep installed packages missing from repositories instead of failing `#3451`
+- The Debian package now uses build profiles instead of nonstandard environment variables `#3465`
 
 ### Deprecated
 
