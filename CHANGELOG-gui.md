@@ -47,6 +47,7 @@ The format is based on [Keep a Changelog].
     - The bundled libxml2.so.2 has fewer features than the one distributions provide, so some native plugins for Unity might not work with it. Only official Unity Editor releases are known to work with it.
     - You can choose to always use the bundled libxml2.so.2 or to always open Unity as-is in the settings.
     - Package maintainers can choose which workarounds to offer with build options of `cargo xtask build-alcom`. See `--help` for details.
+- Added a setting to disable the built-in VRChat Official and Curated repositories. [`#3197`](https://github.com/vrc-get/vrc-get/pull/3197)
 
 ### Changed
 - Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`
