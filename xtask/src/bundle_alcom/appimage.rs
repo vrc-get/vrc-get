@@ -160,6 +160,7 @@ pub fn prepare_system_libraries(ctx: &BundleContext<'_>, appimage_root: &Path) -
         &system_packages,
         ctx.dpkg_architecture(),
     )?;
+    list_deps::check_bundled_packages(&required_packages)?;
 
     println!("Using the following libraries as a system library:");
     for package in &system_packages {
@@ -584,6 +585,61 @@ mod list_deps {
         "libzstd1",
     ];
 
+    /// Packages bundled the usual way.
+    /// Bundling any other package is an error, so that a change in dependencies doesn't bundle unreviewed packages.
+    /// A trailing `*` matches a version made of digits and dots.
+    /// Each package follows the first package that needs it, commented with all packages that need it.
+    static BUNDLED_LIBRARIES: &[&str] = &[
+        "libwebkit2gtk-4.1-0",            // ALCOM
+        "libcairo-gobject2",              // libwebkit2gtk-4.1-0
+        "libenchant-2-2",                 // libwebkit2gtk-4.1-0
+        "libgpg-error0",                  // libwebkit2gtk-4.1-0
+        "libgstreamer1.0-0",              // libwebkit2gtk-4.1-0
+        "libcap2",                        // libgstreamer1.0-0
+        "libdw1",                         // libgstreamer1.0-0
+        "libbz2-1.0",                     // libdw1
+        "libelf1",                        // libdw1
+        "liblzma5",                       // libdw1, libunwind8, libxml2
+        "libunwind8",                     // libgstreamer1.0-0
+        "libgstreamer-plugins-base1.0-0", // libwebkit2gtk-4.1-0
+        "liborc-0.4-0",                   // libgstreamer-plugins-base1.0-0
+        "libgstreamer-gl1.0-0",           // libwebkit2gtk-4.1-0
+        "libgudev-1.0-0",                 // libgstreamer-gl1.0-0, libmanette-0.2-0
+        "libx11-xcb1",                    // libgstreamer-gl1.0-0
+        "libavif*",                       // libwebkit2gtk-4.1-0
+        "libaom*",                        // libavif
+        "libdav1d*",                      // libavif
+        "libgav1-*",                      // libavif
+        "libabsl*",                       // libgav1
+        "librav1e*",                      // libavif
+        "libsvtav1enc*",                  // libavif
+        "libyuv*",                        // libavif
+        "libharfbuzz-icu0",               // libwebkit2gtk-4.1-0
+        "libhyphen0",                     // libwebkit2gtk-4.1-0
+        "libicu*",                        // libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0
+        "libjavascriptcoregtk-4.1-0",     // libwebkit2gtk-4.1-0
+        "libjpeg8",                       // libwebkit2gtk-4.1-0
+        "libjpeg-turbo8",                 // libjpeg8
+        "libjpeg62-turbo",                // libwebkit2gtk-4.1-0
+        "libjxl*",                        // libwebkit2gtk-4.1-0
+        "libhwy*",                        // libjxl
+        "libmanette-0.2-0",               // libwebkit2gtk-4.1-0
+        "libevdev2",                      // libmanette-0.2-0
+        "libhidapi-hidraw0",              // libmanette-0.2-0
+        "libpangocairo-1.0-0",            // libwebkit2gtk-4.1-0
+        "libpangoft2-1.0-0",              // libpangocairo-1.0-0
+        "libseccomp2",                    // libwebkit2gtk-4.1-0
+        "libsecret-1-0",                  // libwebkit2gtk-4.1-0
+        "libsoup-3.0-0",                  // libwebkit2gtk-4.1-0
+        "libwebpdemux2",                  // libwebkit2gtk-4.1-0
+        "libwebpmux3",                    // libwebkit2gtk-4.1-0
+        "libwoff1",                       // libwebkit2gtk-4.1-0
+        "libxml2",                        // libwebkit2gtk-4.1-0
+        "libxml2-*",                      // libwebkit2gtk-4.1-0
+        "libxslt1.1",                     // libwebkit2gtk-4.1-0
+        "libdbus-1-3",                    // ALCOM
+    ];
+
     fn is_ignored_dep(dependant: &str, dependency: &str) -> bool {
         let dependant = dependant.split_once(':').unwrap_or((dependant, "")).0;
         let dependency = dependency.split_once(':').unwrap_or((dependency, "")).0;
@@ -647,10 +703,35 @@ mod list_deps {
         Ok(lib_names)
     }
 
-    fn is_system_lib(pkg: &str, system_packages: &HashSet<impl Borrow<str> + Eq + Hash>) -> bool {
+    /// The package name without architecture and the `t64` suffix of the 64-bit time_t transition
+    fn base_package_name(pkg: &str) -> &str {
         let pkg = pkg.split_once(':').unwrap_or((pkg, "")).0;
-        let pkg = pkg.strip_suffix("t64").unwrap_or(pkg);
-        system_packages.contains(pkg)
+        pkg.strip_suffix("t64").unwrap_or(pkg)
+    }
+
+    fn is_system_lib(pkg: &str, system_packages: &HashSet<impl Borrow<str> + Eq + Hash>) -> bool {
+        system_packages.contains(base_package_name(pkg))
+    }
+
+    fn is_bundled_library(package: &str) -> bool {
+        BUNDLED_LIBRARIES
+            .iter()
+            .any(|entry| match entry.strip_suffix('*') {
+                Some(prefix) => package.strip_prefix(prefix).is_some_and(|version| {
+                    !version.is_empty() && version.chars().all(|c| c.is_ascii_digit() || c == '.')
+                }),
+                None => package == *entry,
+            })
+    }
+
+    pub fn check_bundled_packages(packages: &[String]) -> anyhow::Result<()> {
+        let unknown = (packages.iter())
+            .filter(|x| !is_bundled_library(base_package_name(x)))
+            .collect_vec();
+        if !unknown.is_empty() {
+            anyhow::bail!("{unknown:?} would be bundled but are not in BUNDLED_LIBRARIES");
+        }
+        Ok(())
     }
 
     /// Collects packages to bundle as `package:arch`, following the dependencies of installed packages.
