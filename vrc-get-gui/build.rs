@@ -97,27 +97,48 @@ fn build_templates() {
 }
 
 fn get_commit_hash() {
+    // The archived hash comes first since source archives might be extracted inside another
+    // git repository, like packaging repositories of distributions.
+    let Some(hash_value) = archived_commit_hash().or_else(git_commit_hash) else {
+        return;
+    };
+
+    println!("cargo:rustc-env=COMMIT_HASH={hash_value}");
+}
+
+/// The commit hash substituted by `git archive` with export-subst.
+fn archived_commit_hash() -> Option<String> {
+    println!("cargo::rerun-if-changed=.git-commit-hash");
+
+    let content = std::fs::read_to_string(".git-commit-hash").ok()?;
+    let hash_value = content.lines().next()?.trim();
+
+    is_commit_hash(hash_value).then(|| hash_value.to_owned())
+}
+
+fn git_commit_hash() -> Option<String> {
     use std::process::*;
 
-    let Ok(output) = Command::new("git")
+    let output = Command::new("git")
         .arg("rev-parse")
         .arg("HEAD")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .output()
-    else {
-        return;
-    };
+        .ok()?;
 
-    let Some(hash_value) = (std::str::from_utf8(&output.stdout).ok())
-        .and_then(|x| x.lines().next())
-        .map(|x| x.trim())
-    else {
-        return;
-    };
+    let hash_value = std::str::from_utf8(&output.stdout)
+        .ok()?
+        .lines()
+        .next()?
+        .trim();
 
-    println!("cargo:rustc-env=COMMIT_HASH={hash_value}");
+    is_commit_hash(hash_value).then(|| hash_value.to_owned())
+}
+
+fn is_commit_hash(value: &str) -> bool {
+    matches!(value.len(), 40 | 64) && value.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// Common parts of packages that provide libxml2.so.2 as a symlink to libxml2.so.16.
