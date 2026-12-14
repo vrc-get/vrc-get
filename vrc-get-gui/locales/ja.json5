@@ -544,12 +544,12 @@
 
     "settings:unity environment variables": "Unityの環境変数",
     "settings:unity environment variables description": "これらの環境変数は、ALCOMから起動するUnityに設定されます。ALCOM自体には影響しません。",
-    "settings:no environment variables": "環境変数が設定されていません。",
+    "settings:no environment variables": "環境変数は設定されていません。",
     "settings:environment variable name": "名前",
     "settings:environment variable value": "値",
-    "settings:hint:some environment variable names are empty": "空の環境変数名があります。",
+    "settings:hint:some environment variable names are empty": "環境変数名が空のものがあります。",
     "settings:hint:environment variable name contains invalid char": "環境変数名に'='やNUL文字は使用できません。",
-    "settings:hint:duplicated environment variable names": "重複している環境変数名があります。",
+    "settings:hint:duplicated environment variable names": "環境変数名が重複しているものがあります。",
     "settings:hint:environment variable value contains invalid char": "環境変数の値にNUL文字は使用できません。",
 
     "settings:libxml2 missing action": "libxml2.so.2が見つからない場合",
