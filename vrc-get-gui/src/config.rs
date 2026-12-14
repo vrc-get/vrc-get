@@ -8,7 +8,7 @@
  */
 
 use crate::logging::LogLevel;
-use indexmap::IndexSet;
+use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -43,6 +43,8 @@ pub struct GuiConfig {
     pub setup_process_progress: u32,
     #[serde(default)]
     pub default_unity_arguments: Option<Vec<String>>,
+    #[serde(default)]
+    pub unity_environment_variables: IndexMap<String, String>,
     #[serde(default = "log_level_default")]
     pub logs_level: Vec<LogLevel>,
     #[serde(default = "gui_animation_default")]
@@ -133,6 +135,7 @@ impl Default for GuiConfig {
             use_alcom_for_vcc_protocol: false,
             setup_process_progress: 0,
             default_unity_arguments: None,
+            unity_environment_variables: IndexMap::new(),
             logs_level: log_level_default(),
             gui_animation: true,
             gui_compact: gui_compact_default(),

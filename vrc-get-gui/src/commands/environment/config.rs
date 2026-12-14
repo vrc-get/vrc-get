@@ -7,6 +7,7 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
@@ -276,6 +277,18 @@ pub async fn environment_set_libxml2_missing_action(
 ) -> Result<(), RustError> {
     let mut config = config.load_mut().await?;
     config.libxml2_missing_action = libxml2_missing_action;
+    config.save().await?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn environment_set_unity_environment_variables(
+    config: State<'_, GuiConfigState>,
+    unity_environment_variables: IndexMap<String, String>,
+) -> Result<(), RustError> {
+    let mut config = config.load_mut().await?;
+    config.unity_environment_variables = unity_environment_variables;
     config.save().await?;
     Ok(())
 }

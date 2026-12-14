@@ -12,7 +12,7 @@ use crate::commands::async_command::*;
 use crate::commands::prelude::*;
 use crate::compressor::TauriCreateBackupProgress;
 use crate::compressor::parallel_compress_zip;
-use crate::config::Libxml2MissingAction;
+use crate::config::GuiConfig;
 use crate::os::StartOptions;
 use crate::utils::{collect_notable_project_files_tree, project_backup_path};
 use async_zip::{Compression, DeflateOption};
@@ -431,10 +431,10 @@ pub async fn project_call_unity_for_migration(
     project_path: String,
     unity_path: String,
 ) -> Result<AsyncCallResult<String, TauriCallUnityForMigrationResult>, RustError> {
-    let libxml2_action = config.get().libxml2_missing_action;
+    let config = config.get();
     async_command(channel, window, async {
         let unity_project = load_project(project_path).await?;
-        let start_options = unity_start_options(libxml2_action).await;
+        let start_options = unity_start_options(&config).await;
 
         With::<String>::continue_async(move |context| async move {
             let mut command = Command::new(unity_path);
@@ -658,8 +658,8 @@ pub async fn project_open_unity(
         return Ok(false);
     }
 
-    let unity_args = custom_args.or_else(|| config.get().default_unity_arguments.clone());
-    let libxml2_action = config.get().libxml2_missing_action;
+    let config = config.get();
+    let unity_args = custom_args.or_else(|| config.default_unity_arguments.clone());
     let unity_state = unity_state.inner().clone();
     tokio::spawn(async move {
         let mut args = vec!["-projectPath".as_ref(), OsStr::new(project_path.as_str())];
@@ -670,7 +670,7 @@ pub async fn project_open_unity(
             args.extend(DEFAULT_UNITY_ARGUMENTS.iter().map(OsStr::new));
         }
 
-        let start_options = unity_start_options(libxml2_action).await;
+        let start_options = unity_start_options(&config).await;
         if let Err(e) =
             crate::os::start_command("Unity".as_ref(), unity_path.as_ref(), &args, &start_options)
                 .await
@@ -683,11 +683,18 @@ pub async fn project_open_unity(
     Ok(true)
 }
 
-async fn unity_start_options(libxml2_action: Libxml2MissingAction) -> StartOptions {
-    let _ = libxml2_action;
+async fn unity_start_options(config: &GuiConfig) -> StartOptions {
     StartOptions {
         #[cfg(target_os = "linux")]
-        library_dir: crate::unity_dependency::libxml2_library_dir_for_launch(libxml2_action).await,
+        library_dir: crate::unity_dependency::libxml2_library_dir_for_launch(
+            config.libxml2_missing_action,
+        )
+        .await,
+        env: config
+            .unity_environment_variables
+            .clone()
+            .into_iter()
+            .collect(),
     }
 }
 

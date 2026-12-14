@@ -107,7 +107,7 @@ export function UnityArgumentsSettings({
 					</table>
 				) : (
 					<div>
-						{tc("projects:dialog:empty command line arguments")}
+						{tc("projects:empty command line arguments")}
 						<Button
 							className={"m-2"}
 							onClick={() => reorderableListContext.add("")}

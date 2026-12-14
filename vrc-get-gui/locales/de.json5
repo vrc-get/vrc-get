@@ -362,7 +362,7 @@
     "projects:dialog:command-line arguments": "Startparameter",
     "projects:dialog:customize command line arguments": "Verwende eigene Startparameter",
     "projects:dialog:use default command line arguments": "Verwende Standard Startparameter",
-    "projects:dialog:empty command line arguments": "Keine Startparameter vorhanden.",
+    "projects:empty command line arguments": "Keine Startparameter vorhanden.",
     "projects:hint:some arguments are empty": "Einige Parameter sind leer.",
 
     "projects:manage:dialog:unity migrate header": "Unity Migration",

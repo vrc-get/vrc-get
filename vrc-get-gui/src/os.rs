@@ -24,6 +24,8 @@ pub(crate) struct StartOptions {
     /// Append to `LD_LIBRARY_PATH` of the process
     #[cfg(target_os = "linux")]
     pub library_dir: Option<std::path::PathBuf>,
+    /// Set to the environment of the process, overriding inherited values
+    pub env: Vec<(String, String)>,
 }
 
 cfg_select! {

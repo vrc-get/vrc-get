@@ -358,7 +358,7 @@
     "projects:dialog:command-line arguments": "コマンドライン引数",
     "projects:dialog:customize command line arguments": "コマンドライン引数をカスタマイズする",
     "projects:dialog:use default command line arguments": "デフォルトのコマンドライン引数を使用する",
-    "projects:dialog:empty command line arguments": "コマンドライン引数は空です。",
+    "projects:empty command line arguments": "コマンドライン引数は空です。",
     "projects:hint:some arguments are empty": "空の引数があります。",
 
     "projects:manage:dialog:unity migrate header": "Unityバージョンを移行",
@@ -537,9 +537,20 @@
     "settings:unity cli path": "Unity CLIの場所",
     "settings:unity cli not found": "Unity CLIが見つかりません",
 
+    "settings:launching unity": "Unityの起動",
     "settings:default unity arguments": "デフォルトのUnityコマンドライン引数",
     "settings:default unity arguments description": "これらのコマンドライン引数は、ALCOMからUnityを起動する際に使用されます。",
     "settings:dialog:default launch arguments": "デフォルトのUnityコマンドライン引数",
+
+    "settings:unity environment variables": "Unityの環境変数",
+    "settings:unity environment variables description": "これらの環境変数は、ALCOMから起動するUnityに設定されます。ALCOM自体には影響しません。",
+    "settings:no environment variables": "環境変数は設定されていません。",
+    "settings:environment variable name": "名前",
+    "settings:environment variable value": "値",
+    "settings:hint:some environment variable names are empty": "環境変数名が空のものがあります。",
+    "settings:hint:environment variable name contains invalid char": "環境変数名に'='やNUL文字は使用できません。",
+    "settings:hint:duplicated environment variable names": "環境変数名が重複しているものがあります。",
+    "settings:hint:environment variable value contains invalid char": "環境変数の値にNUL文字は使用できません。",
 
     "settings:libxml2 missing action": "libxml2.so.2が見つからない場合",
     "settings:libxml2 missing action description": "古いバージョンのUnityには、最近のLinuxディストリビューションでは提供されていないlibxml2.so.2が必要です。<br>libxml2.so.2が見つからない場合にALCOMがどうするかを設定することができます。",

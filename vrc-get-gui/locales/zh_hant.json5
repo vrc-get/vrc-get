@@ -297,7 +297,7 @@
     "projects:dialog:command-line arguments": "命令列參數",
     "projects:dialog:customize command line arguments": "自訂命令列參數",
     "projects:dialog:use default command line arguments": "使用預設命令列參數",
-    "projects:dialog:empty command line arguments": "命令列參數為空。",
+    "projects:empty command line arguments": "命令列參數為空。",
     "projects:hint:some arguments are empty": "存在空參數。",
 
     "projects:manage:dialog:unity migrate header": "Unity 遷移",

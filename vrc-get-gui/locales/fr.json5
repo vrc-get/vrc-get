@@ -92,7 +92,7 @@
     'projects:dialog:copying...': 'Copie du Projet...',
     'projects:dialog:creating backup of...': "Création d'un backup <b>{{name}}</b> ...",
     'projects:dialog:customize command line arguments': 'Customisez les arguments de la ligne de commande',
-    'projects:dialog:empty command line arguments': 'Les arguments de la ligne de commande sont vides.',
+    'projects:empty command line arguments': 'Les arguments de la ligne de commande sont vides.',
     'projects:dialog:keep using this version': "Continuer d'utiliser cette version",
     'projects:dialog:launch options': 'Options de démarrage',
     'projects:dialog:migrate unity2022 patch description': 'Votre projet sera migré vers Unity {{unity}}.',
