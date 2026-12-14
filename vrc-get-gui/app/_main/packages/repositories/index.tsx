@@ -49,6 +49,7 @@ import {
 } from "react";
 import { HNavBar, HNavBarButton, VStack } from "@/components/layout";
 import { ScrollableCardTable } from "@/components/ScrollableCardTable";
+import { SearchBox } from "@/components/SearchBox";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -66,6 +67,7 @@ import {
 import type { TauriUserRepository } from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
 import { type DialogContext, openSingleDialog } from "@/lib/dialog";
+import { isFindKey, useDocumentEvent } from "@/lib/events";
 import { tc, tt } from "@/lib/i18n";
 import { usePrevPathName } from "@/lib/prev-page";
 import { toastThrownError } from "@/lib/toast";
@@ -241,6 +243,19 @@ function PageBody() {
 		Number(useOfficialRepository) + Number(useCuratedRepository);
 
 	const listIdMapRef = useRef<Map<string, string>>(new Map());
+
+	const [searchKeyword, setSearchKeyword] = useState("");
+	const searchRef = useRef<HTMLInputElement>(null);
+
+	useDocumentEvent(
+		"keydown",
+		(e) => {
+			if (isFindKey(e)) {
+				searchRef.current?.focus();
+			}
+		},
+		[],
+	);
 
 	const augmentedUserRepos = useMemo<UserRepoWithListId[]>(() => {
 		if (!userRepos) {
@@ -441,31 +456,41 @@ function PageBody() {
 						className="shrink-0"
 						leading={<HeadingPageName pageType={"/packages/repositories"} />}
 						trailing={
-							<DropdownMenu>
-								<div className={"flex divide-x"}>
-									<HNavBarButton
-										className={"rounded-r-none"}
-										onClick={() => openAddRepositoryDialog()}
-									>
-										{tc("vpm repositories:button:add repository")}
-									</HNavBarButton>
-									<DropdownMenuTrigger asChild>
-										<HNavBarButton className={"rounded-l-none pl-2 pr-2"}>
-											<ChevronDown className={"w-4 h-4"} />
+							<>
+								<SearchBox
+									className={"w-max grow"}
+									value={searchKeyword}
+									onChange={(e) => setSearchKeyword(e.target.value)}
+									ref={searchRef}
+								/>
+								<DropdownMenu>
+									<div className={"flex divide-x"}>
+										<HNavBarButton
+											className={"rounded-r-none"}
+											onClick={() => openAddRepositoryDialog()}
+										>
+											{tc("vpm repositories:button:add repository")}
 										</HNavBarButton>
-									</DropdownMenuTrigger>
-								</div>
-								<DropdownMenuContent>
-									<DropdownMenuItem
-										onClick={() => importRepositoriesMutation.mutate()}
-									>
-										{tc("vpm repositories:button:import repositories")}
-									</DropdownMenuItem>
-									<DropdownMenuItem onClick={() => exportRepositories.mutate()}>
-										{tc("vpm repositories:button:export repositories")}
-									</DropdownMenuItem>
-								</DropdownMenuContent>
-							</DropdownMenu>
+										<DropdownMenuTrigger asChild>
+											<HNavBarButton className={"rounded-l-none pl-2 pr-2"}>
+												<ChevronDown className={"w-4 h-4"} />
+											</HNavBarButton>
+										</DropdownMenuTrigger>
+									</div>
+									<DropdownMenuContent>
+										<DropdownMenuItem
+											onClick={() => importRepositoriesMutation.mutate()}
+										>
+											{tc("vpm repositories:button:import repositories")}
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											onClick={() => exportRepositories.mutate()}
+										>
+											{tc("vpm repositories:button:export repositories")}
+										</DropdownMenuItem>
+									</DropdownMenuContent>
+								</DropdownMenu>
+							</>
 						}
 					/>
 				</div>
@@ -488,6 +513,7 @@ function PageBody() {
 								setHideRepository.mutate({ id, shown })
 							}
 							isDragActive={activeId !== null}
+							search={searchKeyword}
 						/>
 					</ScrollableCardTable>
 				</main>
@@ -522,6 +548,7 @@ function RepositoryTableBody({
 	useCuratedRepository,
 	onToggleVisibility,
 	isDragActive,
+	search,
 }: {
 	orderedListIds: string[];
 	userRepoByListId: Map<string, UserRepoWithListId>;
@@ -532,7 +559,10 @@ function RepositoryTableBody({
 	useCuratedRepository: boolean;
 	onToggleVisibility: (id: string, shown: boolean) => void;
 	isDragActive: boolean;
+	search: string;
 }) {
+	const searchLowerCase = search.toLowerCase();
+
 	return (
 		<>
 			<thead>
@@ -592,6 +622,15 @@ function RepositoryTableBody({
 					{orderedListIds.map((listId, index) => {
 						const repo = userRepoByListId.get(listId);
 						if (!repo) return null;
+						if (
+							searchLowerCase !== "" &&
+							!repo.id.toLowerCase().includes(searchLowerCase) &&
+							!repo.url?.toLowerCase().includes(searchLowerCase) &&
+							!repo.display_name.toLowerCase().includes(searchLowerCase) &&
+							!repo.listId.toLowerCase().includes(searchLowerCase)
+						)
+							return null;
+
 						return (
 							<RepositoryRow
 								key={listId}
