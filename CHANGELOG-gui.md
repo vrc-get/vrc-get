@@ -92,6 +92,7 @@ The format is based on [Keep a Changelog].
   - Prerelease dependencies are still installed if a package requires them.
 - Resolving and reinstalling packages now keep installed packages missing from repositories instead of failing `#3451`
 - The Debian package now uses build profiles instead of nonstandard environment variables `#3465`
+- The rpm and deb packages now include the commit hash `#3467`
 
 ### Deprecated
 
