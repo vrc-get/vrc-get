@@ -68,6 +68,10 @@ jobs:
           rm vrc-get-gui/Cargo.toml.bak
           git add vrc-get-gui/Cargo.toml
 
+          # export-subst does not work with archives of trees
+          echo "$COMMIT_HASH" > vrc-get-gui/.git-commit-hash
+          git add vrc-get-gui/.git-commit-hash
+
           sed -i vrc-get-gui/bundle/alcom.spec -e "/^Version:/c\Version: ${PKG_VERSION//-/\~}"
       - name: build source rpm package
         run: |
@@ -194,6 +198,10 @@ jobs:
           sed -E "/^version/s/\"$/+$(git rev-parse --short HEAD)\"/" < vrc-get-gui/Cargo.toml.bak > vrc-get-gui/Cargo.toml
           rm vrc-get-gui/Cargo.toml.bak
           git add vrc-get-gui/Cargo.toml
+
+          # export-subst does not work with archives of trees
+          echo "$COMMIT_HASH" > vrc-get-gui/.git-commit-hash
+          git add vrc-get-gui/.git-commit-hash
 
           echo cat debian/changelog
           cat debian/changelog
