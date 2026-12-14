@@ -4,15 +4,19 @@ Maintainer: anatawa12 <i@anatawa12.com>
 Build-Depends:
  debhelper-compat (= 13),
  pkg-config,
- cargo,
- nodejs,
- npm,
+ cargo:native <!pkg.alcom.install-rust>,
+ libstd-rust-dev <!pkg.alcom.install-rust>,
+ nodejs:native <!pkg.alcom.install-nodejs>,
+ npm:native <!pkg.alcom.install-nodejs>,
 # curl for rust-install build and the bundled libxml2
  curl,
  ca-certificates,
  xz-utils,
- make,
- gcc-x86-64-linux-gnu [!amd64] <pkg.alcom.libxml2-bundled>,
+ make:native,
+# The bundled libxml2 needs to be compiled for x86_64 as the Unity Editor only has x86_64 Linux builds today.
+# On x86_64 build machines the native gcc is used, and gcc-x86-64-linux-gnu (the cross compiler) on others.
+# gcc:amd64 conflicts with gcc:native on non-x86_64 build machines, so only the cross compiler satisfies this there.
+ gcc-x86-64-linux-gnu [!amd64] <pkg.alcom.libxml2-bundled> | gcc:amd64 [!amd64] <pkg.alcom.libxml2-bundled>,
  libc6-dev-amd64-cross [!amd64] <pkg.alcom.libxml2-bundled>,
  libgtk-3-dev,
  libwebkit2gtk-4.1-dev (>= 2.41),

@@ -10,6 +10,7 @@ use super::{BundleContext, create_tar_gz};
 use crate::bundle_alcom::linux::*;
 use crate::utils;
 use crate::utils::command::CommandExt;
+use crate::utils::elf::ElfArch;
 use crate::utils::rustc::rustc_host_triple;
 use crate::utils::{download_file_cached, make_executable, target_arch};
 use anyhow::{Context, Result, bail};
@@ -136,27 +137,34 @@ pub fn prepare_system_libraries(ctx: &BundleContext<'_>, appimage_root: &Path) -
 
     let system_packages = list_deps::collect_system_packages()?;
     let lib_names = list_deps::collect_dependency_libraries(&ctx.binary_path())?;
+    let arch = ElfArch::read(&ctx.binary_path())?.context("the binary is not ELF")?;
     let file_names = (lib_names.iter())
-        .map(|lib_name| ctx.find_library(lib_name))
+        .map(|lib_name| ctx.find_library(lib_name, arch))
         .collect::<Vec<_>>();
 
     let packages = utils::dpkg::dpkg_query_search(file_names.iter().flatten().flatten())
         .context("Querying packages of dependant packages")?;
-    for (lib, _) in lib_names.iter().zip(file_names).filter(|(_, paths)| {
-        !paths
-            .as_ref()
-            .is_some_and(|x| x.iter().any(|path| packages.contains_key(path)))
-    }) {
-        eprintln!("Package of library {lib:?} not found")
+    let missing = (lib_names.iter().zip(file_names))
+        .filter(|(_, paths)| {
+            !paths
+                .as_ref()
+                .is_some_and(|x| x.iter().any(|path| packages.contains_key(path)))
+        })
+        .map(|(lib, _)| lib)
+        .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        bail!("{missing:?}, needed by ALCOM, are not found in installed packages");
     }
 
     let required_packages = list_deps::collect_dependency_packages(
-        packages
-            .values()
-            .flatten()
-            .map(|x| format!("{}:{}", x.package_name, x.architecture.as_ref().unwrap())),
+        packages.values().flatten().map(|x| match &x.architecture {
+            Some(arch) => format!("{}:{arch}", x.package_name),
+            None => x.package_name.clone(),
+        }),
         &system_packages,
+        ctx.dpkg_architecture(),
     )?;
+    list_deps::check_bundled_packages(&required_packages)?;
 
     println!("Using the following libraries as a system library:");
     for package in &system_packages {
@@ -267,20 +275,23 @@ pub fn install_icons(ctx: &BundleContext<'_>, icons_base: &Path) -> Result<()> {
 /// system's `ld.so` cache, so a normally bundled copy would shadow the host's library on
 /// every distribution that does have it. That is the same failure mode as #2596, where the
 /// bundled wayland-client conflicted with the host's EGL/NVIDIA stack.
-static FALLBACK_LIBRARIES: &[&str] = &[
+///
+/// The second element lists the dependencies bundled into the same directory.
+static FALLBACK_LIBRARIES: &[(&str, &[&str])] = &[
     // systemd-less distributions (Void Linux, Artix, Devuan, ...) have no libsystemd.so.0,
     // which our bundled libdbus-1, libwebkit2gtk-4.1 and libjavascriptcoregtk-4.1 link.
     // libsystemd.so.0 APIs used by them are not harmful without systemd running.
-    "libsystemd0",
+    ("libsystemd0", &[]),
     // Some minimal X11 environments (Xfce) may not have libwayland-server.so.0,
     // which our bundled libwebkit2gtk-4.1 links.
-    "libwayland-server0",
+    ("libwayland-server0", &[]),
     // Xfce Desktop Environment may not depend on libwebp.so.7,
     // which our bundled libwebkit2gtk-4.1, libwebpdemux and libwebpmux link.
-    "libwebp7",
+    // libwebp 1.3 and later links libsharpyuv.so.0, which used to be part of libwebp.
+    ("libwebp7", &["libsharpyuv0"]),
     // Xfce Desktop Environment may not depend on libatomic.so.1 depending on build configuration,
     // which our bundled libjavascriptcoregtk-4.1 links.
-    "libatomic1",
+    ("libatomic1", &[]),
 ];
 
 fn prepare_fallback_libraries(
@@ -290,12 +301,13 @@ fn prepare_fallback_libraries(
     bundled_packages: &[String],
     system_packages: &HashSet<String>,
 ) -> Result<()> {
-    for library in FALLBACK_LIBRARIES {
+    for (library, bundled_together) in FALLBACK_LIBRARIES {
         prepare_fallback_library(
             ctx,
             appimage_root,
             sysroot,
             library,
+            bundled_together,
             bundled_packages,
             system_packages,
         )
@@ -309,6 +321,7 @@ fn prepare_fallback_library(
     appimage_root: &Path,
     sysroot: &Path,
     library: &str,
+    bundled_together: &[&str],
     bundled_packages: &[String],
     system_packages: &HashSet<String>,
 ) -> Result<()> {
@@ -317,21 +330,26 @@ fn prepare_fallback_library(
     let mut lookup_packages = system_packages.clone();
     lookup_packages.remove(library);
 
-    let packages = list_deps::collect_dependency_packages([library.to_owned()], &lookup_packages)
-        .context("resolving dependencies of fallback library")?;
+    let package = format!("{library}:{}", ctx.dpkg_architecture());
+    let packages = list_deps::collect_dependency_packages(
+        [&package],
+        &lookup_packages,
+        ctx.dpkg_architecture(),
+    )
+    .context("resolving dependencies of fallback library")?;
 
     let packages = (packages.into_iter())
         .filter(|package| !bundled_packages.contains(package))
         .collect::<Vec<_>>();
 
-    if !packages.iter().any(|package| package == library) {
+    if !packages.contains(&package) {
         bail!("fallback library {library} is also bundled as a normal library");
     }
 
-    let other_packages = (packages.iter())
-        .filter(|package| *package != library)
+    let (with_library, other_packages): (Vec<_>, Vec<_>) = (packages.iter())
+        .filter(|x| **x != package)
         .cloned()
-        .collect::<Vec<_>>();
+        .partition(|x| bundled_together.contains(&x.split_once(':').unwrap().0));
 
     // Dependencies that only contain documents (e.g. gcc-*-base, which holds the copyright of gcc runtime libraries)
     // are bundled together since they don't affect library loading, and dropping them may leave
@@ -352,7 +370,10 @@ fn prepare_fallback_library(
 
     println!("Bundling {library} as a fallback, which includes");
 
-    files.extend(list_deps::collect_files_to_bundle(&[library.to_owned()])?);
+    files.extend(list_deps::collect_files_to_bundle(&[package])?);
+    if !with_library.is_empty() {
+        files.extend(list_deps::collect_files_to_bundle(&with_library)?);
+    }
     files.sort();
     files.dedup();
 
@@ -480,7 +501,7 @@ mod list_deps {
     use object::elf::DT_NEEDED;
     use object::read::elf::ElfFile64;
     use std::borrow::Borrow;
-    use std::collections::{HashMap, HashSet, VecDeque};
+    use std::collections::{HashMap, HashSet};
     use std::hash::Hash;
     use std::io::{Read, Seek, Write};
     use std::path::Path;
@@ -568,6 +589,61 @@ mod list_deps {
         "libzstd1",
     ];
 
+    /// Packages bundled the usual way.
+    /// Bundling any other package is an error, so that a change in dependencies doesn't bundle unreviewed packages.
+    /// A trailing `*` matches a version made of digits and dots.
+    /// Each package follows the first package that needs it, commented with all packages that need it.
+    static BUNDLED_LIBRARIES: &[&str] = &[
+        "libwebkit2gtk-4.1-0",            // ALCOM
+        "libcairo-gobject2",              // libwebkit2gtk-4.1-0
+        "libenchant-2-2",                 // libwebkit2gtk-4.1-0
+        "libgpg-error0",                  // libwebkit2gtk-4.1-0
+        "libgstreamer1.0-0",              // libwebkit2gtk-4.1-0
+        "libcap2",                        // libgstreamer1.0-0
+        "libdw1",                         // libgstreamer1.0-0
+        "libbz2-1.0",                     // libdw1
+        "libelf1",                        // libdw1
+        "liblzma5",                       // libdw1, libunwind8, libxml2
+        "libunwind8",                     // libgstreamer1.0-0
+        "libgstreamer-plugins-base1.0-0", // libwebkit2gtk-4.1-0
+        "liborc-0.4-0",                   // libgstreamer-plugins-base1.0-0
+        "libgstreamer-gl1.0-0",           // libwebkit2gtk-4.1-0
+        "libgudev-1.0-0",                 // libgstreamer-gl1.0-0, libmanette-0.2-0
+        "libx11-xcb1",                    // libgstreamer-gl1.0-0
+        "libavif*",                       // libwebkit2gtk-4.1-0
+        "libaom*",                        // libavif
+        "libdav1d*",                      // libavif
+        "libgav1-*",                      // libavif
+        "libabsl*",                       // libgav1
+        "librav1e*",                      // libavif
+        "libsvtav1enc*",                  // libavif
+        "libyuv*",                        // libavif
+        "libharfbuzz-icu0",               // libwebkit2gtk-4.1-0
+        "libhyphen0",                     // libwebkit2gtk-4.1-0
+        "libicu*",                        // libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0
+        "libjavascriptcoregtk-4.1-0",     // libwebkit2gtk-4.1-0
+        "libjpeg8",                       // libwebkit2gtk-4.1-0
+        "libjpeg-turbo8",                 // libjpeg8
+        "libjpeg62-turbo",                // libwebkit2gtk-4.1-0
+        "libjxl*",                        // libwebkit2gtk-4.1-0
+        "libhwy*",                        // libjxl
+        "libmanette-0.2-0",               // libwebkit2gtk-4.1-0
+        "libevdev2",                      // libmanette-0.2-0
+        "libhidapi-hidraw0",              // libmanette-0.2-0
+        "libpangocairo-1.0-0",            // libwebkit2gtk-4.1-0
+        "libpangoft2-1.0-0",              // libpangocairo-1.0-0
+        "libseccomp2",                    // libwebkit2gtk-4.1-0
+        "libsecret-1-0",                  // libwebkit2gtk-4.1-0
+        "libsoup-3.0-0",                  // libwebkit2gtk-4.1-0
+        "libwebpdemux2",                  // libwebkit2gtk-4.1-0
+        "libwebpmux3",                    // libwebkit2gtk-4.1-0
+        "libwoff1",                       // libwebkit2gtk-4.1-0
+        "libxml2",                        // libwebkit2gtk-4.1-0
+        "libxml2-*",                      // libwebkit2gtk-4.1-0
+        "libxslt1.1",                     // libwebkit2gtk-4.1-0
+        "libdbus-1-3",                    // ALCOM
+    ];
+
     fn is_ignored_dep(dependant: &str, dependency: &str) -> bool {
         let dependant = dependant.split_once(':').unwrap_or((dependant, "")).0;
         let dependency = dependency.split_once(':').unwrap_or((dependency, "")).0;
@@ -595,42 +671,11 @@ mod list_deps {
             ("libsoup-3.0-0", "libsoup-3.0-common") => true,
 
             // actual implementation for enchant are removed
-            ("libenchant-2-2", "<ispell-dictionary>") => true,
+            ("libenchant-2-2", "ispell-dictionary") => true,
             ("libenchant-2-2", "libaspell15") => true,
             ("libenchant-2-2", "libhunspell-1.7-0") => true,
-
-            // virtual packages
-            (_, dependency) if dependency.starts_with('<') => true,
             _ => false,
         }
-    }
-
-    fn collect_deps<'a>(
-        deps: &'a HashMap<String, utils::dpkg::PackageDepends>,
-        entry_point: impl IntoIterator<Item = &'a (impl AsRef<str> + 'a)>,
-    ) -> impl Iterator<Item = &'a str> {
-        let mut queue = VecDeque::<&'a str>::new();
-        for x in entry_point {
-            queue.push_back(x.as_ref());
-        }
-        let mut visited = HashSet::new();
-
-        std::iter::from_fn(move || {
-            loop {
-                let front = queue.pop_front()?;
-                if !visited.insert(front) {
-                    continue;
-                }
-                if let Some(x) = deps.get(front) {
-                    for depends in &x.depends {
-                        if let [single] = depends.as_slice() {
-                            queue.push_back(single);
-                        }
-                    }
-                }
-                return Some(front);
-            }
-        })
     }
 
     pub fn collect_system_packages() -> anyhow::Result<HashSet<String>> {
@@ -662,62 +707,175 @@ mod list_deps {
         Ok(lib_names)
     }
 
-    fn is_system_lib(pkg: &str, system_packages: &HashSet<impl Borrow<str> + Eq + Hash>) -> bool {
+    /// The package name without architecture and the `t64` suffix of the 64-bit time_t transition
+    fn base_package_name(pkg: &str) -> &str {
         let pkg = pkg.split_once(':').unwrap_or((pkg, "")).0;
-        let pkg = pkg.strip_suffix("t64").unwrap_or(pkg);
-        system_packages.contains(pkg)
+        pkg.strip_suffix("t64").unwrap_or(pkg)
     }
 
-    pub fn collect_dependency_packages(
-        entry_point: impl IntoIterator<Item = impl AsRef<str> + Clone + Eq + Hash>,
-        system_packages: &HashSet<impl Borrow<str> + Eq + Hash>,
-    ) -> anyhow::Result<Vec<String>> {
-        let dpkg_arch = utils::dpkg::dpkg_architecture()?;
-        let mut required_packages = entry_point
-            .into_iter()
-            .filter(|pkg| !is_system_lib(pkg.as_ref(), system_packages))
-            .unique()
-            .map(|x| {
-                let pkg_name = x.as_ref();
-                let pkg_name = pkg_name
-                    .split_once(':')
-                    .take_if(|&mut (_pkg, arch)| arch == dpkg_arch)
-                    .map(|(pkg, _arch)| pkg)
-                    .unwrap_or(pkg_name);
-                pkg_name.to_owned()
+    fn is_system_lib(pkg: &str, system_packages: &HashSet<impl Borrow<str> + Eq + Hash>) -> bool {
+        system_packages.contains(base_package_name(pkg))
+    }
+
+    fn is_bundled_library(package: &str) -> bool {
+        BUNDLED_LIBRARIES
+            .iter()
+            .any(|entry| match entry.strip_suffix('*') {
+                Some(prefix) => package.strip_prefix(prefix).is_some_and(|version| {
+                    !version.is_empty() && version.chars().all(|c| c.is_ascii_digit() || c == '.')
+                }),
+                None => package == *entry,
             })
-            .collect::<HashSet<_>>();
+    }
 
-        let mut new_required_packages = Vec::from_iter(required_packages.iter().cloned());
+    pub fn check_bundled_packages(packages: &[String]) -> anyhow::Result<()> {
+        let unknown = (packages.iter())
+            .filter(|x| !is_bundled_library(base_package_name(x)))
+            .collect_vec();
+        if !unknown.is_empty() {
+            anyhow::bail!("{unknown:?} would be bundled but are not in BUNDLED_LIBRARIES");
+        }
+        Ok(())
+    }
 
-        while !new_required_packages.is_empty() {
-            let mut deps_map = utils::dpkg::AptCacheDepends::default()
-                .run(&new_required_packages)
-                .context("retrieving dependencies of required packages")?;
+    /// Collects packages to bundle as `package:arch`, following the dependencies of installed packages.
+    ///
+    /// `entry_point` is `package:arch`, or `package` if only one architecture is installed.
+    pub fn collect_dependency_packages(
+        entry_point: impl IntoIterator<Item = impl AsRef<str>>,
+        system_packages: &HashSet<impl Borrow<str> + Eq + Hash>,
+        target_arch: &str,
+    ) -> anyhow::Result<Vec<String>> {
+        let entry_point = (entry_point.into_iter())
+            .filter(|pkg| !is_system_lib(pkg.as_ref(), system_packages))
+            .map(|pkg| pkg.as_ref().to_owned())
+            .unique()
+            .collect_vec();
 
-            for (pkg, deps) in &mut deps_map {
-                deps.depends.retain(|deps| {
-                    if let [single] = deps.as_slice() {
-                        !is_ignored_dep(pkg, single)
-                    } else {
-                        true
+        let installed = utils::dpkg::dpkg_query_show(&entry_point)
+            .context("retrieving entry point packages")?;
+        let mut new_required_packages = Vec::new();
+        for name in &entry_point {
+            let mut found = installed.iter().filter(|x| match name.split_once(':') {
+                Some((package, arch)) => x.package == package && x.architecture == arch,
+                None => x.package == *name,
+            });
+            match (found.next(), found.next()) {
+                (Some(package), None) => {
+                    if package.multi_arch == "foreign" {
+                        anyhow::bail!(
+                            "{}, an entry point, is Multi-Arch: foreign, which we do not want to bundle",
+                            package.name()
+                        );
                     }
-                });
+                    new_required_packages.push(package.clone())
+                }
+                (None, _) => anyhow::bail!("{name} is not installed"),
+                // dpkg-query --search gives architecture-qualified names for Multi-Arch: same packages, which are
+                // the only ones that can be installed for multiple architectures, so this needs a caller passing
+                // such a package by its unqualified name.
+                (Some(_), Some(_)) => {
+                    anyhow::bail!("{name} is installed for multiple architectures")
+                }
             }
-
-            let deps_of_new_required = collect_deps(&deps_map, &new_required_packages)
-                .filter(|pkg| !is_system_lib(pkg, system_packages))
-                // when we already have added to required packages we don't need to add them
-                .filter(|&pkg| !required_packages.contains(pkg))
-                .unique()
-                .map(|x| x.to_owned())
-                .collect::<Vec<_>>();
-            // */
-            required_packages.extend(deps_of_new_required.iter().cloned());
-            new_required_packages = deps_of_new_required;
         }
 
-        Ok(required_packages.into_iter().sorted().collect_vec())
+        let mut required_packages = HashMap::<String, utils::dpkg::InstalledPackage>::new();
+
+        while !new_required_packages.is_empty() {
+            let mut seen = HashSet::new();
+            new_required_packages.retain(|package| {
+                let name = package.name();
+                !required_packages.contains_key(&name) && seen.insert(name)
+            });
+
+            let dependencies = (new_required_packages.iter())
+                .flat_map(|dependant| (dependant.depends.iter()).map(move |x| (dependant, x)))
+                .filter(|(dependant, or_dependency)| {
+                    !or_dependency.iter().any(|dependency| {
+                        is_ignored_dep(&dependant.package, &dependency.package)
+                            || is_system_lib(&dependency.package, system_packages)
+                    })
+                })
+                .map(|(dependant, or_dependency)| match or_dependency.as_slice() {
+                    [single] => Ok((dependant, single)),
+                    _ => Err(anyhow::anyhow!(
+                        "{}, a dependency of {}, has alternatives, which we do not want to follow",
+                        or_dependency.iter().map(|x| &x.package).join(" | "),
+                        dependant.name()
+                    )),
+                })
+                .collect::<anyhow::Result<Vec<_>>>()?;
+
+            let installed = utils::dpkg::dpkg_query_show(
+                (dependencies.iter())
+                    .map(|(_, dependency)| dependency.package.as_str())
+                    .unique(),
+            )
+            .context("retrieving dependencies of required packages")?;
+            let installed = installed.iter().into_group_map_by(|x| x.package.as_str());
+
+            let mut next_required_packages = vec![];
+            for (dependant, dependency) in dependencies {
+                // dpkg resolves dependencies of Architecture: all packages against the native architecture,
+                // but the native architecture of the AppImage is the target one.
+                let dependant_arch = match dependant.architecture.as_str() {
+                    "all" => target_arch,
+                    arch => arch,
+                };
+                let instances = installed
+                    .get(dependency.package.as_str())
+                    .map_or(&[][..], Vec::as_slice);
+                let resolved = match dependency.arch_qualifier.as_deref() {
+                    None => (instances.iter().find(|x| x.architecture == dependant_arch))
+                        .or_else(|| instances.iter().find(|x| x.architecture == "all"))
+                        .or_else(|| instances.iter().find(|x| x.multi_arch == "foreign")),
+                    // Like Multi-Arch: foreign, this is used through an interface working across
+                    // architectures, typically as a program, which may not be for the target architecture.
+                    Some("any") => anyhow::bail!(
+                        "{}:any, a dependency of {}, accepts any architecture, which we do not want to bundle",
+                        dependency.package,
+                        dependant.name()
+                    ),
+                    Some(arch) => instances.iter().find(|x| x.architecture == arch),
+                };
+                // Dependencies of installed packages are satisfied, so this is a virtual package.
+                // Whether its provider should be bundled is not known.
+                let Some(resolved) = resolved else {
+                    anyhow::bail!(
+                        "{}, a dependency of {}, is not an installed package but a virtual one, which we do not want to follow",
+                        dependency.package,
+                        dependant.name()
+                    );
+                };
+                // A foreign package can be installed only for one architecture, which may not be the target,
+                // and its binaries are for that architecture.
+                if resolved.multi_arch == "foreign" {
+                    anyhow::bail!(
+                        "{}, a dependency of {}, is Multi-Arch: foreign, which we do not want to bundle",
+                        resolved.name(),
+                        dependant.name()
+                    );
+                }
+                // possible with an explicit architecture qualifier
+                if resolved.architecture != target_arch && resolved.architecture != "all" {
+                    anyhow::bail!(
+                        "{}, a dependency of {}, is for {}, which we do not want to bundle",
+                        resolved.name(),
+                        dependant.name(),
+                        resolved.architecture
+                    );
+                }
+                next_required_packages.push((*resolved).clone());
+            }
+
+            for package in new_required_packages {
+                required_packages.insert(package.name(), package);
+            }
+            new_required_packages = next_required_packages;
+        }
+
+        Ok(required_packages.into_keys().sorted().collect_vec())
     }
 
     pub fn collect_files_to_bundle(packages: &[String]) -> anyhow::Result<Vec<String>> {

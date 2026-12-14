@@ -584,8 +584,7 @@ jobs:
       PBUILDER_KEYRING: ${{ matrix.keyring }}
       PBUILDER_COMPONENTS: ${{ matrix.apt-components }}
       PBUILDER_OTHERMIRROR: ${{ case(matrix.apt-with-updates, format('deb {0} {1}-updates {2}', matrix.mirror, matrix.pbuilder-distribution, matrix.apt-components), '') }}
-      INSTALL_RUST: ${{ case(matrix.install_rust, '1', '0') }}
-      INSTALL_NODEJS: ${{ case(matrix.install_nodejs, '1', '0') }}
+      DEB_PROFILES: pkg.alcom.libxml2-bundled${{ case(matrix.install_rust, ',pkg.alcom.install-rust', '') }}${{ case(matrix.install_nodejs, ',pkg.alcom.install-nodejs', '') }}
 
       PKG_VERSION: ${{ needs.pre-build.outputs.gui-version }}
     steps:
@@ -616,7 +615,7 @@ jobs:
         working-directory: vrc-get
         run: |
           # the bundled libxml2 is always built for amd64, and the profile enables it for other architectures
-          sudo --preserve-env=INSTALL_RUST,INSTALL_NODEJS pbuilder build --use-network yes --profiles pkg.alcom.libxml2-bundled ../alcom_${PKG_VERSION//-/\~}-1.dsc
+          sudo pbuilder build --use-network yes --profiles "$DEB_PROFILES" ../alcom_${PKG_VERSION//-/\~}-1.dsc
       - name: copy built binaries
         run: |
           mkdir -p artifacts

@@ -5,25 +5,38 @@ export DEB_BUILD_OPTIONS += nostrip
 export CARGO_HOME = $(CURDIR)/debian/cargo_home
 export NPM_CONFIG_CACHE = $(CURDIR)/debian/npm_cache
 
+include /usr/share/dpkg/architecture.mk
+# provides DEB_HOST_RUST_TYPE; it's from Debian's rustc, so missing with pkg.alcom.install-rust
+-include /usr/share/rustc/architecture.mk
+DEB_HOST_RUST_TYPE ?= $(DEB_HOST_GNU_CPU)-unknown-linux-gnu
+
+export CARGO_TARGET_$(shell echo $(DEB_HOST_RUST_TYPE) | tr a-z- A-Z_)_LINKER = $(DEB_HOST_GNU_TYPE)-gcc
+ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+export CC_$(subst -,_,$(DEB_HOST_RUST_TYPE)) = $(DEB_HOST_GNU_TYPE)-gcc
+export PKG_CONFIG_ALLOW_CROSS = 1
+export PKG_CONFIG_LIBDIR = /usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig:/usr/share/pkgconfig
+endif
+
 %:
 	dh $@
 
 # install rust in configure phase when requested
-ifeq ($(INSTALL_RUST),1)
+ifneq ($(filter pkg.alcom.install-rust,$(DEB_BUILD_PROFILES)),)
 export RUSTUP_HOME = $(CURDIR)/debian/rustup_home
 export PATH := $(CURDIR)/debian/cargo_home/bin:$(PATH)
 
 override_dh_auto_configure::
 	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+	rustup target add $(DEB_HOST_RUST_TYPE)
 endif
 
-ifeq ($(INSTALL_NODEJS),1)
+ifneq ($(filter pkg.alcom.install-nodejs,$(DEB_BUILD_PROFILES)),)
 export RUSTUP_HOME = $(CURDIR)/debian/rustup_home
 export PATH := $(CURDIR)/debian/nodejs_installed/bin:$(PATH)
 
-ifeq ($(DEB_HOST_ARCH),amd64)
+ifeq ($(DEB_BUILD_ARCH),amd64)
     NODE_ARCH := x64
-else ifeq ($(DEB_HOST_ARCH),arm64)
+else ifeq ($(DEB_BUILD_ARCH),arm64)
     NODE_ARCH := arm64
 endif
 
@@ -43,7 +56,11 @@ else ifneq ($(filter pkg.alcom.libxml2-bundled,$(DEB_BUILD_PROFILES)),)
 endif
 
 override_dh_auto_build:
-	cargo xtask build-alcom --release $(LIBXML2_OPTIONS)
+	cargo xtask build-alcom --release --target $(DEB_HOST_RUST_TYPE) $(LIBXML2_OPTIONS)
 
 override_dh_auto_install:
-	cargo xtask bundle-alcom --release --bundles buildroot --buildroot=$(CURDIR)/debian/alcom
+	cargo xtask bundle-alcom --release --target $(DEB_HOST_RUST_TYPE) --bundles buildroot --buildroot=$(CURDIR)/debian/alcom
+
+# CHANGELOG.md, which newer debhelper finds by itself, is the changelog of vrc-get CLI
+override_dh_installchangelogs:
+	dh_installchangelogs CHANGELOG-gui.md

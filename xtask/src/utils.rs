@@ -19,6 +19,7 @@ pub mod cli;
 pub mod command;
 pub mod dpkg;
 pub mod ds_store;
+pub mod elf;
 mod http;
 pub mod rustc;
 pub mod tar;
