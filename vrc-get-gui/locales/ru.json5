@@ -313,7 +313,7 @@
     "projects:dialog:command-line arguments": "Аргументы командной строки",
     "projects:dialog:customize command line arguments": "Настроить аргументы командной строки",
     "projects:dialog:use default command line arguments": "Использовать аргументы командной строки по умолчанию",
-    "projects:dialog:empty command line arguments": "Аргументы командной строки пусты.",
+    "projects:empty command line arguments": "Аргументы командной строки пусты.",
     "projects:hint:some arguments are empty": "Некоторые аргументы пустые.",
 
     "projects:manage:dialog:unity migrate header": "Миграция Unity",

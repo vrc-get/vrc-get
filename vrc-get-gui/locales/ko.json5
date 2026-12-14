@@ -312,7 +312,7 @@
     "projects:dialog:command-line arguments": "명령줄 인수",
     "projects:dialog:customize command line arguments": "명령줄 인수 설정",
     "projects:dialog:use default command line arguments": "기본 명령줄 인수 사용",
-    "projects:dialog:empty command line arguments": "명령줄 인수가 비어있습니다.",
+    "projects:empty command line arguments": "명령줄 인수가 비어있습니다.",
     "projects:hint:some arguments are empty": "비어있는 인수가 있습니다.",
 
     "projects:manage:dialog:unity migrate header": "Unity 버전 마이그레이션",

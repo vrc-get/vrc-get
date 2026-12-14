@@ -313,7 +313,7 @@
     "projects:dialog:command-line arguments": "Argumentos de línea de comandos",
     "projects:dialog:customize command line arguments": "Personalizar argumentos de línea de comandos",
     "projects:dialog:use default command line arguments": "Usar argumentos de línea de comandos predeterminados",
-    "projects:dialog:empty command line arguments": "Los argumentos de línea de comandos están vacíos.",
+    "projects:empty command line arguments": "Los argumentos de línea de comandos están vacíos.",
     "projects:hint:some arguments are empty": "Algunos argumentos están vacíos.",
 
     "projects:manage:dialog:unity migrate header": "Migración de Unity",

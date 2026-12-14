@@ -45,6 +45,7 @@ pub(crate) async fn start_command(
 
 /// Should be called after [`fix_env_variables`] so that the paths are kept.
 pub(crate) fn apply_start_options(command: &mut Command, options: &crate::os::StartOptions) {
+    command.envs(options.env.iter().map(|(k, v)| (k, v)));
     if let Some(library_dir) = &options.library_dir {
         add_library_path(command, library_dir);
     }

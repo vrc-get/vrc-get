@@ -358,7 +358,7 @@
     "projects:dialog:command-line arguments": "命令行参数",
     "projects:dialog:customize command line arguments": "自定义命令行参数",
     "projects:dialog:use default command line arguments": "使用默认命令行参数",
-    "projects:dialog:empty command line arguments": "命令行参数为空。",
+    "projects:empty command line arguments": "命令行参数为空。",
     "projects:hint:some arguments are empty": "存在空的参数。",
 
     "projects:manage:dialog:unity migrate header": "Unity 迁移",

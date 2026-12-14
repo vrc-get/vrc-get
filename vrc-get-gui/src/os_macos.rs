@@ -15,7 +15,7 @@ use objc2::AllocAnyThread;
 use objc2_app_kit::{
     NSApplicationActivationOptions, NSRunningApplication, NSWorkspace, NSWorkspaceOpenConfiguration,
 };
-use objc2_foundation::{NSError, NSProcessInfo, NSString, NSURL};
+use objc2_foundation::{NSDictionary, NSError, NSProcessInfo, NSString, NSURL};
 use std::ffi::OsStr;
 use std::io;
 use std::io::Cursor;
@@ -75,7 +75,7 @@ pub(crate) async fn start_command(
     ) {
         // The path is executable of an app bundle.
         log::info!("launch_new_app_with_ns_workspace: {app_bundle_path:?}");
-        launch_new_app_with_ns_workspace(app_bundle_path, &args).await
+        launch_new_app_with_ns_workspace(app_bundle_path, &args, &options.env).await
     } else {
         // The path is not executable of an app bundle.
         // We use normal app part.
@@ -128,18 +128,19 @@ pub(crate) async fn launch_app_bundle(app_bundle: &Path) -> io::Result<()> {
     let app_bundle = app_bundle
         .to_str()
         .ok_or_else(|| io::Error::other("non-UTF-8 app bundle path"))?;
-    launch_new_app_with_ns_workspace(app_bundle, &[]).await
+    launch_new_app_with_ns_workspace(app_bundle, &[], &[]).await
 }
 
 fn launch_new_app_with_ns_workspace(
     app_bundle_path: &str,
     args: &[&str],
+    env: &[(String, String)],
 ) -> impl Future<Output = io::Result<()>> {
     struct FutureImpl {
         state: Arc<Mutex<State>>,
     }
     enum State {
-        Initial(String, Vec<String>),
+        Initial(String, Vec<String>, Vec<(String, String)>),
         Pending(std::task::Waker),
         WithResult(io::Result<()>),
         Finished,
@@ -151,15 +152,15 @@ fn launch_new_app_with_ns_workspace(
         fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
             let mut state = self.state.lock().unwrap();
             match state.deref_mut() {
-                State::Initial(_, _) => {
+                State::Initial(_, _, _) => {
                     // It was the initial state. Move to pending and dispatch
-                    let State::Initial(app_bundle_path, args) =
+                    let State::Initial(app_bundle_path, args, env) =
                         std::mem::replace(&mut *state, State::Pending(cx.waker().clone()))
                     else {
                         unreachable!()
                     };
                     let state = self.state.clone();
-                    do_launch(app_bundle_path, args, move |result| {
+                    do_launch(app_bundle_path, args, env, move |result| {
                         let mut state = state.lock().unwrap();
                         let State::Pending(_) = &*state else {
                             unreachable!();
@@ -195,6 +196,7 @@ fn launch_new_app_with_ns_workspace(
     fn do_launch(
         app_bundle_path: String,
         args: Vec<String>,
+        env: Vec<(String, String)>,
         on_result: impl Fn(io::Result<()>) + Send + Sync + 'static,
     ) {
         DispatchQueue::main().exec_async(move || unsafe {
@@ -207,6 +209,9 @@ fn launch_new_app_with_ns_workspace(
                     .map(|arg| NSString::from_str(arg))
                     .collect::<Retained<_>>(),
             );
+            if !env.is_empty() {
+                configuration.setEnvironment(&environment_dictionary(env));
+            }
 
             NSWorkspace::sharedWorkspace().openApplicationAtURL_configuration_completionHandler(
                 &NSURL::initFileURLWithPath(NSURL::alloc(), &NSString::from_str(&app_bundle_path)),
@@ -230,8 +235,29 @@ fn launch_new_app_with_ns_workspace(
         state: Arc::new(Mutex::new(State::Initial(
             app_bundle_path.into(),
             args.iter().cloned().map(Into::into).collect(),
+            env.to_vec(),
         ))),
     }
+}
+
+/// The environment set to NSWorkspaceOpenConfiguration is not merged with the default one,
+/// so we pass ours with the overrides applied.
+fn environment_dictionary(
+    overrides: Vec<(String, String)>,
+) -> Retained<NSDictionary<NSString, NSString>> {
+    let mut env = std::env::vars_os()
+        .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
+        .collect::<indexmap::IndexMap<_, _>>();
+    env.extend(overrides);
+    let keys = env
+        .keys()
+        .map(|k| NSString::from_str(k))
+        .collect::<Vec<_>>();
+    let values = env
+        .values()
+        .map(|v| NSString::from_str(v))
+        .collect::<Vec<_>>();
+    NSDictionary::from_retained_objects(&keys.iter().map(|k| &**k).collect::<Vec<_>>(), &values)
 }
 
 pub(super) fn compute_os_info() -> String {
@@ -255,9 +281,10 @@ pub(crate) fn fix_env_variables(_: &mut Command) {
 }
 
 pub(crate) fn apply_start_options(
-    _command: &mut std::process::Command,
-    _options: &crate::os::StartOptions,
+    command: &mut std::process::Command,
+    options: &crate::os::StartOptions,
 ) {
+    command.envs(options.env.iter().map(|(k, v)| (k, v)));
 }
 
 pub fn is_noexec(path: &Path) -> bool {

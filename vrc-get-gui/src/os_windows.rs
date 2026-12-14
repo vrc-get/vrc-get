@@ -79,7 +79,7 @@ pub(crate) async fn start_command(
     name: &OsStr,
     path: &OsStr,
     args: &[&OsStr],
-    _options: &crate::os::StartOptions,
+    options: &crate::os::StartOptions,
 ) -> std::io::Result<()> {
     // prepare
     let mut cmd_args = Vec::new();
@@ -95,7 +95,9 @@ pub(crate) async fn start_command(
     }
 
     // execute
+    // `start` passes the environment of cmd.exe to the process
     let status = Command::new("cmd.exe")
+        .envs(options.env.iter().map(|(k, v)| (k, v)))
         .raw_arg(OsString::from_wide(&cmd_args))
         .creation_flags(CREATE_NO_WINDOW)
         .status()
@@ -521,9 +523,10 @@ pub fn initialize(_: tauri::AppHandle) {
 }
 
 pub(crate) fn apply_start_options(
-    _command: &mut std::process::Command,
-    _options: &crate::os::StartOptions,
+    command: &mut std::process::Command,
+    options: &crate::os::StartOptions,
 ) {
+    command.envs(options.env.iter().map(|(k, v)| (k, v)));
 }
 
 pub fn is_noexec(_path: &Path) -> bool {

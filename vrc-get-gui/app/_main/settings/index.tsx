@@ -33,6 +33,10 @@ import {
 	WarningMessage,
 } from "@/components/common-setting-parts";
 import { HNavBar, HNavBarText, VStack } from "@/components/layout";
+import {
+	ReorderableList,
+	useReorderableList,
+} from "@/components/ReorderableList";
 import { ScrollableCardTable } from "@/components/ScrollableCardTable";
 import { ScrollPageContainer } from "@/components/ScrollPageContainer";
 import { Button } from "@/components/ui/button";
@@ -133,8 +137,7 @@ function Settings() {
 					updatingUnityPaths={updatingUnityPaths}
 					updateUnityPaths={updateUnityPaths}
 				/>
-				<UnityLaunchArgumentsCard />
-				{globalInfo.osType === "Linux" && <Libxml2MissingActionCard />}
+				<UnityLaunchCard />
 				<DefaultProjectPathCard />
 				<BackupCard />
 				<PackagesCard />
@@ -422,47 +425,162 @@ function UnityInstallationsCard({
 	);
 }
 
-function UnityLaunchArgumentsCard() {
-	const { data: unityArgs } = useSuspenseQuery({
+function UnityLaunchCard() {
+	const queryClient = useQueryClient();
+	const {
+		data: { unityArgs, env, libxml2MissingAction, libxml2BundledAvailable },
+	} = useSuspenseQuery({
 		...environmentGetSettings,
-		select: (d) => d.default_unity_arguments,
+		select: (data) => ({
+			unityArgs: data.default_unity_arguments,
+			env: data.unity_environment_variables,
+			libxml2MissingAction: data.libxml2_missing_action,
+			libxml2BundledAvailable: data.libxml2_bundled_available,
+		}),
 	});
 
 	const defaultUnityArgs = useGlobalInfo().defaultUnityArguments;
 	const realUnityArgs = unityArgs ?? defaultUnityArgs;
 
+	const setLibxml2MissingAction = useMutation({
+		mutationFn: async (action: Libxml2MissingAction) =>
+			await commands.environmentSetLibxml2MissingAction(action),
+		onMutate: async (action) => {
+			await queryClient.cancelQueries(environmentGetSettings);
+			const current = queryClient.getQueryData(environmentGetSettings.queryKey);
+			if (current != null) {
+				queryClient.setQueryData(environmentGetSettings.queryKey, {
+					...current,
+					libxml2_missing_action: action,
+				});
+			}
+			return current;
+		},
+		onError: (e, _, prev) => {
+			console.error(e);
+			toastThrownError(e);
+			queryClient.setQueryData(environmentGetSettings.queryKey, prev);
+		},
+		onSettled: async () => {
+			await queryClient.invalidateQueries(environmentGetSettings);
+		},
+	});
+
 	return (
 		<SettingsCard>
-			<div className={"mb-2 flex align-middle"}>
-				<div className={"grow flex items-center"}>
-					<h2>{tc("settings:default unity arguments")}</h2>
+			<h2>{tc("settings:launching unity")}</h2>
+			<div className="mt-2">
+				<div className={"flex align-middle"}>
+					<div className={"grow flex items-center"}>
+						<h3>{tc("settings:default unity arguments")}</h3>
+					</div>
+					<Button
+						onClick={async () => {
+							try {
+								await openSingleDialog(LaunchArgumentsEditDialogBody, {
+									unityArgs,
+								});
+							} catch (e) {
+								console.log(e);
+								toastThrownError(e);
+							}
+						}}
+						size={"sm"}
+						className={"m-1"}
+					>
+						{tc("general:button:edit")}
+					</Button>
 				</div>
-				<Button
-					onClick={async () => {
-						try {
-							await openSingleDialog(LaunchArgumentsEditDialogBody, {
-								unityArgs,
-							});
-						} catch (e) {
-							console.log(e);
-							toastThrownError(e);
-						}
-					}}
-					size={"sm"}
-					className={"m-1"}
-				>
-					{tc("general:button:edit")}
-				</Button>
+				<p className={"whitespace-normal text-sm"}>
+					{tc("settings:default unity arguments description")}
+				</p>
+				{realUnityArgs.length === 0 ? (
+					<p className={"whitespace-normal text-sm text-muted-foreground"}>
+						{tc("projects:empty command line arguments")}
+					</p>
+				) : (
+					<ol className={"flex flex-col"}>
+						{realUnityArgs.map((v, i) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: unity args are ordered list
+							<Input disabled key={i + v} value={v} className={"w-full"} />
+						))}
+					</ol>
+				)}
 			</div>
-			<p className={"whitespace-normal"}>
-				{tc("settings:default unity arguments description")}
-			</p>
-			<ol className={"flex flex-col"}>
-				{realUnityArgs.map((v, i) => (
-					// biome-ignore lint/suspicious/noArrayIndexKey: unity args are ordered list
-					<Input disabled key={i + v} value={v} className={"w-full"} />
-				))}
-			</ol>
+			<div className="mt-2">
+				<div className={"flex align-middle"}>
+					<div className={"grow flex items-center"}>
+						<h3>{tc("settings:unity environment variables")}</h3>
+					</div>
+					<Button
+						onClick={async () => {
+							try {
+								await openSingleDialog(EnvironmentVariablesEditDialogBody, {
+									env,
+								});
+							} catch (e) {
+								console.log(e);
+								toastThrownError(e);
+							}
+						}}
+						size={"sm"}
+						className={"m-1"}
+					>
+						{tc("general:button:edit")}
+					</Button>
+				</div>
+				<p className={"whitespace-normal text-sm"}>
+					{tc("settings:unity environment variables description")}
+				</p>
+				{Object.keys(env).length === 0 ? (
+					<p className={"whitespace-normal text-sm text-muted-foreground"}>
+						{tc("settings:no environment variables")}
+					</p>
+				) : (
+					<ol className={"flex flex-col"}>
+						{Object.entries(env).map(([name, value]) => (
+							<li key={name} className={"flex gap-1"}>
+								<Input disabled value={name} className={"w-1/3"} />
+								<Input disabled value={value} className={"flex-1"} />
+							</li>
+						))}
+					</ol>
+				)}
+			</div>
+			{globalInfo.osType === "Linux" && (
+				<div className="mt-2">
+					<h3>{tc("settings:libxml2 missing action")}</h3>
+					<p className={"whitespace-normal text-sm"}>
+						{tc("settings:libxml2 missing action description")}
+					</p>
+					<Select
+						value={libxml2MissingAction}
+						onValueChange={(value) =>
+							setLibxml2MissingAction.mutate(value as Libxml2MissingAction)
+						}
+					>
+						<SelectTrigger>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								<SelectItem value={"Ask"}>
+									{tc("settings:libxml2 missing action:ask")}
+								</SelectItem>
+								{(libxml2BundledAvailable ||
+									libxml2MissingAction === "UseBundled") && (
+									<SelectItem value={"UseBundled"}>
+										{tc("settings:libxml2 missing action:use bundled")}
+									</SelectItem>
+								)}
+								<SelectItem value={"Ignore"}>
+									{tc("settings:libxml2 missing action:ignore")}
+								</SelectItem>
+							</SelectGroup>
+						</SelectContent>
+					</Select>
+				</div>
+			)}
 		</SettingsCard>
 	);
 }
@@ -534,74 +652,143 @@ function LaunchArgumentsEditDialogBody({
 	);
 }
 
-function Libxml2MissingActionCard() {
+function EnvironmentVariablesEditDialogBody({
+	env,
+	dialog,
+}: {
+	env: { [key in string]: string };
+	dialog: DialogContext<boolean>;
+}) {
 	const queryClient = useQueryClient();
-	const {
-		data: { action, bundledAvailable },
-	} = useSuspenseQuery({
-		...environmentGetSettings,
-		select: (data) => ({
-			action: data.libxml2_missing_action,
-			bundledAvailable: data.libxml2_bundled_available,
-		}),
-	});
 
-	const setAction = useMutation({
-		mutationFn: async (action: Libxml2MissingAction) =>
-			await commands.environmentSetLibxml2MissingAction(action),
-		onMutate: async (action) => {
+	const setEnv = useMutation({
+		mutationFn: async (value: { [key in string]: string }) =>
+			await commands.environmentSetUnityEnvironmentVariables(value),
+		onMutate: async (value) => {
 			await queryClient.cancelQueries(environmentGetSettings);
 			const current = queryClient.getQueryData(environmentGetSettings.queryKey);
 			if (current != null) {
 				queryClient.setQueryData(environmentGetSettings.queryKey, {
 					...current,
-					libxml2_missing_action: action,
+					unity_environment_variables: value,
 				});
 			}
 			return current;
 		},
 		onError: (e, _, prev) => {
-			console.error(e);
-			toastThrownError(e);
+			dialog.error(e);
 			queryClient.setQueryData(environmentGetSettings.queryKey, prev);
+		},
+		onSuccess: () => {
+			dialog.close(true);
 		},
 		onSettled: async () => {
 			await queryClient.invalidateQueries(environmentGetSettings);
 		},
 	});
 
+	const emptyEnvironmentVariable = { name: "", value: "" };
+
+	const list = useReorderableList({
+		defaultValue: emptyEnvironmentVariable,
+		defaultArray: () =>
+			Object.entries(env).map(([name, value]) => ({ name, value })),
+	});
+
+	// names are case-insensitive on Windows
+	const normalizeName =
+		globalInfo.osType === "WindowsNT"
+			? (name: string) => name.toUpperCase()
+			: (name: string) => name;
+
+	let errorMessage: React.ReactNode;
+	if (list.value.some(({ name }) => name.length === 0)) {
+		errorMessage = tc(
+			"settings:hint:some environment variable names are empty",
+		);
+	} else if (list.value.some(({ name }) => /[=\0]/.test(name))) {
+		errorMessage = tc(
+			"settings:hint:environment variable name contains invalid char",
+		);
+	} else if (
+		new Set(list.value.map(({ name }) => normalizeName(name))).size !==
+		list.value.length
+	) {
+		errorMessage = tc("settings:hint:duplicated environment variable names");
+	} else if (list.value.some(({ value }) => value.includes("\0"))) {
+		errorMessage = tc(
+			"settings:hint:environment variable value contains invalid char",
+		);
+	}
+
 	return (
-		<SettingsCard className={"flex flex-col gap-2"}>
-			<h2>{tc("settings:libxml2 missing action")}</h2>
-			<p className={"whitespace-normal"}>
-				{tc("settings:libxml2 missing action description")}
-			</p>
-			<Select
-				value={action}
-				onValueChange={(value) =>
-					setAction.mutate(value as Libxml2MissingAction)
-				}
-			>
-				<SelectTrigger>
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					<SelectGroup>
-						<SelectItem value={"Ask"}>
-							{tc("settings:libxml2 missing action:ask")}
-						</SelectItem>
-						{(bundledAvailable || action === "UseBundled") && (
-							<SelectItem value={"UseBundled"}>
-								{tc("settings:libxml2 missing action:use bundled")}
-							</SelectItem>
-						)}
-						<SelectItem value={"Ignore"}>
-							{tc("settings:libxml2 missing action:ignore")}
-						</SelectItem>
-					</SelectGroup>
-				</SelectContent>
-			</Select>
-		</SettingsCard>
+		<>
+			<DialogTitle>{tc("settings:unity environment variables")}</DialogTitle>
+			{/* TODO: use ScrollArea (I failed to use it inside dialog) */}
+			<div className={"max-h-[50dvh] overflow-y-auto"}>
+				{list.value.length > 0 ? (
+					<table className={"w-full my-2"}>
+						<ReorderableList
+							context={list}
+							renderItem={(variable, id) => (
+								<div className={"flex gap-1"}>
+									<Input
+										value={variable.name}
+										placeholder={tt("settings:environment variable name")}
+										onChange={(e) =>
+											list.update(id, (old) => ({
+												...old,
+												name: e.target.value,
+											}))
+										}
+										className={"w-1/3"}
+									/>
+									<Input
+										value={variable.value}
+										placeholder={tt("settings:environment variable value")}
+										onChange={(e) =>
+											list.update(id, (old) => ({
+												...old,
+												value: e.target.value,
+											}))
+										}
+										className={"flex-1"}
+									/>
+								</div>
+							)}
+						/>
+					</table>
+				) : (
+					<div>
+						{tc("settings:no environment variables")}
+						<Button
+							className={"m-2"}
+							onClick={() => list.add(emptyEnvironmentVariable)}
+						>
+							{tc("general:button:add")}
+						</Button>
+					</div>
+				)}
+			</div>
+			<div className={"text-destructive whitespace-normal"}>{errorMessage}</div>
+			<DialogFooter>
+				<Button onClick={() => dialog.close(false)} variant={"destructive"}>
+					{tc("general:button:cancel")}
+				</Button>
+				<Button
+					onClick={() =>
+						void setEnv.mutate(
+							Object.fromEntries(
+								list.value.map(({ name, value }) => [name, value]),
+							),
+						)
+					}
+					disabled={errorMessage != null}
+				>
+					{tc("general:button:save")}
+				</Button>
+			</DialogFooter>
+		</>
 	);
 }
 

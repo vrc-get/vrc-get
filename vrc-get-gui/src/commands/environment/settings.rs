@@ -15,6 +15,7 @@ use crate::commands::DEFAULT_UNITY_ARGUMENTS;
 use crate::commands::prelude::*;
 use crate::config::{Libxml2MissingAction, UnityHubAccessMethod};
 use crate::utils::{default_project_path, find_existing_parent_dir_or_home, project_backup_path};
+use indexmap::IndexMap;
 use log::info;
 use serde::{Deserialize, Serialize};
 use tauri::async_runtime::spawn;
@@ -81,6 +82,7 @@ pub struct TauriEnvironmentSettings {
     release_channel: String,
     use_alcom_for_vcc_protocol: bool,
     default_unity_arguments: Option<Vec<String>>,
+    unity_environment_variables: IndexMap<String, String>,
     gui_animation: bool,
     gui_compact: bool,
     unity_hub_access_method: UnityHubAccessMethod,
@@ -128,6 +130,7 @@ pub async fn environment_get_settings(
     let release_channel;
     let use_alcom_for_vcc_protocol;
     let default_unity_arguments;
+    let unity_environment_variables;
     let unity_paths;
     let unity_hub;
     let default_project_path;
@@ -148,6 +151,7 @@ pub async fn environment_get_settings(
         release_channel = config.release_channel.to_string();
         use_alcom_for_vcc_protocol = config.use_alcom_for_vcc_protocol;
         default_unity_arguments = config.default_unity_arguments.clone();
+        unity_environment_variables = config.unity_environment_variables.clone();
         gui_animation = config.gui_animation;
         gui_compact = config.gui_compact;
         unity_hub_access_method = config.unity_hub_access_method;
@@ -201,6 +205,7 @@ pub async fn environment_get_settings(
         release_channel,
         use_alcom_for_vcc_protocol,
         default_unity_arguments,
+        unity_environment_variables,
         gui_animation,
         gui_compact,
         unity_hub_access_method,
