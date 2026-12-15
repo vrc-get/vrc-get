@@ -598,7 +598,6 @@ jobs:
       - name: prepare deb build environment
         working-directory: vrc-get
         run: |
-          ( mkdir debian && cd debian && ln -s ../vrc-get-gui/bundle/debian/* . )
           sudo pbuilder create \
             --architecture "$TARGET_ARCH" \
             --keyring "$PBUILDER_KEYRING" \
@@ -610,6 +609,11 @@ jobs:
         working-directory: vrc-get
         run: |
           git archive --format=tar HEAD | xz > ../alcom_${PKG_VERSION//-/\~}.orig.tar.xz
+          # build from the archive since export-subst makes it differ from the working tree
+          mkdir ../alcom-${PKG_VERSION//-/\~}
+          tar -xJf ../alcom_${PKG_VERSION//-/\~}.orig.tar.xz -C ../alcom-${PKG_VERSION//-/\~}
+          cd ../alcom-${PKG_VERSION//-/\~}
+          ( mkdir debian && cd debian && ln -s ../vrc-get-gui/bundle/debian/* . )
           dpkg-buildpackage -d -S
       - name: build deb package
         working-directory: vrc-get
