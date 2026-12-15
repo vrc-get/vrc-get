@@ -601,7 +601,7 @@
     "settings:theme:dark": "暗黑",
 
     "settings:experimental features": "实验性功能",
-    "settings:experimental features description": "以下功能是实验性的并且随时发生变化。",
+    "settings:experimental features description": "以下功能是实验性的，可能随时会发生变化。",
     "settings:disable official repository": "禁用内置的 VRChat 官方仓库",
     "settings:disable curated repository": "禁用内置的 VRChat 精选仓库",
 
