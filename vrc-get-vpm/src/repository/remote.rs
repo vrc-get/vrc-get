@@ -36,7 +36,7 @@ impl RemoteRepository {
         let name = (actual.get_opt("name"))
             .try_map(JsonValue::into_string)?
             .map(Into::into);
-        let url = actual.get_opt("name").parse_opt(|s| s.parse())?;
+        let url = actual.get_opt("url").parse_opt(|s| s.parse())?;
         let id = (actual.get_opt("id"))
             .try_map(JsonValue::into_string)?
             .map(Into::into);
