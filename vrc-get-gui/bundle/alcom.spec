@@ -1,5 +1,5 @@
 Name:           alcom
-Version:        1.2.0~beta.6
+Version:        1.2.0~beta.7
 Release:        1%{?dist}
 Summary:        A short description of my custom application
 
