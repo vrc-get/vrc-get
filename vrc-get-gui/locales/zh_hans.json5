@@ -539,9 +539,20 @@
     "settings:unity cli path": "Unity CLI 路径",
     "settings:unity cli not found": "在您的电脑上找不到 Unity CLI",
 
+    "settings:launching unity": "Unity 启动选项",
     "settings:default unity arguments": "默认的 Unity 命令行参数",
     "settings:default unity arguments description": "ALCOM 启动 Unity 时将使用这些命令行参数。",
     "settings:dialog:default launch arguments": "默认的 Unity 命令行参数",
+
+    "settings:unity environment variables": "启动 Unity 时使用的环境变量",
+    "settings:unity environment variables description": "ALCOM 将会使用这些环境变量启动 Unity。这些设置不会影响 ALCOM 本身。",
+    "settings:no environment variables": "没有设置任何环境变量。",
+    "settings:environment variable name": "环境变量名称",
+    "settings:environment variable value": "环境变量值",
+    "settings:hint:some environment variable names are empty": "有环境变量的名称为空。",
+    "settings:hint:environment variable name contains invalid char": "环境变量名称不能包括 '=' 或 NUL 字符。",
+    "settings:hint:duplicated environment variable names": "有重复的环境变量名称。",
+    "settings:hint:environment variable value contains invalid char": "环境变量值不能包括 NUL 字符。",
 
     "settings:libxml2 missing action": "如何处理 libxml2.so.2 不存在的情况",
     "settings:libxml2 missing action description": "老版本 Unity 依赖于新 Linux 发行版不再提供的 libxml2.so.2。<br>该设置决定 ALCOM 如何处理这种情况",
