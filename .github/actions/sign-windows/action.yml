@@ -27,6 +27,12 @@ runs:
         path: ${{ inputs.path }}
         name: ${{ inputs.artifact-name }}
 
+    # The artifact might not be visible from GitHub API right after the upload completes,
+    # and SignPath fails with 'There is no published artifact with id'.
+    - name: Wait for the artifact to be published
+      shell: bash
+      run: sleep 10
+
     - name: Sign on signpath
       id: sign
       uses: signpath/github-action-submit-signing-request@v2
