@@ -125,8 +125,9 @@ jobs:
             mirror: http://debian-archive.trafficmanager.net/debian/
             keyring: /usr/share/keyrings/debian-archive-keyring.gpg
           # Ubuntu legacy release
+          # archive.ubuntu.com is sometimes very slow from GitHub Actions, so use the mirror on azure.
           - pbuilder-distribution: jammy
-            mirror: http://archive.ubuntu.com/ubuntu/
+            mirror: http://azure.archive.ubuntu.com/ubuntu/
             apt-components: main universe
             apt-with-updates: true
             keyring: /usr/share/keyrings/ubuntu-archive-keyring.gpg
