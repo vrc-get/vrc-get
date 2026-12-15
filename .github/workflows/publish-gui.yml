@@ -554,9 +554,9 @@ jobs:
             install_rust: true
             install_nodejs: true
 
-          # Debian uses mirror from debian-archive.trafficmanager.net which is managed by microsoft on azure
+          # archive.ubuntu.com is sometimes very slow from GitHub Actions, so use the mirror on azure.
           - pbuilder-distribution: jammy
-            mirror: http://archive.ubuntu.com/ubuntu/
+            mirror: http://azure.archive.ubuntu.com/ubuntu/
             apt-components: main universe
             apt-with-updates: true
             keyring: /usr/share/keyrings/ubuntu-archive-keyring.gpg
