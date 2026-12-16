@@ -160,9 +160,10 @@ jobs:
             on: windows-latest
             rustflags: "-C target-feature=+crt-static"
           - triple: x86_64-apple-darwin
-            on: macos-latest
+            on: macos-26-intel
           - triple: aarch64-apple-darwin
-            on: macos-latest
+            # macOS arm64 runners are often unavailable due to capacity shortage (Dec 2026); move back to arm64 once resolved
+            on: macos-26-intel
         triple:
           - x86_64-unknown-linux-musl
           - aarch64-unknown-linux-musl

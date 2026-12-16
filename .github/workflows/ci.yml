@@ -53,9 +53,7 @@ jobs:
             rustflags: "-C target-feature=+crt-static"
             run-test: false
           - triple: x86_64-apple-darwin
-            on: macos-latest
-            # Arm64 runner on macOS is not available for open source repositories with macos-14!
-            # https://github.blog/changelog/2024-01-30-github-actions-introducing-the-new-m1-macos-runner-available-to-open-source/
+            on: macos-26-intel
           - triple: aarch64-apple-darwin
             on: macos-latest
         triple:

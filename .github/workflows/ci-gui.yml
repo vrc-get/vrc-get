@@ -48,7 +48,8 @@ jobs:
             bundles: setup-exe
 
           - triple: universal-apple-darwin
-            on: macos-26
+            # macOS arm64 runners are often unavailable due to capacity shortage (Dec 2026); move back to arm64 once resolved
+            on: macos-26-intel
             setup: |
               rustup target add aarch64-apple-darwin
               rustup target add x86_64-apple-darwin
