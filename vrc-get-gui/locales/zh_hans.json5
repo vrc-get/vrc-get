@@ -22,7 +22,7 @@
     "general:button:select": "选择",
     "general:button:open location": "打开所在位置",
     "general:button:continue": "继续",
-    "general:button:check installation": "重新检查是否安装",
+    "general:button:check installation": "重新检查",
     "general:button:copy": "复制",
 
     // Used in place of date part but not known
@@ -201,7 +201,7 @@
     "projects:dialog:rosetta required description": "该项目使用的 Unity 版本需要使用 Rosetta 2，但是 Rosetta 2 未安装。<br>如果不安装 Rosetta 2，Unity 会在打开项目时冻结。",
     "projects:dialog:rosetta still not installed": "未检测到 Rosetta 2 已安装。如果正在安装，请等待安装完成后重试",
     "projects:dialog:install rosetta": "安装 Rosetta 2",
-    "projects:dialog:continue without unity dependency": "继续启动 Unity",
+    "projects:dialog:continue without unity dependency": "在缺少依赖库的情况下启动 Unity",
     "projects:dialog:libxml2 required": "需要安装 libxml2.so.2",
     "projects:dialog:libxml2 required description": "该项目使用的 Unity 版本依赖于 libxml2.so.2，但是最新的 Linux 发行版只安装了 libxml2.so.16。<br>以下是可能的解决方案：",
     "projects:dialog:libxml2 required description without workarounds": "该项目使用的 Unity 版本依赖 libxml2.so.2，但是最新的 Linux 发行版只安装了 libxml2.so.16。<br>ALCOM 找不到适合您的系统的解决方案。",
