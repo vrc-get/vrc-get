@@ -39,6 +39,8 @@ The format is based on [Keep a Changelog].
 - `vrc-get search` now also searches package keywords `#3389`
 - The id of a repository in the settings is no longer cleared when the repository becomes no id `#3392`
   - Previously, id is cleared instead.
+- Improved the error message when all remote repositories fail to download `#3495`
+  - The URL and reason for each repository are now logged as warnings.
 
 ### Deprecated
 - `vrc-get install --name` option and `vrc-get.aliases` property of packages `#3389`
