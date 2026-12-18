@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 
 use crate::PackageCollection as _;
-use crate::environment::{RepoHolder, Settings, UserPackageCollection};
+use crate::environment::{PendingRemoteRepo, RepoHolder, Settings, UserPackageCollection};
 use crate::io::{DefaultEnvironmentIo, IoTrait};
 use crate::repository::LocalCachedRepository;
 use crate::{HttpClient, PackageInfo, PackageManifest, UserRepoSetting, VersionSelector, io};
@@ -63,6 +63,12 @@ impl PackageCollection {
 
     pub async fn update_cache(&mut self, io: &DefaultEnvironmentIo, http: &impl HttpClient) {
         self.repositories.update_cache(io, http).await
+    }
+
+    /// Adds a repository that is not in the settings yet, so that its packages can be used before
+    /// saving it with [`save_pending_repo`](crate::environment::save_pending_repo).
+    pub fn add_pending_repo(&mut self, repo: &PendingRemoteRepo) {
+        self.repositories.add_pending(repo.repo().clone());
     }
 
     pub async fn remove_repositories(
