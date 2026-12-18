@@ -288,22 +288,21 @@ impl RepoHolder {
                         Err(e) => return Some(Err((info.url.clone(), e))),
                     }
 
-                    Some(Ok(true))
+                    Some(Ok(()))
                 } else {
-                    // */
-                    Some(Ok(false))
+                    None
                 }
             },
         ))
         .await;
-        // skipped repositories are treated as if they don't exist for error handling
+        // skipped and non-remote repositories are treated as if they don't exist for error handling
         let result = result.into_iter().flatten().collect();
 
         log::debug!("updating repo from remote took {:?}", start.elapsed());
 
         handle_error(result);
 
-        fn handle_error(result: Vec<Result<bool, (Url, io::Error)>>) {
+        fn handle_error(result: Vec<Result<(), (Url, io::Error)>>) {
             // We want to workaround 'Connection Refused' spam on offline environment,
             // so if all repositories reported error,
             // we report single error and details as warnings.
@@ -323,7 +322,7 @@ impl RepoHolder {
             );
         }
 
-        fn log_error(result: Vec<Result<bool, (Url, io::Error)>>) {
+        fn log_error(result: Vec<Result<(), (Url, io::Error)>>) {
             for result in result {
                 if let Some((url, error)) = result.err() {
                     error!("fetching remote repo '{url}': {error}");
