@@ -35,7 +35,7 @@ The format is based on [Keep a Changelog].
     - Unity versions before 2022.3.63f1, 6000.0.50f1, and 6000.1.4f1 freeze while opening a project without Rosetta 2 instead of asking to install it.
     - Unity migration checks every Unity version, since Unity cannot ask to install Rosetta 2 in batch mode.
     - You can install Rosetta 2 from the dialog ALCOM shows.
-  - libxml2.so.2 on Linux `#3425`
+  - libxml2.so.2 on Linux `#3425` `#3463`
     - Older Unity versions fail to start without libxml2.so.2, which recent distributions no longer ship by default.
     - ALCOM shows the workarounds available on your system:
       - Installing libxml2-legacy with pacman

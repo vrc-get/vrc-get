@@ -18,6 +18,7 @@ import {
 	AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { assertNever } from "@/lib/assert-never";
 import {
@@ -97,6 +98,26 @@ async function setLibxml2MissingAction(
 	}
 }
 
+function useRecheckUnityDependencies(
+	target: CheckTarget,
+	lastCheckResult: MissingUnityDependency,
+	setCheckPassed: () => void,
+) {
+	const [stillMissing, setStillMissing] = useState(false);
+
+	return {
+		recheck: useMutation({
+			mutationFn: () => checkUnityDependencies(target),
+			onMutate: () => setStillMissing(false),
+			onSuccess: (result) => {
+				if (result?.type === lastCheckResult.type) setStillMissing(true);
+				else setCheckPassed();
+			},
+		}),
+		stillMissing,
+	};
+}
+
 function MissingUnityDependencyDialog({
 	target,
 	missing,
@@ -106,81 +127,62 @@ function MissingUnityDependencyDialog({
 	missing: MissingUnityDependency;
 	dialog: DialogContext<"rechecked" | "continue" | "cancel">;
 }) {
-	const [stillMissing, setStillMissing] = useState(false);
+	const continueLaunch = () => dialog.close("continue");
+	const cancelLaunch = () => dialog.close("cancel");
+	const setCheckPassed = () => dialog.close("rechecked");
 
-	const recheck = useMutation({
-		mutationFn: () => checkUnityDependencies(target),
-		onMutate: () => setStillMissing(false),
-		onSuccess: (result) => {
-			if (result?.type === missing.type) setStillMissing(true);
-			else dialog.close("rechecked");
-		},
-	});
-
-	let body: ReactNode;
-	let extraButtons: ReactNode;
 	switch (missing.type) {
 		case "Rosetta":
-			body = <RosettaBody stillMissing={stillMissing} />;
-			extraButtons = null;
-			break;
-		case "Libxml2":
-			body = (
-				<Libxml2Body
-					solutions={missing.solutions}
-					stillMissing={stillMissing}
-					continueLaunch={() => dialog.close("continue")}
+			return (
+				<RosettaBody
+					target={target}
+					missing={missing}
+					continueLaunch={continueLaunch}
+					cancelLaunch={cancelLaunch}
+					setCheckPassed={setCheckPassed}
 				/>
 			);
-			extraButtons = (
-				<Button
-					onClick={async () => {
-						// Unity can be launched as-is even if saving failed
-						await setLibxml2MissingAction("Ignore");
-						dialog.close("continue");
-					}}
-				>
-					{tc("projects:dialog:button:always continue")}
-				</Button>
+		case "Libxml2":
+			return (
+				<Libxml2Body
+					solutions={missing.solutions}
+					target={target}
+					missing={missing}
+					continueLaunch={continueLaunch}
+					cancelLaunch={cancelLaunch}
+					setCheckPassed={setCheckPassed}
+				/>
 			);
-			break;
 		default:
 			assertNever(missing);
 	}
-
-	return (
-		<>
-			{body}
-			<DialogFooter className={"gap-2"}>
-				<Button
-					onClick={() => recheck.mutate()}
-					disabled={recheck.isPending}
-					aria-busy={recheck.isPending}
-				>
-					<span className="inline-flex items-center gap-2">
-						{recheck.isPending && (
-							<LoaderCircle className="size-4 animate-spin" aria-hidden />
-						)}
-						{tc("general:button:check installation")}
-					</span>
-				</Button>
-				<Button onClick={() => dialog.close("continue")}>
-					{tc("projects:dialog:continue without unity dependency")}
-				</Button>
-				{extraButtons}
-				<Button onClick={() => dialog.close("cancel")} className="mr-1">
-					{tc("general:button:close")}
-				</Button>
-			</DialogFooter>
-		</>
-	);
 }
 
-function RosettaBody({ stillMissing }: { stillMissing: boolean }) {
+type MissingUnityDependencyDialogBodyProps = {
+	target: CheckTarget;
+	missing: MissingUnityDependency;
+	continueLaunch: () => void;
+	setCheckPassed: () => void;
+	cancelLaunch: () => void;
+};
+
+function RosettaBody({
+	target,
+	missing,
+	continueLaunch,
+	setCheckPassed,
+	cancelLaunch,
+}: MissingUnityDependencyDialogBodyProps) {
 	const install = useMutation({
 		mutationFn: commands.unityDependencyInstallRosetta,
 		onError: toastThrownError,
 	});
+
+	const { recheck, stillMissing } = useRecheckUnityDependencies(
+		target,
+		missing,
+		setCheckPassed,
+	);
 
 	return (
 		<>
@@ -202,19 +204,49 @@ function RosettaBody({ stillMissing }: { stillMissing: boolean }) {
 					{tc("projects:dialog:install rosetta")}
 				</Button>
 			</div>
+			<DialogFooter className={"gap-2"}>
+				<Button onClick={() => cancelLaunch()}>
+					{tc("general:button:close")}
+				</Button>
+				<Button
+					onClick={() => recheck.mutate()}
+					disabled={recheck.isPending}
+					aria-busy={recheck.isPending}
+					variant={"info"}
+				>
+					<span className="inline-flex items-center gap-2">
+						{recheck.isPending && (
+							<LoaderCircle className="size-4 animate-spin" aria-hidden />
+						)}
+						{tc("general:button:check installation")}
+					</span>
+				</Button>
+				<Button onClick={() => continueLaunch()} variant={"destructive"}>
+					{tc("projects:dialog:continue without unity dependency")}
+				</Button>
+			</DialogFooter>
 		</>
 	);
 }
 
 function Libxml2Body({
 	solutions,
-	stillMissing,
+	target,
+	missing,
 	continueLaunch,
+	setCheckPassed,
+	cancelLaunch,
 }: {
 	solutions: Libxml2Solution[];
-	stillMissing: boolean;
-	continueLaunch: () => void;
-}) {
+} & MissingUnityDependencyDialogBodyProps) {
+	const { recheck, stillMissing } = useRecheckUnityDependencies(
+		target,
+		missing,
+		setCheckPassed,
+	);
+
+	const [dontAskAgain, setDontAskAgain] = useState(false);
+
 	return (
 		<>
 			<DialogTitle>{tc("projects:dialog:libxml2 required")}</DialogTitle>
@@ -240,6 +272,43 @@ function Libxml2Body({
 						/>
 					))}
 				</Accordion>
+				<div className={"flex justify-end"}>
+					<label className={"flex items-center gap-2"}>
+						<Checkbox
+							checked={dontAskAgain}
+							onCheckedChange={(checked) => setDontAskAgain(checked === true)}
+						/>
+						{tc("projects:dialog:dont ask again")}
+					</label>
+				</div>
+				<DialogFooter className={"gap-2"}>
+					<Button onClick={() => cancelLaunch()}>
+						{tc("general:button:close")}
+					</Button>
+					<Button
+						onClick={() => recheck.mutate()}
+						disabled={recheck.isPending}
+						aria-busy={recheck.isPending}
+						variant={"info"}
+					>
+						<span className="inline-flex items-center gap-2">
+							{recheck.isPending && (
+								<LoaderCircle className="size-4 animate-spin" aria-hidden />
+							)}
+							{tc("general:button:check installation")}
+						</span>
+					</Button>
+					<Button
+						onClick={async () => {
+							if (dontAskAgain) await setLibxml2MissingAction("Ignore");
+
+							continueLaunch();
+						}}
+						variant={"destructive"}
+					>
+						{tc("projects:dialog:continue without unity dependency")}
+					</Button>
+				</DialogFooter>
 			</div>
 		</>
 	);
