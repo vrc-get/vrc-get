@@ -2453,6 +2453,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "itertools"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "de7aab33a5f321dcd218eee5771b2b5fab21fcc09c39b40b7e2adb8fd882bfe8"
+dependencies = [
+ "either",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5990,7 +5999,7 @@ dependencies = [
  "env_logger",
  "futures",
  "indexmap 2.14.2",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "log",
  "reqwest",
  "rlimit",
@@ -6020,7 +6029,7 @@ dependencies = [
  "gtk",
  "hex",
  "indexmap 2.14.2",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "jiff 1.1.0",
  "log",
  "log-panics",
@@ -6103,7 +6112,7 @@ dependencies = [
  "futures",
  "hex",
  "indexmap 2.14.2",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "log",
  "parking_lot 0.13.0",
  "pin-project-lite",
@@ -7180,7 +7189,7 @@ dependencies = [
  "base64 0.23.1",
  "flate2",
  "fs_extra",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "lexopt",
  "libc",
  "minisign",
