@@ -25,14 +25,7 @@ const idSymbol: unique symbol = Symbol("IdSymbol");
 export type ReorderableListId = { [idSymbol]: number; toString: () => string };
 
 type NonFunction =
-	| string
-	| number
-	| boolean
-	| null
-	| undefined
-	| symbol
-	| bigint
-	| object;
+	string | number | boolean | null | undefined | symbol | bigint | object;
 
 type AddOptions = { after: ReorderableListId } | { before: ReorderableListId };
 
