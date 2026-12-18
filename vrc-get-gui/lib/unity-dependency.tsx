@@ -278,7 +278,7 @@ function Libxml2Body({
 							checked={dontAskAgain}
 							onCheckedChange={(checked) => setDontAskAgain(checked === true)}
 						/>
-						{tc("projects:dialog:button:dont ask again")}
+						{tc("projects:dialog:dont ask again")}
 					</label>
 				</div>
 				<DialogFooter className={"gap-2"}>
