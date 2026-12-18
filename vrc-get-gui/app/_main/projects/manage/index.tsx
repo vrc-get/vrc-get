@@ -494,13 +494,6 @@ function SuggestMajorMigrationCard({
 	return (
 		<Card className={"shrink-0 p-2 flex flex-row items-center compact:p-1"}>
 			<p className="cursor-pointer py-1.5 font-bold grow-0 shrink overflow-hidden whitespace-normal text-sm pl-2">
-				{
-					<>
-						Note! You're using a beta version of ALCOM. This migration warning
-						might be shown for versions that are in beta in VRChat at that time.
-						<br />
-					</>
-				}
 				{tc("projects:manage:suggest unity migration", {
 					currentUnity,
 					targetUnity,
