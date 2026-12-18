@@ -101,17 +101,21 @@ async function setLibxml2MissingAction(
 function useRecheckUnityDependencies(
 	target: CheckTarget,
 	lastCheckResult: MissingUnityDependency,
-	setStillMissing: (value: boolean) => void,
 	setCheckPassed: () => void,
 ) {
-	return useMutation({
-		mutationFn: () => checkUnityDependencies(target),
-		onMutate: () => setStillMissing(false),
-		onSuccess: (result) => {
-			if (result?.type === lastCheckResult.type) setStillMissing(true);
-			else setCheckPassed();
-		},
-	});
+	const [stillMissing, setStillMissing] = useState(false);
+
+	return {
+		recheck: useMutation({
+			mutationFn: () => checkUnityDependencies(target),
+			onMutate: () => setStillMissing(false),
+			onSuccess: (result) => {
+				if (result?.type === lastCheckResult.type) setStillMissing(true);
+				else setCheckPassed();
+			},
+		}),
+		stillMissing,
+	};
 }
 
 function MissingUnityDependencyDialog({
@@ -174,11 +178,9 @@ function RosettaBody({
 		onError: toastThrownError,
 	});
 
-	const [stillMissing, setStillMissing] = useState(false);
-	const recheck = useRecheckUnityDependencies(
+	const { recheck, stillMissing } = useRecheckUnityDependencies(
 		target,
 		missing,
-		setStillMissing,
 		setCheckPassed,
 	);
 
@@ -237,11 +239,9 @@ function Libxml2Body({
 }: {
 	solutions: Libxml2Solution[];
 } & MissingUnityDependencyDialogBodyProps) {
-	const [stillMissing, setStillMissing] = useState(false);
-	const recheck = useRecheckUnityDependencies(
+	const { recheck, stillMissing } = useRecheckUnityDependencies(
 		target,
 		missing,
-		setStillMissing,
 		setCheckPassed,
 	);
 
