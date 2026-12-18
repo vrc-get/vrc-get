@@ -306,14 +306,21 @@ impl RepoHolder {
         fn handle_error(result: Vec<Result<bool, (Url, io::Error)>>) {
             // We want to workaround 'Connection Refused' spam on offline environment,
             // so if all repositories reported error,
-            // we report single "Unable to connect to any servers".
+            // we report single error and details as warnings.
 
             if result.is_empty() || result.iter().any(|x| x.is_ok()) {
                 // some succeeded, so normal error handling
                 return log_error(result);
             }
 
-            error!("fetching remote repo: Unable to download from servers");
+            for (url, error) in result.iter().filter_map(|x| x.as_ref().err()) {
+                log::warn!("fetching remote repo '{url}': {error}");
+            }
+
+            error!(
+                "fetching remote repo: Unable to download any of the {} remote repositories. Please check your internet connection.",
+                result.len()
+            );
         }
 
         fn log_error(result: Vec<Result<bool, (Url, io::Error)>>) {
