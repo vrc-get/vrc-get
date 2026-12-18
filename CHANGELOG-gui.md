@@ -93,6 +93,8 @@ The format is based on [Keep a Changelog].
 - Resolving and reinstalling packages now keep installed packages missing from repositories instead of failing `#3451`
 - The Debian package now uses build profiles instead of nonstandard environment variables `#3465`
 - The rpm and deb packages now include the commit hash `#3467` `#3469`
+- Improved the error message when all remote repositories fail to download `#3495`
+  - The URL and reason for each repository are now logged as warnings.
 
 ### Deprecated
 
