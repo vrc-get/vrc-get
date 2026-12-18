@@ -40,3 +40,27 @@ cfg_select! {
 }
 
 pub(crate) use platform::*;
+
+// Resolves only the parent so that a symlink is trashed itself, not its target.
+fn canonicalize_parent_for_trash(path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+    let path = std::path::absolute(path)?;
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("cannot trash {}", path.display()),
+        ));
+    };
+    Ok(parent.canonicalize()?.join(name))
+}
+
+#[cfg(test)]
+mod tests {
+    #[tokio::test]
+    async fn trash_delete_reports_missing_path_as_not_found() {
+        let dir = tempfile::tempdir().unwrap();
+        let err = super::trash_delete(dir.path().join("missing"))
+            .await
+            .unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::NotFound, "{err}");
+    }
+}

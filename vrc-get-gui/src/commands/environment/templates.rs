@@ -12,7 +12,7 @@ use crate::templates;
 use crate::templates::{
     AlcomTemplate, new_user_template_id, parse_alcom_template, serialize_alcom_template,
 };
-use crate::utils::{find_existing_parent_dir_or_home, trash_delete};
+use crate::utils::find_existing_parent_dir_or_home;
 use futures::AsyncWriteExt;
 use indexmap::IndexMap;
 use itertools::Itertools;
@@ -312,7 +312,7 @@ pub async fn environment_remove_template(
         Some(template) => {
             info!("deleting template {id}");
             let template = io.resolve(template.source_path.as_ref().unwrap());
-            if let Err(err) = trash_delete(template.clone()).await {
+            if let Err(err) = crate::os::trash_delete(template.clone()).await {
                 error!("failed to remove template: {err}");
             } else {
                 info!(

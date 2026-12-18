@@ -20,7 +20,7 @@ use std::ffi::OsStr;
 use std::io;
 use std::io::Cursor;
 use std::ops::DerefMut;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 use std::pin::Pin;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
@@ -299,4 +299,33 @@ pub(crate) fn is_read_only_mount(path: &Path) -> bool {
     nix::sys::statfs::statfs(path)
         .map(|s| s.flags().contains(MntFlags::MNT_RDONLY))
         .unwrap_or(false)
+}
+
+pub(crate) async fn trash_delete(path: PathBuf) -> io::Result<()> {
+    tokio::task::spawn_blocking(move || {
+        let path = crate::os::canonicalize_parent_for_trash(&path)?;
+        let path = path
+            .to_str()
+            .ok_or_else(|| io::Error::other("path is not valid UTF-8"))?;
+        // Called from a pooled thread, which has no autorelease pool of its own.
+        objc2::rc::autoreleasepool(|_| {
+            let url = NSURL::fileURLWithPath(&NSString::from_str(path));
+            objc2_foundation::NSFileManager::defaultManager()
+                .trashItemAtURL_resultingItemURL_error(&url, None)
+                .map_err(|err| {
+                    let not_found = err.code() == objc2_foundation::NSFileNoSuchFileError
+                        && err
+                            .domain()
+                            .isEqualToString(unsafe { objc2_foundation::NSCocoaErrorDomain });
+                    let kind = if not_found {
+                        io::ErrorKind::NotFound
+                    } else {
+                        io::ErrorKind::Other
+                    };
+                    io::Error::new(kind, err.to_string())
+                })
+        })
+    })
+    .await
+    .unwrap()
 }

@@ -13,9 +13,7 @@ use std::cmp::Reverse;
 use crate::commands::async_command::{AsyncCallResult, AsyncCommandContext, With, async_command};
 use crate::templates;
 use crate::templates::{CreateProjectErr, ProjectTemplateInfo};
-use crate::utils::{
-    FileSystemTree, collect_notable_project_files_tree, default_project_path, trash_delete,
-};
+use crate::utils::{FileSystemTree, collect_notable_project_files_tree, default_project_path};
 use futures::future::{join_all, try_join_all};
 use futures::prelude::*;
 use itertools::Itertools;
@@ -417,7 +415,7 @@ pub async fn environment_remove_project_by_path(
         let path = project.path();
         info!("removing project directory: {path}");
 
-        if let Err(err) = trash_delete(PathBuf::from(path)).await {
+        if let Err(err) = crate::os::trash_delete(PathBuf::from(path)).await {
             error!(gui_toast = false; "failed to remove project directory: {err}");
             return Ok(TauriRemoveProjectResult::DirectoryRemovalFailed {
                 message: err.to_string(),

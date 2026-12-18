@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::os::unix::prelude::OsStrExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 
@@ -281,4 +281,23 @@ pub(crate) fn is_read_only_mount(path: &Path) -> bool {
         .mode(0o600)
         .open(path)
         .is_err_and(|e| e.raw_os_error() == Some(nix::libc::EROFS))
+}
+
+pub(crate) async fn trash_delete(path: PathBuf) -> io::Result<()> {
+    use gtk::gio;
+    use gtk::gio::prelude::FileExt;
+    tokio::task::spawn_blocking(move || {
+        gio::File::for_path(crate::os::canonicalize_parent_for_trash(&path)?)
+            .trash(gio::Cancellable::NONE)
+            .map_err(|err| {
+                let kind = if err.matches(gio::IOErrorEnum::NotFound) {
+                    io::ErrorKind::NotFound
+                } else {
+                    io::ErrorKind::Other
+                };
+                io::Error::new(kind, err)
+            })
+    })
+    .await
+    .unwrap()
 }
