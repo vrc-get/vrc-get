@@ -11,9 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { tc } from "@/lib/i18n";
 
 type PageType =
-	| "/packages/user-packages"
-	| "/packages/repositories"
-	| "/packages/templates";
+	"/packages/user-packages" | "/packages/repositories" | "/packages/templates";
 
 // Note: For historical reasons, templates page are under packages in route.
 

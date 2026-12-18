@@ -30,8 +30,7 @@ export type AutoCompleteOption =
 	  };
 
 type AutoCompleteOptions =
-	| AutoCompleteOption[]
-	| ((value: string) => AutoCompleteOption[]);
+	AutoCompleteOption[] | ((value: string) => AutoCompleteOption[]);
 
 export function Autocomplete({
 	options: optionsIn,
