@@ -71,13 +71,45 @@ pub async fn add_remote_repo(
     io: &DefaultEnvironmentIo,
     http: &impl HttpClient,
 ) -> Result<(), AddRepositoryErr> {
-    let (remote_repo, etag) = RemoteRepository::download(http, &url, &headers).await?;
+    let pending = download_remote_repo(url, name, headers, http).await?;
+    save_pending_repo(settings, pending, io).await
+}
 
-    if !settings.can_add_remote_repo(&url, &remote_repo) {
-        return Err(AddRepositoryErr::AlreadyAdded);
+/// A remote repository that is downloaded but not added to the settings yet.
+///
+/// Add it to a [`PackageCollection`] with [`PackageCollection::add_pending_repo`] to use its packages
+/// before saving, and save it with [`save_pending_repo`].
+#[derive(Debug, Clone)]
+pub struct PendingRemoteRepo {
+    url: Url,
+    name: Option<Box<str>>,
+    cache: LocalCachedRepository,
+}
+
+impl PendingRemoteRepo {
+    pub fn url(&self) -> &Url {
+        &self.url
     }
 
-    let mut local_cache = LocalCachedRepository::new(remote_repo, headers.clone());
+    pub fn name(&self) -> Option<&str> {
+        self.name.as_deref()
+    }
+
+    pub fn repo(&self) -> &LocalCachedRepository {
+        &self.cache
+    }
+}
+
+/// Downloads a remote repository without writing anything to the environment.
+pub async fn download_remote_repo(
+    url: Url,
+    name: Option<&str>,
+    headers: IndexMap<Box<str>, Box<str>>,
+    http: &impl HttpClient,
+) -> Result<PendingRemoteRepo, AddRepositoryErr> {
+    let (remote_repo, etag) = RemoteRepository::download(http, &url, &headers).await?;
+
+    let mut local_cache = LocalCachedRepository::new(remote_repo, headers);
     if let Some(etag) = etag {
         local_cache
             .vrc_get
@@ -85,12 +117,37 @@ pub async fn add_remote_repo(
             .etag = etag;
     }
 
+    Ok(PendingRemoteRepo {
+        url,
+        name: name.map(Into::into),
+        cache: local_cache,
+    })
+}
+
+/// Writes the cache of a pending repository and adds it to the settings.
+///
+/// The settings are not saved; call [`Settings::save`] after this.
+pub async fn save_pending_repo(
+    settings: &mut Settings,
+    pending: PendingRemoteRepo,
+    io: &DefaultEnvironmentIo,
+) -> Result<(), AddRepositoryErr> {
+    if !settings.can_add_remote_repo(&pending.url, pending.cache.repo()) {
+        return Err(AddRepositoryErr::AlreadyAdded);
+    }
+
     io.create_dir_all(REPO_CACHE_FOLDER.as_ref()).await?;
-    let file_name = write_new_repo(&local_cache, io).await?;
+    let file_name = write_new_repo(&pending.cache, io).await?;
     let repo_path = io.resolve(format!("{REPO_CACHE_FOLDER}/{file_name}").as_ref());
 
     assert!(
-        settings.add_remote_repo(&url, name, headers, local_cache.repo(), &repo_path),
+        settings.add_remote_repo(
+            &pending.url,
+            pending.name.as_deref(),
+            pending.cache.headers.clone(),
+            pending.cache.repo(),
+            &repo_path
+        ),
         "add_remote_repo failed unexpectedly"
     );
 
