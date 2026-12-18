@@ -14,6 +14,7 @@ use crate::unity_project::{PendingProjectChanges, package_resolution};
 use crate::version::{DependencyRange, VersionRange};
 use crate::{PackageCollection, PackageInfo, UnityProject};
 use log::debug;
+use std::collections::HashSet;
 use std::fmt;
 
 #[derive(Debug)]
@@ -73,6 +74,11 @@ pub enum AddPackageOperation {
     UpgradeLocked,
     Downgrade,
     AutoDetected,
+    /// Same as `InstallToDependencies`, except that the packages in `exact_packages` are
+    /// downgraded to the requested version if a newer version is locked.
+    InstallToDependenciesWithExact {
+        exact_packages: HashSet<Box<str>>,
+    },
 }
 
 // adding package
@@ -169,7 +175,7 @@ impl UnityProject {
                     Ok(())
                 }
 
-                match operation {
+                match &operation {
                     AddPackageOperation::InstallToDependencies => {
                         install_to_dependencies(request, self, &mut adding_packages, &mut changes)?;
                     }
@@ -200,6 +206,40 @@ impl UnityProject {
                         }
 
                         downgrade(request, self, &mut adding_packages, &mut changes)?;
+                    }
+                    AddPackageOperation::InstallToDependenciesWithExact { exact_packages } => {
+                        match self.manifest.get_locked(request.name()) {
+                            Some(locked)
+                                if exact_packages.contains(request.name())
+                                    && locked.version() > request.version() =>
+                            {
+                                debug!(
+                                    "Downgrading package {} to exact version {}",
+                                    request.name(),
+                                    request.version()
+                                );
+                                let set_dependencies = self
+                                    .manifest
+                                    .get_dependency(request.name())
+                                    .map(|range| !range.matches(request.version()))
+                                    .unwrap_or(true);
+                                if set_dependencies {
+                                    changes.add_to_dependencies(
+                                        request.name().into(),
+                                        DependencyRange::version(request.version().clone()),
+                                    );
+                                }
+                                adding_packages.push(request);
+                            }
+                            _ => {
+                                install_to_dependencies(
+                                    request,
+                                    self,
+                                    &mut adding_packages,
+                                    &mut changes,
+                                )?;
+                            }
+                        }
                     }
                     AddPackageOperation::AutoDetected => {
                         match self.manifest.get_locked(request.name()) {

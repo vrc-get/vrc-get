@@ -79,6 +79,16 @@ impl RepoHolder {
 
 /// accessors
 impl RepoHolder {
+    /// Adds a repository that is not in the settings.
+    ///
+    /// The key is a placeholder that is never written to: the cache file is named when it is saved,
+    /// and the key is only used to look up repositories in the settings.
+    pub(crate) fn add_pending(&mut self, repo: LocalCachedRepository) {
+        let key = format!("Repos/pending-{}.json", uuid::Uuid::new_v4());
+        self.cached_repos_new
+            .insert(Path::new(key.as_str()).into(), Repository::Loaded(repo));
+    }
+
     pub fn remove(&mut self, path: &Path) {
         self.cached_repos_new.remove(path);
     }
