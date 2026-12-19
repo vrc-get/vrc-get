@@ -101,3 +101,4 @@ pub(crate) use os_more::is_read_only_mount;
 #[cfg(target_os = "macos")]
 pub(crate) use os_more::launch_app_bundle;
 pub use os_more::open_that;
+pub(crate) use os_more::trash_delete;
