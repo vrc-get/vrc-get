@@ -17,6 +17,15 @@ on:
         description: Dry Run, If true, do not publish release to GitHub.
         default: true
         required: false
+      macos-runner:
+        type: choice
+        description: The runner for macOS builds. Switch to GitHub-hosted runners if Blacksmith is unavailable.
+        default: blacksmith-6vcpu-macos-26
+        required: true
+        options:
+          - blacksmith-6vcpu-macos-26
+          - macos-26
+          - macos-26-intel
 
 concurrency:
   group: releasing
@@ -159,11 +168,11 @@ jobs:
           - triple: aarch64-pc-windows-msvc
             on: windows-latest
             rustflags: "-C target-feature=+crt-static"
+          # GitHub-hosted macOS runners are often unavailable due to capacity shortage (Dec 2026), so we use Blacksmith by default
           - triple: x86_64-apple-darwin
-            on: macos-26-intel
+            on: ${{ inputs.macos-runner }}
           - triple: aarch64-apple-darwin
-            # macOS arm64 runners are often unavailable due to capacity shortage (Dec 2026); move back to arm64 once resolved
-            on: macos-26-intel
+            on: ${{ inputs.macos-runner }}
         triple:
           - x86_64-unknown-linux-musl
           - aarch64-unknown-linux-musl
