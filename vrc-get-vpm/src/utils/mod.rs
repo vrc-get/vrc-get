@@ -30,6 +30,7 @@ use serde::Serialize;
 use serde_json::error::Category;
 use serde_json::{Map, Value};
 pub(crate) use sha256_async_write::Sha256AsyncWrite;
+#[cfg(feature = "reqwest")]
 use std::error::Error;
 use std::path::{Component, Path, PathBuf};
 pub(crate) use traverse_assets::Guid;
@@ -53,6 +54,7 @@ pub(crate) trait MapResultExt<T> {
     fn err_mapped(self) -> Result<T, Self::Output>;
 }
 
+#[cfg(feature = "reqwest")]
 impl<T> MapResultExt<T> for Result<T, reqwest::Error> {
     type Output = io::Error;
 

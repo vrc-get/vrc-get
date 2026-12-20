@@ -9,6 +9,7 @@
 
 use crate::io;
 use crate::io::DefaultProjectIo;
+#[cfg(feature = "reqwest")]
 use crate::utils::MapResultExt;
 use crate::{PackageInfo, VersionSelector};
 use core::iter::Iterator;
@@ -104,6 +105,7 @@ pub trait HttpClient: Sync {
     ) -> impl Future<Output = io::Result<Option<(impl AsyncRead + Send, Option<Box<str>>)>>> + Send;
 }
 
+#[cfg(feature = "reqwest")]
 impl HttpClient for reqwest::Client {
     async fn get(&self, url: &Url, headers: &IndexMap<&str, &str>) -> io::Result<impl AsyncRead> {
         // file not found: err
