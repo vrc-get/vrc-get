@@ -69,6 +69,8 @@ pub trait IoTrait: Sync {
     fn open(&self, path: &Path) -> impl Future<Output = Result<Self::FileStream>> + Send;
 }
 
+// a file is closed by `Dispose` where Rust drops it
+#[cfg_attr(r2cs, r2cs_disposable)]
 pub trait FileStream: AsyncRead + AsyncWrite + AsyncSeek + Unpin + Send {}
 
 #[derive(Debug, Copy, Clone)]

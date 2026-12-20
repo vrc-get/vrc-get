@@ -47,6 +47,7 @@ impl DefaultEnvironmentIo {
         DefaultEnvironmentIo::new(folder.clone().into_boxed_path())
     }
 
+    #[cfg_attr(r2cs, r2cs_native)]
     fn get_local_config_folder() -> PathBuf {
         cfg_select! {
             windows => {
@@ -304,6 +305,7 @@ impl<T: TokioIoTraitImpl + Sync> IoTrait for T {
     }
 }
 
+#[cfg_attr(r2cs, r2cs_native)]
 pub struct File(tokio_util::compat::Compat<fs::File>);
 
 impl File {
@@ -352,6 +354,7 @@ impl AsyncSeek for File {
 
 impl FileStream for File {}
 
+#[cfg_attr(r2cs, r2cs_native)]
 pub struct ReadDir {
     inner: fs::ReadDir,
 }
@@ -375,6 +378,7 @@ impl Stream for ReadDir {
     }
 }
 
+#[cfg_attr(r2cs, r2cs_native)]
 pub struct DirEntry {
     inner: fs::DirEntry,
 }

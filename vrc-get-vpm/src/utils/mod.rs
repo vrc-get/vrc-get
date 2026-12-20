@@ -12,6 +12,7 @@ mod crlf_json_formatter;
 mod deup_deserializer;
 mod extract_zip;
 mod save_controller;
+#[cfg_attr(r2cs, r2cs_native)]
 mod sha256_async_write;
 mod traverse_assets;
 
@@ -140,6 +141,7 @@ impl JsonMapExt for Map<String, Value> {
     }
 }
 
+#[cfg_attr(r2cs, r2cs_native)]
 pub(crate) fn walk_dir_relative<IO: IoTrait>(
     io: &IO,
     paths: impl IntoIterator<Item = PathBuf>,
