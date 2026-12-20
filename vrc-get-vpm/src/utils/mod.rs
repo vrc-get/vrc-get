@@ -25,7 +25,6 @@ use either::Either;
 pub(crate) use extract_zip::extract_zip;
 use futures::prelude::*;
 use futures::stream::FuturesUnordered;
-use pin_project_lite::pin_project;
 pub(crate) use save_controller::SaveController;
 use serde::Serialize;
 use serde_json::error::Category;
@@ -33,8 +32,6 @@ use serde_json::{Map, Value};
 pub(crate) use sha256_async_write::Sha256AsyncWrite;
 use std::error::Error;
 use std::path::{Component, Path, PathBuf};
-use std::pin::Pin;
-use std::task::{Context, Poll, ready};
 pub(crate) use traverse_assets::Guid;
 pub(crate) use traverse_assets::find_assets;
 pub(crate) use traverse_assets::try_parse_meta;
@@ -138,42 +135,6 @@ impl JsonMapExt for Map<String, Value> {
         V: Into<Value>,
     {
         self.entry(key.into()).or_insert_with(|| value().into())
-    }
-}
-
-pin_project! {
-    #[must_use = "iterator adaptors are lazy and do nothing unless consumed"]
-    pub(crate) struct FlattenOk<S> where S: TryStream{
-        #[pin]
-        stream: S,
-        #[pin]
-        next: Option<S::Ok>,
-    }
-}
-
-impl<S> Stream for FlattenOk<S>
-where
-    S: TryStream,
-    S::Ok: Stream,
-{
-    type Item = Result<<S::Ok as Stream>::Item, S::Error>;
-
-    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        let mut this = self.project();
-
-        Poll::Ready(loop {
-            if let Some(s) = this.next.as_mut().as_pin_mut() {
-                if let Some(item) = ready!(s.poll_next(cx)) {
-                    break Some(Ok(item));
-                } else {
-                    this.next.set(None);
-                }
-            } else if let Some(s) = ready!(this.stream.as_mut().try_poll_next(cx)?) {
-                this.next.set(Some(s));
-            } else {
-                break None;
-            }
-        })
     }
 }
 
