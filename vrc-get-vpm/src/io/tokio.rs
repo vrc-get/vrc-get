@@ -184,6 +184,7 @@ trait TokioIoTraitImpl {
     fn resolve(&self, path: &Path) -> io::Result<PathBuf>;
 }
 
+#[cfg_attr(r2cs, r2cs_native)]
 impl<T: TokioIoTraitImpl + Sync> IoTrait for T {
     async fn create_dir_all(&self, path: &Path) -> io::Result<()> {
         fs::create_dir_all(self.resolve(path)?).await
