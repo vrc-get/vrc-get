@@ -96,6 +96,8 @@ impl<T> MapResultExt<T> for Result<T, reqwest::Error> {
     }
 }
 
+// used only by extract_zip, which is hand-written in C#
+#[cfg(not(r2cs))]
 impl<T> MapResultExt<T> for Result<T, ZipError> {
     type Output = io::Error;
 
