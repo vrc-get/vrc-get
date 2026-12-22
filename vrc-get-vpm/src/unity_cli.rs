@@ -17,7 +17,8 @@ use std::str::from_utf8;
 use tokio::process::Command;
 
 // avoids flashing a console window since unity.exe is console-subsystem
-#[cfg(windows)]
+// (r2cs: the C# implementation of Command creates no window)
+#[cfg(all(windows, not(r2cs)))]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 #[derive(Deserialize)]
@@ -44,7 +45,7 @@ async fn call_unity_cli(unity_cli_path: &OsStr, args: &[&OsStr]) -> io::Result<O
         .env("UNITY_NO_BANNER", "1")
         .env("UNITY_NO_UPDATE_CHECK", "1")
         .env("UNITY_NO_CRASH_REPORT", "1");
-    #[cfg(windows)]
+    #[cfg(all(windows, not(r2cs)))]
     command.creation_flags(CREATE_NO_WINDOW);
     command.output().await
 }
