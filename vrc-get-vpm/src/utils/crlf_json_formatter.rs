@@ -27,30 +27,14 @@ struct OsEolJsonPrettyFormatter<'a> {
     indent: &'a [u8],
 }
 
-macro_rules! eol {
-    () => {
-        cfg_select! {
-            windows => {
-                b"\r\n"
-            }
-            _ => {
-                b"\n"
-            }
-        }
-    };
+// `if cfg!(..)` rather than `cfg_select!`: r2cs transpiles both branches, for the OS the C# code
+// runs on
+fn eol() -> &'static [u8] {
+    if cfg!(windows) { b"\r\n" } else { b"\n" }
 }
 
-macro_rules! comma_eol {
-    () => {
-        cfg_select! {
-            windows => {
-                b",\r\n"
-            }
-            _ => {
-                b",\n"
-            }
-        }
-    };
+fn comma_eol() -> &'static [u8] {
+    if cfg!(windows) { b",\r\n" } else { b",\n" }
 }
 
 /// [Formatter] implementation
@@ -91,7 +75,7 @@ impl Formatter for OsEolJsonPrettyFormatter<'_> {
         self.current_indent -= 1;
 
         if self.has_value {
-            writer.write_all(eol!())?;
+            writer.write_all(eol())?;
             indent(writer, self.current_indent, self.indent)?;
         }
 
@@ -103,7 +87,7 @@ impl Formatter for OsEolJsonPrettyFormatter<'_> {
     where
         W: ?Sized + io::Write,
     {
-        writer.write_all(if first { eol!() } else { comma_eol!() })?;
+        writer.write_all(if first { eol() } else { comma_eol() })?;
         indent(writer, self.current_indent, self.indent)
     }
 
@@ -134,7 +118,7 @@ impl Formatter for OsEolJsonPrettyFormatter<'_> {
         self.current_indent -= 1;
 
         if self.has_value {
-            writer.write_all(eol!())?;
+            writer.write_all(eol())?;
             indent(writer, self.current_indent, self.indent)?;
         }
 
@@ -146,7 +130,7 @@ impl Formatter for OsEolJsonPrettyFormatter<'_> {
     where
         W: ?Sized + io::Write,
     {
-        writer.write_all(if first { eol!() } else { comma_eol!() })?;
+        writer.write_all(if first { eol() } else { comma_eol() })?;
         indent(writer, self.current_indent, self.indent)
     }
 
