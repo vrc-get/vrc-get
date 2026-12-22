@@ -12,9 +12,9 @@ use crate::unity_project::pending_project_changes::RemoveReason;
 use crate::unity_project::vpm_manifest::VpmManifest;
 use crate::unity_project::{PendingProjectChanges, package_resolution};
 use crate::version::{DependencyRange, VersionRange};
-use crate::{PackageCollection, PackageInfo, UnityProject};
+use crate::{PackageCollection, PackageInfo, UnityProject, VersionSelector};
 use log::debug;
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::fmt;
 
 #[derive(Debug)]
@@ -324,10 +324,26 @@ impl UnityProject {
 
         debug!("Validation finished");
 
+        // recover a broken project: requested packages and their dependencies that are locked
+        // but missing from Packages are installed again
+        let reinstalling = self.missing_locked_packages(env, packages)?;
+
         if adding_packages.is_empty() {
-            debug!("No new packages to add, returning early");
-            // early return: nothing new to install
-            return Ok(changes.build_no_resolve());
+            if reinstalling.is_empty() {
+                debug!("No new packages to add, returning early");
+                // early return: nothing new to install
+                return Ok(changes.build_no_resolve());
+            }
+
+            for pkg in reinstalling {
+                debug!(
+                    "Reinstalling missing package {}@{}",
+                    pkg.name(),
+                    pkg.version()
+                );
+                changes.reinstall_locked(pkg);
+            }
+            return Ok(changes.build_resolve(self).await);
         }
 
         debug!("Resolving dependencies");
@@ -412,6 +428,15 @@ impl UnityProject {
             changes.remove(name, RemoveReason::Unused);
         }
 
+        for pkg in reinstalling {
+            debug!(
+                "Reinstalling missing package {}@{}",
+                pkg.name(),
+                pkg.version()
+            );
+            changes.reinstall_locked(pkg);
+        }
+
         debug!("Building changes (finding legacy assets, checking conflicts)");
 
         let changes = changes.build_resolve(self).await;
@@ -419,5 +444,51 @@ impl UnityProject {
         debug!("Resolving finished");
 
         Ok(changes)
+    }
+}
+
+impl UnityProject {
+    /// Locked packages that are missing from Packages, in the dependency trees of `packages`,
+    /// at their locked versions.
+    fn missing_locked_packages<'env>(
+        &self,
+        env: &'env impl PackageCollection,
+        packages: &[PackageInfo<'env>],
+    ) -> Result<Vec<PackageInfo<'env>>, AddPackageErr> {
+        let mut missing = Vec::new();
+        let mut not_found = MissingDependencies::new();
+        let mut visited = HashSet::<&str>::new();
+        let mut queue = VecDeque::<&str>::new();
+        for package in packages {
+            queue.push_back(package.name());
+            queue.extend(package.vpm_dependencies().keys().map(|x| x.as_ref()));
+        }
+
+        while let Some(name) = queue.pop_front() {
+            if !visited.insert(name) {
+                continue;
+            }
+            let Some(locked) = self.manifest.get_locked(name) else {
+                continue;
+            };
+            queue.extend(locked.dependencies().keys().map(|x| x.as_ref()));
+            if self.installed_packages.contains_key(name) {
+                continue;
+            }
+            match env
+                .find_package_by_name(name, VersionSelector::specific_version(locked.version()))
+            {
+                Some(pkg) => missing.push(pkg),
+                None => not_found.add(name, &VersionRange::specific(locked.version().clone())),
+            }
+        }
+
+        if not_found.is_empty() {
+            Ok(missing)
+        } else {
+            Err(AddPackageErr::DependenciesNotFound {
+                dependencies: not_found.into_vec(),
+            })
+        }
     }
 }

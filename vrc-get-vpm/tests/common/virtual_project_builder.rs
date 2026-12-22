@@ -19,6 +19,8 @@ use vrc_get_vpm::{PackageManifest, UnityProject};
 pub struct VirtualProjectBuilder {
     dependencies: IndexMap<String, String>,
     locked: IndexMap<String, (Version, IndexMap<String, VersionRange>)>,
+    /// The locked packages that are not installed in Packages.
+    missing: Vec<String>,
     files: IndexMap<String, String>,
     directories: Vec<String>,
     unity_version: &'static str,
@@ -30,6 +32,7 @@ impl VirtualProjectBuilder {
         Self {
             dependencies: IndexMap::new(),
             locked: IndexMap::new(),
+            missing: vec![],
             files: IndexMap::new(),
             directories: vec![],
             unity_version: "2019.4.31f1",
@@ -69,6 +72,17 @@ impl VirtualProjectBuilder {
             .collect();
         self.locked.insert(name.into(), (version, dependencies));
         self
+    }
+
+    /// A locked package that is missing from Packages (a broken project).
+    pub fn add_locked_missing(
+        &mut self,
+        name: &str,
+        version: Version,
+        dependencies: &[(&str, &str)],
+    ) -> &mut VirtualProjectBuilder {
+        self.missing.push(name.into());
+        self.add_locked(name, version, dependencies)
     }
 
     pub fn add_file(
@@ -162,6 +176,36 @@ impl VirtualProjectBuilder {
             .as_bytes(),
         )
         .await?;
+
+        // the locked packages are installed, unless they are missing or the test writes the
+        // package's files itself
+        for (name, (version, dependencies)) in &self.locked {
+            let prefix = format!("Packages/{name}/");
+            if self.missing.contains(name)
+                || self.files.keys().any(|path| path.starts_with(&prefix))
+                || self
+                    .directories
+                    .iter()
+                    .any(|dir| format!("{dir}/").starts_with(&prefix))
+            {
+                continue;
+            }
+            let mut vpm_dependencies = serde_json::Map::new();
+            for (dependency, range) in dependencies {
+                vpm_dependencies.insert(dependency.to_string(), json!(range.to_string()));
+            }
+            let package_json = json!({
+                "name": name,
+                "version": version.to_string(),
+                "vpmDependencies": vpm_dependencies,
+            });
+            tokio::fs::create_dir_all(project_path.join(&prefix)).await?;
+            tokio::fs::write(
+                project_path.join(format!("{prefix}package.json")),
+                package_json.to_string().as_bytes(),
+            )
+            .await?;
+        }
 
         for (name, contents) in &self.files {
             tokio::fs::create_dir_all(&project_path.join(name).parent().unwrap()).await?;
