@@ -639,7 +639,7 @@ fn resolve_skipping_installed_missing() {
 fn resolve_skipping_installed_missing_fails_for_not_installed() {
     block_on(async {
         let project = VirtualProjectBuilder::new()
-            .add_locked("com.anatawa12.removed", Version::new(1, 0, 0), &[])
+            .add_locked_missing("com.anatawa12.removed", Version::new(1, 0, 0), &[])
             .build()
             .await
             .unwrap();

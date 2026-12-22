@@ -3288,3 +3288,102 @@ fn install_multiple_packages_replacing_unlocked() {
 }
 
 // endregion
+
+#[test]
+fn reinstall_missing_requested_package_and_its_dependencies() {
+    block_on(async {
+        let project = VirtualProjectBuilder::new()
+            .add_dependency("com.vrchat.avatars", Version::new(1, 0, 0))
+            .add_locked_missing(
+                "com.vrchat.avatars",
+                Version::new(1, 0, 0),
+                &[("com.vrchat.base", "1.0.0")],
+            )
+            .add_locked_missing("com.vrchat.base", Version::new(1, 0, 0), &[])
+            // missing too, but not in the dependency trees of the request: left as is
+            .add_dependency("com.anatawa12.other", Version::new(1, 0, 0))
+            .add_locked_missing("com.anatawa12.other", Version::new(1, 0, 0), &[])
+            .build()
+            .await
+            .unwrap();
+
+        let collection = PackageCollectionBuilder::new()
+            .add(
+                PackageManifest::new("com.vrchat.avatars", Version::new(1, 0, 0))
+                    .add_vpm_dependency("com.vrchat.base", "1.0.0"),
+            )
+            .add(PackageManifest::new(
+                "com.vrchat.base",
+                Version::new(1, 0, 0),
+            ))
+            .add(PackageManifest::new(
+                "com.anatawa12.other",
+                Version::new(1, 0, 0),
+            ))
+            .build();
+
+        let avatars_package = collection.get_package("com.vrchat.avatars", Version::new(1, 0, 0));
+        let base_package = collection.get_package("com.vrchat.base", Version::new(1, 0, 0));
+
+        let result = project
+            .add_package_request(
+                &collection,
+                &[avatars_package],
+                AddPackageOperation::InstallToDependencies,
+                false,
+            )
+            .await
+            .unwrap();
+
+        assert_len!(result.package_changes(), 2);
+        assert_len!(result.conflicts(), 0);
+
+        assert_install_only(&result, &avatars_package);
+        assert_install_only(&result, &base_package);
+    })
+}
+
+#[test]
+fn reinstall_missing_locked_package_not_in_collection() {
+    block_on(async {
+        let project = VirtualProjectBuilder::new()
+            .add_dependency("com.vrchat.avatars", Version::new(1, 0, 0))
+            .add_locked(
+                "com.vrchat.avatars",
+                Version::new(1, 0, 0),
+                &[("com.vrchat.base", "1.0.0")],
+            )
+            .add_locked_missing("com.vrchat.base", Version::new(1, 0, 0), &[])
+            .build()
+            .await
+            .unwrap();
+
+        // the locked version of the missing package is not in the collection
+        let collection = PackageCollectionBuilder::new()
+            .add(
+                PackageManifest::new("com.vrchat.avatars", Version::new(1, 0, 0))
+                    .add_vpm_dependency("com.vrchat.base", "1.0.0"),
+            )
+            .build();
+
+        let avatars_package = collection.get_package("com.vrchat.avatars", Version::new(1, 0, 0));
+
+        let err = project
+            .add_package_request(
+                &collection,
+                &[avatars_package],
+                AddPackageOperation::InstallToDependencies,
+                false,
+            )
+            .await
+            .expect_err("should fail");
+
+        match err {
+            AddPackageErr::DependenciesNotFound { dependencies } => {
+                assert_eq!(dependencies.len(), 1);
+                assert_eq!(dependencies[0].0.as_ref(), "com.vrchat.base");
+            }
+            _ => panic!("unexpected error: {err:?}"),
+        }
+    })
+}

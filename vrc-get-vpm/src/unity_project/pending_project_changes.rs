@@ -188,6 +188,17 @@ impl<'env> Builder<'env> {
         self.install_to_locked_impl(info, false, false)
     }
 
+    /// Installs a locked package again unless it is already installed or removed by other changes.
+    pub(crate) fn reinstall_locked(&mut self, info: PackageInfo<'env>) -> &mut Self {
+        match self.package_changes.get(info.name()) {
+            Some(PackageChange::Install(Install {
+                package: Some(_), ..
+            }))
+            | Some(PackageChange::Remove(_)) => self,
+            _ => self.install_to_locked_impl(info, false, false),
+        }
+    }
+
     fn install_to_locked_impl(
         &mut self,
         info: PackageInfo<'env>,
