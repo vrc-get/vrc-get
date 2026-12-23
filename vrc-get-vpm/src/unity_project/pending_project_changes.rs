@@ -7,7 +7,7 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
-use crate::io::{DefaultProjectIo, IoTrait};
+use crate::io::{DefaultProjectIo, DirEntry, IoTrait};
 use crate::traits::AbortCheck;
 use crate::unity_project::find_legacy_assets::collect_legacy_assets;
 use crate::version::{DependencyRange, Version};
@@ -19,6 +19,7 @@ use futures::prelude::*;
 use log::debug;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::ffi::OsString;
 use std::future::ready;
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
@@ -716,7 +717,7 @@ impl UnityProject {
                 // from temp directory so we don't clean temp directory.
             } else {
                 // cleanup temp directory when rollback successfully finished
-                cleanup_temp_dir(&self.io).await;
+                context.cleanup_temp_dir(&self.io).await;
             }
 
             r = Err(e);
@@ -724,7 +725,7 @@ impl UnityProject {
             // installation process finished successfully
 
             // cleanup
-            cleanup_temp_dir(&self.io).await;
+            context.cleanup_temp_dir(&self.io).await;
 
             // remove legacy assets
             remove_assets(
@@ -736,14 +737,6 @@ impl UnityProject {
                     .map(|(p, _)| p.as_ref()),
             )
             .await;
-        }
-
-        async fn cleanup_temp_dir(io: &DefaultProjectIo) {
-            // cleanup temp directory
-            // we ignore error since some file might be locked by unity.
-            io.remove_dir_all(PKG_TEMP_DIR.as_ref()).await.ok();
-            // remove temp dir also if it's empty
-            io.remove_dir(TEMP_DIR.as_ref()).await.ok();
         }
 
         r
@@ -884,6 +877,49 @@ impl<'a> InstallPackageContext<'a> {
         }
 
         Ok(())
+    }
+
+    async fn cleanup_temp_dir(&self, io: &DefaultProjectIo) {
+        // On Windows, AssetDatabase.Refresh might hang if old package folders are left in the
+        // temp directory, so we move the contents out of them and remove the folders.
+        let moved_dir = Path::new(PKG_TEMP_DIR).join(uuid::Uuid::new_v4().to_string());
+        for dir in [&self.remove_temp_dir, &self.install_temp_dir] {
+            let moved_dir = moved_dir.join(dir.file_name().unwrap());
+            for package in read_dir_names(io, dir, true).await {
+                let package_dir = dir.join(&package);
+                let moved_package_dir = moved_dir.join(&package);
+                io.create_dir_all(&moved_package_dir).await.ok();
+                for name in read_dir_names(io, &package_dir, false).await {
+                    let moved = moved_package_dir.join(&name);
+                    io.rename(&package_dir.join(&name), &moved).await.ok();
+                }
+                io.remove_dir(&package_dir).await.ok();
+            }
+        }
+
+        // we ignore errors since some file might be locked by unity.
+        io.remove_dir_all(PKG_TEMP_DIR.as_ref()).await.ok();
+        // remove temp dir also if it's empty
+        io.remove_dir(TEMP_DIR.as_ref()).await.ok();
+
+        // we collect names before renaming entries since renaming while reading the directory might skip some.
+        // `dirs_only` skips linked package folders so that we never move the contents of their targets.
+        async fn read_dir_names(
+            io: &DefaultProjectIo,
+            dir: &Path,
+            dirs_only: bool,
+        ) -> Vec<OsString> {
+            let mut names = Vec::new();
+            let Ok(mut entries) = io.read_dir(dir).await else {
+                return names;
+            };
+            while let Some(Ok(entry)) = entries.next().await {
+                if !dirs_only || entry.file_type().await.is_ok_and(|x| x.is_dir()) {
+                    names.push(entry.file_name());
+                }
+            }
+            names
+        }
     }
 }
 
