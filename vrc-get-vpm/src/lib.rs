@@ -36,6 +36,7 @@ pub mod repositories_file;
 
 #[cfg(feature = "unity")]
 pub mod unity;
+#[cfg(feature = "experimental-project-management")]
 pub mod unity_cli;
 #[cfg(feature = "unity-hub")]
 pub mod unity_hub;
