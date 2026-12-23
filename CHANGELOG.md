@@ -55,6 +55,7 @@ The format is based on [Keep a Changelog].
 - `vrc-get vcc unity update --method read-config` fails if Unity Hub is not installed `#3137`
 - Unity 2021.3.45f2 could not be added because its version string was rejected as invalid `#3204`
 - Installing a user package that contains symbolic links panics instead of showing an error `#3448`
+- Unity might stop responding on Windows when a package with native DLLs is upgraded while Unity is open `#3503`
 
 ### Security
 

@@ -119,6 +119,7 @@ The format is based on [Keep a Changelog].
 - Window size might slightly increase every time the app is launched on Wayland `#3407`
 - Installing a user package that contains symbolic links hangs forever instead of showing an error `#3448`
 - Creating projects from a template with missing unitypackages does not show which files are missing `#3454`
+- Unity might stop responding on Windows when a package with native DLLs is upgraded while Unity is open `#3503`
 
 ### Security
 
