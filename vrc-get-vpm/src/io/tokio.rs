@@ -34,9 +34,7 @@ impl DefaultEnvironmentIo {
     }
 
     pub fn new_default() -> Self {
-        let mut folder = Self::get_local_config_folder();
-        folder.push("VRChatCreatorCompanion");
-        let folder = folder;
+        let folder = Self::get_vpm_profile_folder();
 
         debug!(
             "initializing EnvironmentIo with config folder {}",
@@ -44,6 +42,22 @@ impl DefaultEnvironmentIo {
         );
 
         DefaultEnvironmentIo::new(folder.clone().into_boxed_path())
+    }
+
+    fn get_vpm_profile_folder() -> PathBuf {
+        // for portable VCC, which keeps its data next to the executable
+        #[cfg(feature = "vpm-profile-dir-env")]
+        if let Some(folder) = std::env::var_os("VRC_GET_VPM_PROFILE_DIR").filter(|x| !x.is_empty())
+        {
+            debug!("VRC_GET_VPM_PROFILE_DIR found {folder:?}");
+            // the lock name for vcc.liteDb is made from the full path as LiteDB does with GetFullPath,
+            // so we make the path absolute in the same way to share the lock with VCC.
+            return std::path::absolute(&folder).unwrap_or_else(|_| folder.into());
+        }
+
+        let mut folder = Self::get_local_config_folder();
+        folder.push("VRChatCreatorCompanion");
+        folder
     }
 
     fn get_local_config_folder() -> PathBuf {

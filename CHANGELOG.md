@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog].
 ## [Unreleased]
 ### Added
 - `--method call-cli` for `vrc-get vcc unity update` to load the list of Unity installations with Unity CLI `#3137` `#3418`
+- `VRC_GET_VPM_PROFILE_DIR` environment variable to test against portable VCC `#3504`
 
 ### Changed
 - Changed license of this project to MPL-2.0 `#3231`

@@ -38,9 +38,10 @@ default-features = false
 [build-dependencies]
 
 [features]
-default = ["rustls"]
+default = ["rustls", "vpm-profile-dir-env"]
 native-tls = ["vrc-get-vpm/native-tls"]
 rustls = ["vrc-get-vpm/rustls"]
+vpm-profile-dir-env = ["vrc-get-vpm/vpm-profile-dir-env"]
 
 experimental-vcc = ["vrc-get-vpm/experimental-project-management", "vrc-get-vpm/experimental-unity-management"]
 
