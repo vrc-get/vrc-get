@@ -51,6 +51,7 @@ The format is based on [Keep a Changelog].
 - Added a setting to disable the built-in VRChat Official and Curated repositories. [`#3197`](https://github.com/vrc-get/vrc-get/pull/3197)
 - Environment variables for Unity launched from ALCOM `#3466`
   - This is useful for Linux users to fix UI scaling of Unity on HiDPI displays.
+- `VRC_GET_VPM_PROFILE_DIR` environment variable to test against portable VCC `#3504`
 
 ### Changed
 - Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`
