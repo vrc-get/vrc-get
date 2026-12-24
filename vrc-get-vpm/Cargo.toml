@@ -58,9 +58,12 @@ env_logger = "0.11.11"
 proptest = "1.12.0"
 
 [features]
-default = ["rustls"]
+default = ["rustls", "vpm-profile-dir-env"]
 native-tls = ["reqwest/native-tls-vendored"]
 rustls = ["reqwest/rustls"]
+
+# Reads the VPM profile folder from VRC_GET_VPM_PROFILE_DIR environment variable
+vpm-profile-dir-env = []
 
 unity-hub = ["dep:plist", "windows/Win32_Storage_FileSystem"]
 unity = []
