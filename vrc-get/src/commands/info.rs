@@ -7,7 +7,7 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
-use super::{UnityProject, load_collection};
+use super::{ResultExt, Settings, UnityProject, UserRepoSetting, load_collection};
 use crate::commands::load_unity;
 use clap::{Parser, Subcommand};
 use itertools::Itertools;
@@ -16,8 +16,10 @@ use std::collections::HashSet;
 use std::num::NonZeroU32;
 use std::path::Path;
 use vrc_get_vpm::PackageCollection;
+use vrc_get_vpm::environment::PackageCollection as CachedPackages;
 use vrc_get_vpm::io::DefaultEnvironmentIo;
-use vrc_get_vpm::version::{UnityVersion, Version, VersionRange};
+use vrc_get_vpm::repository::LocalCachedRepository;
+use vrc_get_vpm::version::{StrictEqVersion, UnityVersion, Version, VersionRange};
 
 /// Shows information for other program.
 #[derive(Subcommand)]
@@ -40,6 +42,10 @@ pub struct Project {
     #[arg(short = 'p', long = "project")]
     project: Option<Box<Path>>,
 
+    /// Show cached repositories offering each locked package version (without fetching updates)
+    #[arg(long, conflicts_with = "json_format")]
+    repositories: bool,
+
     /// Output json format
     #[arg(long = "json-format")]
     json_format: Option<NonZeroU32>,
@@ -51,7 +57,17 @@ impl Project {
 
         match self.json_format.map(|x| x.get()).unwrap_or_default() {
             0 => {
-                Self::human_readable(&unity).await;
+                let collection = if self.repositories {
+                    let io = DefaultEnvironmentIo::new_default();
+                    let settings = Settings::load(&io).await.exit_context("loading settings");
+                    let cache = CachedPackages::load_cache(&settings, &io)
+                        .await
+                        .exit_context("loading repositories");
+                    Some((settings, cache))
+                } else {
+                    None
+                };
+                Self::human_readable(&unity, collection.as_ref());
             }
             1 => {
                 Self::version1(&unity).await;
@@ -60,7 +76,7 @@ impl Project {
         };
     }
 
-    pub async fn human_readable(unity: &UnityProject) {
+    fn human_readable(unity: &UnityProject, collection: Option<&(Settings, CachedPackages)>) {
         eprintln!("Project at {}", unity.project_dir().display());
         eprintln!("Using unity {}", unity.unity_version());
         eprintln!();
@@ -82,6 +98,21 @@ impl Project {
                     package = locked.name(),
                     version = locked.version(),
                 );
+            }
+            if let Some((settings, collection)) = collection {
+                let candidates = candidate_repositories(
+                    collection.get_remote(),
+                    settings.get_user_repos(),
+                    locked.name(),
+                    locked.version(),
+                );
+                if candidates.is_empty() {
+                    eprintln!("  No matching repository in the local cache");
+                } else {
+                    for label in candidates {
+                        eprintln!("  Candidate repository: {label}");
+                    }
+                }
             }
         }
 
@@ -170,6 +201,50 @@ impl Project {
     }
 }
 
+// A lock records a version, not which repository originally supplied it.
+fn candidate_repositories<'a>(
+    repos: impl Iterator<Item = &'a LocalCachedRepository>,
+    configured: &[UserRepoSetting],
+    package: &str,
+    version: &Version,
+) -> Vec<String> {
+    repos
+        .filter(|repo| {
+            repo.repo()
+                .get_package_version(package, version)
+                .is_some_and(|pkg| StrictEqVersion(pkg.version()) == StrictEqVersion(version))
+        })
+        .map(|repo| {
+            // A generated repository ID can be the full private repository URL.
+            // Don't print URL paths, credentials, parameters, or authentication headers.
+            let label = |s: &str| match reqwest::Url::parse(s) {
+                Ok(url) => url.origin().ascii_serialization(),
+                Err(_) => s.escape_debug().to_string(),
+            };
+            let name = repo.name().map(label);
+            let id = repo
+                .id()
+                .map(label)
+                .or_else(|| repo.url().map(|url| url.origin().ascii_serialization()));
+            let mut label: String = match (name, id) {
+                (Some(name), Some(id)) if name != id => format!("{name} ({id})"),
+                (Some(name), _) => name,
+                (_, Some(id)) => id,
+                _ => "(unnamed repository)".into(),
+            };
+            // User repositories with different private URLs can share a display label.
+            // Refer to their order in `vrc-get repo list` without printing those URLs.
+            if let Some(url) = repo.url()
+                && let Some(index) = configured.iter().position(|r| r.url() == Some(url))
+            {
+                label.push_str(&format!(" [repo list #{}]", index + 1));
+            }
+            label
+        })
+        .sorted()
+        .collect()
+}
+
 /// Show project information
 #[derive(Parser)]
 #[command(author, version)]
@@ -226,5 +301,59 @@ impl Package {
         };
 
         println!("{}", serde_json::to_string(&package_info).unwrap());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn repository(id: &str, version: &str) -> LocalCachedRepository {
+        serde_json::from_value(json!({
+            "repo": {
+                "id": id,
+                "packages": {
+                    "com.example.test": {"versions": {
+                        (version): {"name": "com.example.test", "version": version}
+                    }}
+                }
+            },
+            "headers": {"Authorization": "secret"},
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn lists_all_cached_repositories_with_the_exact_locked_version() {
+        let repos = [
+            repository("mirror", "1.0.0+win"),
+            repository("other-build", "1.0.0+mac"),
+            repository("newer", "1.1.0"),
+            repository("first", "1.0.0+win"),
+        ];
+        let version = "1.0.0+win".parse().unwrap();
+        assert_eq!(
+            candidate_repositories(repos.iter(), &[], "com.example.test", &version),
+            ["first", "mirror"]
+        );
+        assert!(candidate_repositories(repos.iter(), &[], "unknown", &version).is_empty());
+    }
+
+    #[test]
+    fn does_not_display_private_urls_or_authentication_headers() {
+        let repo = repository(
+            "https://user:secret@example.com/private?token=secret",
+            "1.0.0",
+        );
+        assert_eq!(
+            candidate_repositories(
+                [&repo].into_iter(),
+                &[],
+                "com.example.test",
+                &"1.0.0".parse().unwrap()
+            ),
+            ["https://example.com"]
+        );
     }
 }

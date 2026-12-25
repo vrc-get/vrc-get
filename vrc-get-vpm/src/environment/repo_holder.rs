@@ -208,7 +208,7 @@ impl RepoHolder {
                 loaded.set_url(url.clone());
                 Ok(Some(loaded))
             } else {
-                warn!("Local cache for {url} does not exist");
+                warn!("No local cache found for a configured repository");
                 Ok(None)
             }
         } else {
