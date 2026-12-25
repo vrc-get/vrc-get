@@ -182,7 +182,9 @@ export function CheckForUpdateMessage({
 						)}
 						{withDownloadLink && (
 							<Button onClick={openAlcomWebsite}>
-								{tc("check update:dialog:open download page")}
+								<ExternalLink>
+									{tc("check update:dialog:open download page")}
+								</ExternalLink>
 							</Button>
 						)}
 					</DialogFooter>

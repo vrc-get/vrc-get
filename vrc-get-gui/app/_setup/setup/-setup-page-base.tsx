@@ -22,6 +22,7 @@ import type { SetupPages, TauriEnvironmentSettings } from "@/lib/bindings";
 import { commands } from "@/lib/bindings";
 import { useGlobalInfo } from "@/lib/global-info";
 import { tc } from "@/lib/i18n";
+import { environmentGetSettings } from "@/lib/settings/queries";
 
 export type BodyProps = Readonly<{
 	environment: TauriEnvironmentSettings;
@@ -65,10 +66,7 @@ export function SetupPageBase({
 				"/setup/finish");
 	console.log("page", setupPages, currentPageIndex, prevPage, nextPage);
 
-	const result = useQuery({
-		queryKey: ["environmentGetSettings"],
-		queryFn: commands.environmentGetSettings,
-	});
+	const result = useQuery(environmentGetSettings);
 
 	const onNext = async () => {
 		if (pageId) await commands.environmentFinishedSetupPage(pageId);

@@ -7,183 +7,62 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
-import {
-	queryOptions,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
 import type React from "react";
+import { useId } from "react";
+import { SettingSelectControl } from "@/components/settings/SelectSetting";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { commands, type TauriSyncWithLitedbMode } from "@/lib/bindings";
 import { useGlobalInfo } from "@/lib/global-info";
-import i18next, { languages, tc } from "@/lib/i18n";
+import { tc } from "@/lib/i18n";
+import {
+	useGuiAnimationSetting,
+	useGuiCompactSetting,
+	useLanguageSetting,
+	useThemeSetting,
+} from "@/lib/settings/use-appearance";
+import { useSettingMutation } from "@/lib/settings/use-setting-mutation";
 import { toastThrownError } from "@/lib/toast";
 
-const environmentGetSettings = queryOptions({
-	queryKey: ["environmentGetSettings"],
-	queryFn: commands.environmentGetSettings,
-});
-
-const environmentLanguage = queryOptions({
-	queryKey: ["environmentLanguage"],
-	queryFn: commands.environmentLanguage,
-});
-
 export function LanguageSelector() {
-	const queryClient = useQueryClient();
-	const { data: lang } = useQuery(environmentLanguage);
-	const changeLanguage = useMutation({
-		mutationFn: async (language: string) =>
-			await commands.environmentSetLanguage(language),
-		onMutate: async (language) => {
-			await i18next.changeLanguage(language);
-			await queryClient.invalidateQueries(environmentLanguage);
-			const data = queryClient.getQueryData(environmentLanguage.queryKey);
-			queryClient.setQueryData(environmentLanguage.queryKey, language);
-			return data;
-		},
-		onError: (e) => {
-			console.error(e);
-			toastThrownError(e);
-		},
-		onSettled: () => queryClient.invalidateQueries(environmentLanguage),
-	});
-
+	const id = useId();
+	const language = useLanguageSetting();
 	return (
-		<label className="flex items-center">
+		<label className="flex items-center" htmlFor={id}>
 			<span className="text-lg">
 				{tc("settings:language")}
 				{": "}
 			</span>
-			<Select value={lang} onValueChange={changeLanguage.mutate}>
-				<SelectTrigger>
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					<SelectGroup>
-						{languages.map((lang) => (
-							<SelectItem key={lang} value={lang}>
-								{tc("settings:langName", { lng: lang })}
-							</SelectItem>
-						))}
-					</SelectGroup>
-				</SelectContent>
-			</Select>
+			<SettingSelectControl id={id} {...language} />
 		</label>
 	);
 }
 
-const environmentTheme = queryOptions({
-	queryKey: ["environmentTheme"],
-	queryFn: commands.environmentTheme,
-});
-
 export function ThemeSelector() {
-	const queryClient = useQueryClient();
-	const themeQuery = useQuery(environmentTheme);
-	const changeTheme = useMutation({
-		mutationFn: async (theme: string) =>
-			await commands.environmentSetTheme(theme),
-		onMutate: async (theme) => {
-			document.documentElement.setAttribute("class", theme);
-			await queryClient.invalidateQueries(environmentTheme);
-			const data = queryClient.getQueryData(environmentTheme.queryKey);
-			queryClient.setQueryData(environmentTheme.queryKey, theme);
-			return data;
-		},
-		onError: (e, _, ctx) => {
-			console.error(e);
-			toastThrownError(e);
-			queryClient.setQueryData(environmentTheme.queryKey, ctx);
-			if (ctx) document.documentElement.setAttribute("class", ctx);
-		},
-		onSettled: () => queryClient.invalidateQueries(environmentTheme),
-	});
-
+	const id = useId();
+	const theme = useThemeSetting();
 	return (
-		<label className={"flex items-center"}>
-			<span className={"text-lg"}>
+		<label className="flex items-center" htmlFor={id}>
+			<span className="text-lg">
 				{tc("settings:theme")}
 				{": "}
 			</span>
-			<Select value={themeQuery.data} onValueChange={changeTheme.mutate}>
-				<SelectTrigger>
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					<SelectGroup>
-						<SelectItem value={"system"}>
-							{tc("settings:theme:system")}
-						</SelectItem>
-						<SelectItem value={"light"}>
-							{tc("settings:theme:light")}
-						</SelectItem>
-						<SelectItem value={"dark"}>{tc("settings:theme:dark")}</SelectItem>
-					</SelectGroup>
-				</SelectContent>
-			</Select>
+			<SettingSelectControl id={id} {...theme} />
 		</label>
 	);
 }
 
-const environmentGuiAnimation = queryOptions({
-	queryKey: ["environmentGuiAnimation"],
-	queryFn: commands.environmentGuiAnimation,
-	initialData: true, // default value
-});
-
 export function GuiAnimationSwitch() {
-	const queryClient = useQueryClient();
-	const guiAnimation = useQuery(environmentGuiAnimation);
-	const setShowPrerelease = useMutation({
-		mutationFn: async (guiAnimation: boolean) =>
-			await commands.environmentSetGuiAnimation(guiAnimation),
-		onMutate: async (guiAnimation) => {
-			await queryClient.cancelQueries(environmentGuiAnimation);
-			const current = queryClient.getQueryData(
-				environmentGuiAnimation.queryKey,
-			);
-			if (current != null) {
-				queryClient.setQueryData(
-					environmentGuiAnimation.queryKey,
-					guiAnimation,
-				);
-			}
-			return current;
-		},
-		onError: (e, _, prev) => {
-			console.error(e);
-			toastThrownError(e);
-			queryClient.setQueryData(environmentGuiAnimation.queryKey, prev);
-		},
-		onSuccess: (_, guiAnimation) => {
-			document.dispatchEvent(
-				new CustomEvent("gui-animation", { detail: guiAnimation }),
-			);
-		},
-		onSettled: async () => {
-			await queryClient.invalidateQueries(environmentGuiAnimation);
-		},
-	});
-
+	const animation = useGuiAnimationSetting();
 	return (
 		<div>
 			<label className={"flex items-center gap-2"}>
 				<Checkbox
-					checked={guiAnimation.data}
-					onCheckedChange={(e) => setShowPrerelease.mutate(e === true)}
+					checked={animation.checked}
+					disabled={animation.disabled}
+					onCheckedChange={(e) => animation.onCheckedChange(e === true)}
 				/>
 				{tc("settings:gui animation")}
 			</label>
@@ -194,49 +73,15 @@ export function GuiAnimationSwitch() {
 	);
 }
 
-const environmentGuiCompact = queryOptions({
-	queryKey: ["environmentGuiCompact"],
-	queryFn: commands.environmentGuiCompact,
-	initialData: false, // default value
-});
-
 export function GuiCompactSwitch() {
-	const queryClient = useQueryClient();
-	const guiCompact = useQuery(environmentGuiCompact);
-	const setGuiCompact = useMutation({
-		mutationFn: async (guiCompact: boolean) =>
-			await commands.environmentSetGuiCompact(guiCompact),
-		onMutate: async (guiCompact) => {
-			await queryClient.cancelQueries(environmentGuiCompact);
-			const current = queryClient.getQueryData(environmentGuiCompact.queryKey);
-			if (current != null) {
-				queryClient.setQueryData(environmentGuiCompact.queryKey, guiCompact);
-			}
-			return current;
-		},
-		onError: (e, _, prev) => {
-			console.error(e);
-			toastThrownError(e);
-			queryClient.setQueryData(environmentGuiCompact.queryKey, prev);
-		},
-		onSuccess: (_, guiCompact) => {
-			if (guiCompact) {
-				document.documentElement.setAttribute("compact", "");
-			} else {
-				document.documentElement.removeAttribute("compact");
-			}
-		},
-		onSettled: async () => {
-			await queryClient.invalidateQueries(environmentGuiCompact);
-		},
-	});
-
+	const compact = useGuiCompactSetting();
 	return (
 		<div>
 			<label className={"flex items-center gap-2"}>
 				<Checkbox
-					checked={guiCompact.data}
-					onCheckedChange={(e) => setGuiCompact.mutate(e === true)}
+					checked={compact.checked}
+					disabled={compact.disabled}
+					onCheckedChange={(e) => compact.onCheckedChange(e === true)}
 				/>
 				{tc("settings:gui compact")}
 			</label>
@@ -302,6 +147,7 @@ export function ProjectPathWarnings({ projectPath }: { projectPath: string }) {
 		globalInfo.appData &&
 		projectPath.startsWith(globalInfo.appData)
 	);
+	if (!hasWhitespace && !hasNonAscii && !inAppData) return null;
 
 	return (
 		<div className="flex flex-col gap-1">
@@ -326,14 +172,8 @@ export function BackupPathWarnings({ backupPath }: { backupPath: string }) {
 		globalInfo.appData &&
 		backupPath.startsWith(globalInfo.appData)
 	);
-
-	return (
-		<div className="flex flex-col gap-1">
-			{inAppData && (
-				<WarningMessage>{tc("settings:warning:in-app-data")}</WarningMessage>
-			)}
-		</div>
-	);
+	if (!inAppData) return null;
+	return <WarningMessage>{tc("settings:warning:in-app-data")}</WarningMessage>;
 }
 
 export function WarningMessage({ children }: { children: React.ReactNode }) {
@@ -347,107 +187,27 @@ export function WarningMessage({ children }: { children: React.ReactNode }) {
 	);
 }
 
-export function BackupFormatSelect({ backupFormat }: { backupFormat: string }) {
-	const queryClient = useQueryClient();
-	const setBackupFormat = useMutation({
-		mutationFn: async (format: string) =>
-			await commands.environmentSetBackupFormat(format),
-		onMutate: async (format: string) => {
-			await queryClient.cancelQueries(environmentGetSettings);
-			const current = queryClient.getQueryData(environmentGetSettings.queryKey);
-			if (current != null) {
-				queryClient.setQueryData(environmentGetSettings.queryKey, {
-					...current,
-					backup_format: format,
-				});
-			}
-			return current;
-		},
-		onError: (e, _, prev) => {
-			console.error(e);
-			toastThrownError(e);
-			queryClient.setQueryData(environmentGetSettings.queryKey, prev);
-		},
-		onSettled: async () => {
-			await queryClient.invalidateQueries(environmentGetSettings);
-		},
-	});
-
-	return (
-		<Select value={backupFormat} onValueChange={setBackupFormat.mutate}>
-			<SelectTrigger>
-				<SelectValue />
-			</SelectTrigger>
-			<SelectContent>
-				<SelectGroup>
-					<SelectItem value={"default"}>
-						{tc("settings:backup:format:default")}
-					</SelectItem>
-					<SelectItem value={"zip-store"}>
-						{tc("settings:backup:format:zip-store")}
-					</SelectItem>
-					<SelectItem value={"zip-fast"}>
-						{tc("settings:backup:format:zip-fast")}
-					</SelectItem>
-					<SelectItem value={"zip-best"}>
-						{tc("settings:backup:format:zip-best")}
-					</SelectItem>
-				</SelectGroup>
-			</SelectContent>
-		</Select>
+export function useBackupFormatSetting(backupFormat: string) {
+	const change = useSettingMutation(
+		"backup_format",
+		commands.environmentSetBackupFormat,
 	);
+	return {
+		value: backupFormat,
+		disabled: change.isPending,
+		onValueChange: change.mutate,
+		options: [
+			{ value: "default", label: tc("settings:backup:format:default") },
+			{ value: "zip-store", label: tc("settings:backup:format:zip-store") },
+			{ value: "zip-fast", label: tc("settings:backup:format:zip-fast") },
+			{ value: "zip-best", label: tc("settings:backup:format:zip-best") },
+		],
+	};
 }
 
-export function ProjectSyncModeSelect({
-	projectListSyncMode,
-}: {
-	projectListSyncMode: TauriSyncWithLitedbMode;
-}) {
-	const setProjectListSyncMode = useMutation({
-		mutationFn: async (mode: TauriSyncWithLitedbMode) =>
-			await commands.environmentSetProjectListSyncMode(mode),
-		onMutate: async (mode, ctx) => {
-			await ctx.client.cancelQueries(environmentGetSettings);
-			const current = ctx.client.getQueryData(environmentGetSettings.queryKey);
-			if (current != null) {
-				ctx.client.setQueryData(environmentGetSettings.queryKey, {
-					...current,
-					project_list_sync_mode: mode,
-				});
-			}
-			return current;
-		},
-		onError: (e, _, prev, ctx) => {
-			console.error(e);
-			toastThrownError(e);
-			ctx.client.setQueryData(environmentGetSettings.queryKey, prev);
-		},
-		onSettled: async (_, _1, _2, _3, ctx) => {
-			await ctx.client.invalidateQueries(environmentGetSettings);
-		},
-	});
-
-	return (
-		<Select
-			value={projectListSyncMode}
-			onValueChange={(value) => setProjectListSyncMode.mutate(value as never)}
-		>
-			<SelectTrigger className={"min-w-0 whitespace-normal"}>
-				<SelectValue />
-			</SelectTrigger>
-			<SelectContent>
-				<SelectItem value={"ProjectsUnion"}>
-					{tc("settings:projects:sync-mode:ProjectsUnion")}
-				</SelectItem>
-				<SelectItem value={"AskForUser"}>
-					{tc("settings:projects:sync-mode:AskForUser")}
-				</SelectItem>
-				<SelectItem value={"TrustLitedb"}>
-					{tc("settings:projects:sync-mode:TrustLitedb")}
-				</SelectItem>
-			</SelectContent>
-		</Select>
-	);
+export function BackupFormatSelect({ backupFormat }: { backupFormat: string }) {
+	const props = useBackupFormatSetting(backupFormat);
+	return <SettingSelectControl {...props} />;
 }
 
 export function ProjectSyncModeWarning({
@@ -455,6 +215,7 @@ export function ProjectSyncModeWarning({
 }: {
 	projectListSyncMode: TauriSyncWithLitedbMode;
 }) {
+	if (projectListSyncMode === "AskForUser") return null;
 	return (
 		<div className="flex flex-col gap-1">
 			{projectListSyncMode === "ProjectsUnion" && (
