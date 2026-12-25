@@ -7,7 +7,7 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::PackageCollection as _;
 use crate::environment::{RepoHolder, Settings, UserPackageCollection};
@@ -109,6 +109,11 @@ impl PackageCollection {
 impl PackageCollection {
     pub fn get_remote(&self) -> impl Iterator<Item = &'_ LocalCachedRepository> {
         self.repositories.iter()
+    }
+
+    /// Enumerate loaded repositories together with their cache file paths.
+    pub fn get_remote_with_path(&self) -> impl Iterator<Item = (&Path, &LocalCachedRepository)> {
+        self.repositories.iter_with_path()
     }
 
     pub fn user_packages(&self) -> &[(PathBuf, PackageManifest)] {

@@ -87,6 +87,12 @@ impl RepoHolder {
         self.cached_repos_new.values().filter_map(|x| x.as_loaded())
     }
 
+    pub fn iter_with_path(&self) -> impl Iterator<Item = (&Path, &LocalCachedRepository)> {
+        self.cached_repos_new
+            .iter()
+            .filter_map(|(path, repo)| repo.as_loaded().map(|repo| (path.as_ref(), repo)))
+    }
+
     pub fn find_by_id(&self, id: &str) -> Option<&LocalCachedRepository> {
         self.iter().find(|x| x.id() == Some(id))
     }
@@ -208,7 +214,10 @@ impl RepoHolder {
                 loaded.set_url(url.clone());
                 Ok(Some(loaded))
             } else {
-                warn!("No local cache found for a configured repository");
+                warn!(
+                    "Local cache for repository at {} does not exist",
+                    url.origin().ascii_serialization()
+                );
                 Ok(None)
             }
         } else {
