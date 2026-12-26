@@ -8,6 +8,7 @@
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { ScrollableCardTable } from "@/components/ScrollableCardTable";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export function UnityInstallations({
 	updating: boolean;
 	onRefresh: () => void;
 }) {
+	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const addUnity = useMutation({
 		mutationFn: () => commands.environmentPickUnity(),
@@ -72,6 +74,7 @@ export function UnityInstallations({
 								size="sm"
 								variant="secondary"
 								disabled={disabled}
+								aria-label={t("settings:button:reload unity from unity hub")}
 								aria-busy={updating}
 								onClick={onRefresh}
 							>
