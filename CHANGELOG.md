@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog].
 
 ## [Unreleased]
 ### Added
+- `vrc-get info project --repositories` lists cached repositories offering each locked package version `#3073`
 - `--method call-cli` for `vrc-get vcc unity update` to load the list of Unity installations with Unity CLI `#3137` `#3418`
 - `VRC_GET_VPM_PROFILE_DIR` environment variable to test against portable VCC `#3504`
 

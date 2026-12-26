@@ -10,14 +10,14 @@
 use crate::PackageManifest;
 use crate::traits::HttpClient;
 use crate::utils::{deserialize_json, deserialize_json_slice};
-use crate::version::Version;
+use crate::version::{StrictEqVersion, Version};
 use crate::{VersionSelector, io};
 use futures::prelude::*;
 use indexmap::IndexMap;
 use serde::de::{DeserializeSeed, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::pin::pin;
 use std::str::FromStr;
 use url::Url;
@@ -144,6 +144,16 @@ impl RemoteRepository {
         self.parsed.packages.values()
     }
 
+    /// Check whether the index contains a valid manifest for this exact version,
+    /// including build metadata. Unlike dependencies, this membership query
+    /// distinguishes versions differing only in build metadata.
+    pub fn contains_exact_version(&self, name: &str, version: &Version) -> bool {
+        self.parsed
+            .packages
+            .get(name)
+            .is_some_and(|packages| packages.exact_versions.contains(&version.to_string()))
+    }
+
     pub fn get_package_version(&self, name: &str, version: &Version) -> Option<&PackageManifest> {
         self.parsed.packages.get(name)?.versions.get(version)
     }
@@ -200,9 +210,12 @@ where
     deserializer.deserialize_map(VisitorImpl)
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct RemotePackages {
     versions: HashMap<Version, PackageManifest>,
+    // Preserve exact membership without changing Version's precedence-based
+    // Eq/Hash or the existing package selection semantics.
+    exact_versions: HashSet<String>,
 }
 
 impl RemotePackages {
@@ -259,13 +272,13 @@ impl<'de> DeserializeSeed<'de> for PackageNameToRemotePackages<'_> {
             where
                 A: serde::de::MapAccess<'de>,
             {
-                let mut versions = HashMap::new();
+                let mut packages = RemotePackages::default();
                 while let Some(key) = map.next_key::<&'de str>()? {
                     if key == "versions" {
-                        versions = map.next_value_seed(PackageNameToVersions(self.0))?;
+                        packages = map.next_value_seed(PackageNameToVersions(self.0))?;
                     }
                 }
-                Ok(RemotePackages { versions })
+                Ok(packages)
             }
         }
 
@@ -276,7 +289,7 @@ impl<'de> DeserializeSeed<'de> for PackageNameToRemotePackages<'_> {
 struct PackageNameToVersions<'a>(&'a str);
 
 impl<'de> DeserializeSeed<'de> for PackageNameToVersions<'_> {
-    type Value = HashMap<Version, PackageManifest>;
+    type Value = RemotePackages;
 
     fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
     where
@@ -285,7 +298,7 @@ impl<'de> DeserializeSeed<'de> for PackageNameToVersions<'_> {
         struct VisitorImpl<'a>(&'a str);
 
         impl<'de> Visitor<'de> for VisitorImpl<'_> {
-            type Value = HashMap<Version, PackageManifest>;
+            type Value = RemotePackages;
 
             fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
                 formatter.write_str("a map of versions to package manifests")
@@ -295,14 +308,19 @@ impl<'de> DeserializeSeed<'de> for PackageNameToVersions<'_> {
             where
                 A: serde::de::MapAccess<'de>,
             {
-                let mut versions = HashMap::new();
+                let mut packages = RemotePackages::default();
                 while let Some(version) = map.next_key::<String>()? {
                     match Version::from_str(&version) {
                         Ok(version) => {
                             let manifest =
                                 map.next_value_seed(ErrorProofManifest(self.0, &version))?;
                             if let Some(manifest) = manifest {
-                                versions.insert(version, manifest);
+                                if StrictEqVersion(&version) == StrictEqVersion(manifest.version())
+                                    && manifest.name() == self.0
+                                {
+                                    packages.exact_versions.insert(version.to_string());
+                                }
+                                packages.versions.insert(version, manifest);
                             }
                         }
                         Err(e) => {
@@ -311,7 +329,7 @@ impl<'de> DeserializeSeed<'de> for PackageNameToVersions<'_> {
                         }
                     }
                 }
-                Ok(versions)
+                Ok(packages)
             }
         }
 
@@ -339,6 +357,53 @@ impl<'de> DeserializeSeed<'de> for ErrorProofManifest<'_> {
                 );
                 Ok(None)
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn exact_version_membership_preserves_all_builds_without_affecting_selection() {
+        for versions in [
+            ["1.0.0+win", "1.0.0", "1.0.0+mac"],
+            ["1.0.0+mac", "1.0.0", "1.0.0+win"],
+        ] {
+            let entries: JsonMap = versions
+                .iter()
+                .map(|v| (v.to_string(), json!({"name": "com.test.pkg", "version": v})))
+                .collect();
+            let repo: RemoteRepository = serde_json::from_value(json!({
+                "packages": {"com.test.pkg": {"versions": entries}}
+            }))
+            .unwrap();
+            for version in versions {
+                assert!(repo.contains_exact_version("com.test.pkg", &version.parse().unwrap()));
+            }
+            assert!(!repo.contains_exact_version("com.test.pkg", &"1.0.0+other".parse().unwrap()));
+            let selected = repo
+                .get_package_version("com.test.pkg", &"1.0.0".parse().unwrap())
+                .unwrap();
+            assert_eq!(selected.version().to_string(), versions[2]);
+            assert_eq!(repo.get_versions_of("com.test.pkg").count(), 1);
+        }
+    }
+
+    #[test]
+    fn exact_membership_excludes_invalid_or_inconsistent_manifests() {
+        let repo: RemoteRepository = serde_json::from_value(json!({
+            "packages": {"com.test.pkg": {"versions": {
+                "1.0.0+win": {"name": "com.test.pkg", "version": "1.0.0+mac"},
+                "2.0.0": {"name": "com.test.other", "version": "2.0.0"},
+                "3.0.0": {"name": "com.test.pkg", "version": "invalid"}
+            }}}
+        }))
+        .unwrap();
+        for v in ["1.0.0+win", "1.0.0+mac", "2.0.0", "3.0.0"] {
+            assert!(!repo.contains_exact_version("com.test.pkg", &v.parse().unwrap()));
         }
     }
 }

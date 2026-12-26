@@ -1054,6 +1054,10 @@ multi_command!(Repo is List, Add, Remove, Cleanup, Packages, Import, Export);
 pub struct RepoList {
     #[command(flatten)]
     env_args: EnvArgs,
+
+    /// Prefix each configured user repository with its number in info project --repositories
+    #[arg(long)]
+    numbered: bool,
 }
 
 impl RepoList {
@@ -1061,7 +1065,10 @@ impl RepoList {
         let io = DefaultEnvironmentIo::new_default();
         let settings = Settings::load(&io).await.exit_context("loading settings");
 
-        for repo in settings.get_user_repos() {
+        for (index, repo) in settings.get_user_repos().iter().enumerate() {
+            if self.numbered {
+                print!("[repo list #{}] ", index + 1);
+            }
             println!(
                 "{}: {} (from {})",
                 repo.id()
