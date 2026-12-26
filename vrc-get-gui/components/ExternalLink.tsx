@@ -21,26 +21,28 @@ export function ExternalLink({
 	className?: string;
 	href?: string;
 }): React.JSX.Element {
-	const body = (
-		<>
-			{children}
-			<LucideExternalLink
-				className={"inline ml-1 size-[1.1em] align-text-top"}
-			/>
-		</>
-	);
-	if (href) {
+	if (!href) {
 		return (
-			<a
-				className={cn(className, "underline inline")}
-				type={"button"}
-				href={href}
-				onClick={() => commands.utilOpenUrl(href)}
+			<span
+				className={cn(
+					"inline-flex items-center justify-center gap-1",
+					className,
+				)}
 			>
-				{body}
-			</a>
+				<span>{children}</span>
+				<LucideExternalLink className="size-[1.1em] shrink-0" />
+			</span>
 		);
-	} else {
-		return <span className={className}>{body}</span>;
 	}
+	return (
+		<a
+			className={cn(className, "underline inline")}
+			type={"button"}
+			href={href}
+			onClick={() => commands.utilOpenUrl(href)}
+		>
+			{children}
+			<LucideExternalLink className="inline ml-1 size-[1.1em] align-text-top" />
+		</a>
+	);
 }

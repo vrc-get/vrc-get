@@ -63,6 +63,7 @@ import {
 import { type DialogContext, openSingleDialog } from "@/lib/dialog";
 import { useGlobalInfo } from "@/lib/global-info";
 import { tc, tt } from "@/lib/i18n";
+import { environmentGetSettings } from "@/lib/settings/queries";
 import { toastNormal, toastSuccess, toastThrownError } from "@/lib/toast";
 import { useRecheckUnity } from "@/lib/unity-detection";
 
@@ -225,8 +226,7 @@ function UnityNotInstalledDialog({
 	const unityVersion = unityVersions.recommended_6000_0_version;
 
 	const { data: unityHubInstalled } = useQuery({
-		queryKey: ["environmentGetSettings"],
-		queryFn: commands.environmentGetSettings,
+		...environmentGetSettings,
 		select: (settings) => !!settings.unity_hub,
 	});
 

@@ -516,6 +516,16 @@
 
 // Settings Page
     "settings": "Settings",
+    "settings:group:general": "General",
+    "settings:group:projects": "Projects & Backups",
+    "settings:group:about": "About",
+    "settings:search": "Search settings",
+    "settings:search empty": "No matching settings",
+    "settings:back to settings": "Back to Settings",
+    "settings:package management": "Package Management",
+    "settings:system integration": "System Integration",
+    "settings:package cache": "Package Cache",
+    "settings:unity hub not found": "Unity Hub not found",
     "settings:error:load error": "Error loading settings.",
 
     // Reset your PC is a feature in Windows, so please check your translation is consistent with Windows terminology.
@@ -543,8 +553,8 @@
     "settings:unity hub access method:read config": "Read Unity Hub configuration files",
     "settings:unity hub access method:call hub": "Launch Unity Hub in background",
     "settings:unity hub access method:call cli": "Call Unity CLI",
-    "settings:unity hub access method:warning:call hub": "Launching Unity Hub takes much time, and this method will be removed in the future.<br/>If you use this method because of problems with reading configuration files, please report developer from section below.",
-    "settings:unity hub access method:warning:call cli": "Calling Unity CLI requires Unity CLI to be installed in addition to Unity Hub, and this method might be removed in the future.<br/>If you use this method because of problems with reading configuration files, please report developer from section below.",
+    "settings:unity hub access method:warning:call hub": "Launching Unity Hub takes time. This method will be removed in the future.<br/>If reading the Unity Hub configuration fails, please report the problem in the About section.",
+    "settings:unity hub access method:warning:call cli": "This method requires both Unity CLI and Unity Hub and may be removed in the future.<br/>If reading the Unity Hub configuration fails, please report the problem in the About section.",
     "settings:unity cli path": "Unity CLI Path",
     "settings:unity cli not found": "Unity CLI Not Found",
 

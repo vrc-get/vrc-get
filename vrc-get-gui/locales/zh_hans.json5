@@ -507,6 +507,16 @@
 
 // Settings Page
     "settings": "设置",
+    "settings:group:general": "常规",
+    "settings:group:projects": "项目与备份",
+    "settings:group:about": "关于",
+    "settings:search": "搜索设置",
+    "settings:search empty": "没有匹配的设置项",
+    "settings:back to settings": "返回设置",
+    "settings:package management": "软件包管理",
+    "settings:system integration": "系统集成",
+    "settings:package cache": "软件包缓存",
+    "settings:unity hub not found": "找不到 Unity Hub",
     "settings:error:load error": "加载设置时出错",
 
     // Reset your PC is a feature in Windows, so please check your translation is consistent with Windows terminology.
@@ -534,8 +544,8 @@
     "settings:unity hub access method:read config": "从 Unity Hub 的配置文件获取",
     "settings:unity hub access method:call hub": "在后台启动 Unity Hub 获取",
     "settings:unity hub access method:call cli": "使用 Unity CLI 获取",
-    "settings:unity hub access method:warning:call hub": "启动 Unity Hub 需要一些时间。该方法会在未来被移除。<br/>如果您是因为“从 Unity Hub 的配置文件获取”方式不工作而使用该方式，请使用下方的“在 GitHub 上创建问题”按钮向开发者反馈。",
-    "settings:unity hub access method:warning:call cli": "使用 Unity CLI 获取需要同时安装 Unity CLI 和 Unity Hub。该方式可能会在未来被移除。<br/>如果您是因为“从 Unity Hub 的配置文件获取”方式不工作而使用该方式，请使用下方的“在 GitHub 上创建问题”按钮向开发者反馈。",
+    "settings:unity hub access method:warning:call hub": "启动 Unity Hub 需要一些时间。该方式将在未来移除。<br/>如果无法读取 Unity Hub 配置文件，请在“关于”中点击“在 GitHub 上创建问题”向开发者反馈。",
+    "settings:unity hub access method:warning:call cli": "使用 Unity CLI 需要同时安装 Unity CLI 和 Unity Hub。该方式可能会在未来移除。<br/>如果无法读取 Unity Hub 配置文件，请在“关于”中点击“在 GitHub 上创建问题”向开发者反馈。",
     "settings:unity cli path": "Unity CLI 路径",
     "settings:unity cli not found": "在您的电脑上找不到 Unity CLI",
 
