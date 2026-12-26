@@ -13,7 +13,6 @@ import { commands } from "@/lib/bindings";
 export const environmentGetSettings = queryOptions({
 	queryKey: ["environmentGetSettings"],
 	queryFn: commands.environmentGetSettings,
-	networkMode: "always",
 });
 
 export const environmentLanguage = queryOptions({

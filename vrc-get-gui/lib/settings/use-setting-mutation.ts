@@ -29,7 +29,6 @@ export function useSettingMutation<K extends keyof TauriEnvironmentSettings>(
 	const { queryKey } = environmentGetSettings;
 	return useMutation({
 		mutationKey: [...mutationKey, key],
-		networkMode: "always",
 		mutationFn: (value: TauriEnvironmentSettings[K]) => save(value),
 		onMutate: async (value) => {
 			await client.cancelQueries(environmentGetSettings);
