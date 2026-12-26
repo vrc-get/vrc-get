@@ -34,6 +34,7 @@ export function UnityHubSection({
 	);
 	const pick = useMutation({
 		mutationFn: () => commands.environmentPickUnityHub(),
+		networkMode: "always",
 		onError: toastThrownError,
 		onSuccess: async (result) => {
 			switch (result.type) {

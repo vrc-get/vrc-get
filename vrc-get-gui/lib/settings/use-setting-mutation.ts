@@ -29,17 +29,25 @@ export function useSettingMutation<K extends keyof TauriEnvironmentSettings>(
 	const { queryKey } = environmentGetSettings;
 	return useMutation({
 		mutationKey: [...mutationKey, key],
+		networkMode: "always",
 		mutationFn: (value: TauriEnvironmentSettings[K]) => save(value),
 		onMutate: async (value) => {
 			await client.cancelQueries(environmentGetSettings);
-			const previous = client.getQueryData(queryKey)?.[key];
-			client.setQueryData(queryKey, (old) => old && { ...old, [key]: value });
-			return previous;
+			const settings = client.getQueryData(queryKey);
+			if (!settings) return;
+			// Structural sharing can give the cached field a different reference from value.
+			const updated = client.setQueryData(queryKey, {
+				...settings,
+				[key]: value,
+			});
+			if (updated) return { previous: settings[key], optimistic: updated[key] };
 		},
-		onError: (error, value, previous) => {
-			if (previous !== undefined) {
+		onError: (error, _value, rollback) => {
+			if (rollback) {
 				client.setQueryData(queryKey, (old) =>
-					old && old[key] === value ? { ...old, [key]: previous } : old,
+					old && old[key] === rollback.optimistic
+						? { ...old, [key]: rollback.previous }
+						: undefined,
 				);
 			}
 			(options.onError ?? toastThrownError)(error);

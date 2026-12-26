@@ -26,6 +26,7 @@ export function UnitySettings() {
 	const [waiting, startWaiting] = useTransition();
 	const refresh = useMutation({
 		mutationFn: () => commands.environmentUpdateUnityPathsFromUnityHub(),
+		networkMode: "always",
 		onError: toastThrownError,
 		onSettled: () => client.invalidateQueries(environmentGetSettings),
 	});

@@ -73,8 +73,10 @@ function useSectionNavigation() {
 		).reverse();
 		const initial = sections.find((section) => section.id === hash);
 		requested.current = initial ?? null;
-		if (initial)
+		if (initial) {
+			initial.focus({ preventScroll: true });
 			viewport.scrollTo({ top: initial.offsetTop, behavior: "instant" });
+		}
 
 		let previousTop = viewport.scrollTop;
 		const updateActive = () => {
@@ -112,6 +114,7 @@ function useSectionNavigation() {
 		const target = viewport?.querySelector<HTMLElement>(`section#${id}`);
 		if (!viewport || !target) return;
 		requested.current = target;
+		target.focus({ preventScroll: true });
 		// A second jump to the same scroll position won't fire a scroll event.
 		const top = Math.min(
 			target.offsetTop,
@@ -165,6 +168,7 @@ function SettingsPage() {
 						<section
 							key={id}
 							id={id}
+							tabIndex={-1}
 							aria-labelledby={`${id}-heading`}
 							className="flex flex-col gap-3 compact:gap-2"
 						>

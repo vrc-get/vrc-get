@@ -34,6 +34,7 @@ export function UnityInstallations({
 	const queryClient = useQueryClient();
 	const addUnity = useMutation({
 		mutationFn: () => commands.environmentPickUnity(),
+		networkMode: "always",
 		onError: toastThrownError,
 		onSuccess: (result) => {
 			switch (result) {
