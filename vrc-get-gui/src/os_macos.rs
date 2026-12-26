@@ -66,7 +66,7 @@ pub(crate) async fn start_command(
     path: &OsStr,
     args: &[&OsStr],
     options: &crate::os::StartOptions,
-) -> io::Result<()> {
+) -> io::Result<super::LaunchedProcess> {
     return if let (Some(app_bundle_path), Some(args)) = (
         app_bundle_path(path).await,
         args.iter()
@@ -75,7 +75,9 @@ pub(crate) async fn start_command(
     ) {
         // The path is executable of an app bundle.
         log::info!("launch_new_app_with_ns_workspace: {app_bundle_path:?}");
-        launch_new_app_with_ns_workspace(app_bundle_path, &args, &options.env).await
+        launch_new_app_with_ns_workspace(app_bundle_path, &args, &options.env)
+            .await
+            .map(super::LaunchedProcess::Application)
     } else {
         // The path is not executable of an app bundle.
         // We use normal app part.
@@ -128,26 +130,29 @@ pub(crate) async fn launch_app_bundle(app_bundle: &Path) -> io::Result<()> {
     let app_bundle = app_bundle
         .to_str()
         .ok_or_else(|| io::Error::other("non-UTF-8 app bundle path"))?;
-    launch_new_app_with_ns_workspace(app_bundle, &[], &[]).await
+    launch_new_app_with_ns_workspace(app_bundle, &[], &[]).await?;
+    Ok(())
 }
 
 fn launch_new_app_with_ns_workspace(
     app_bundle_path: &str,
     args: &[&str],
     env: &[(String, String)],
-) -> impl Future<Output = io::Result<()>> {
+) -> impl Future<Output = io::Result<Retained<NSRunningApplication>>> {
+    type LaunchResult = io::Result<Retained<NSRunningApplication>>;
+
     struct FutureImpl {
         state: Arc<Mutex<State>>,
     }
     enum State {
         Initial(String, Vec<String>, Vec<(String, String)>),
         Pending(std::task::Waker),
-        WithResult(io::Result<()>),
+        WithResult(LaunchResult),
         Finished,
     }
 
     impl Future for FutureImpl {
-        type Output = io::Result<()>;
+        type Output = LaunchResult;
 
         fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
             let mut state = self.state.lock().unwrap();
@@ -197,7 +202,7 @@ fn launch_new_app_with_ns_workspace(
         app_bundle_path: String,
         args: Vec<String>,
         env: Vec<(String, String)>,
-        on_result: impl Fn(io::Result<()>) + Send + Sync + 'static,
+        on_result: impl Fn(LaunchResult) + Send + Sync + 'static,
     ) {
         DispatchQueue::main().exec_async(move || unsafe {
             let configuration = NSWorkspaceOpenConfiguration::new();
@@ -217,10 +222,14 @@ fn launch_new_app_with_ns_workspace(
                 &NSURL::initFileURLWithPath(NSURL::alloc(), &NSString::from_str(&app_bundle_path)),
                 &configuration,
                 Some(&*block2::RcBlock::new(
-                    move |_: *mut NSRunningApplication, err: *mut NSError| {
+                    move |application: *mut NSRunningApplication, err: *mut NSError| {
                         let result = match Retained::retain(err) {
                             Some(err) => Err(io::Error::other(err)),
-                            None => Ok(()),
+                            None => Retained::retain(application).ok_or_else(|| {
+                                io::Error::other(
+                                    "NSWorkspace returned neither application nor error",
+                                )
+                            }),
                         };
 
                         on_result(result);

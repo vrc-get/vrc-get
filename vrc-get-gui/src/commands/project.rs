@@ -650,11 +650,11 @@ pub async fn project_open_unity(
     }
 
     let project_path_key = PathBuf::from(&project_path);
-    if !unity_state.try_mark_opening(project_path_key.clone()) {
+    let Some(launch_id) = unity_state.try_mark_starting(project_path_key.clone()) else {
         return Ok(false);
-    }
+    };
     if is_unity_running(&project_path_key) {
-        unity_state.clear_opening(&project_path_key);
+        unity_state.clear_starting(&project_path_key, launch_id);
         return Ok(false);
     }
 
@@ -671,12 +671,14 @@ pub async fn project_open_unity(
         }
 
         let start_options = unity_start_options(&config).await;
-        if let Err(e) =
-            crate::os::start_command("Unity".as_ref(), unity_path.as_ref(), &args, &start_options)
-                .await
+        match crate::os::start_command("Unity".as_ref(), unity_path.as_ref(), &args, &start_options)
+            .await
         {
-            unity_state.clear_opening(&project_path_key);
-            log::error!("Launching Unity: {e}");
+            Ok(process) => unity_state.set_started(&project_path_key, launch_id, process),
+            Err(e) => {
+                unity_state.clear_starting(&project_path_key, launch_id);
+                log::error!("Launching Unity: {e}");
+            }
         }
     });
 
@@ -705,7 +707,7 @@ pub fn project_is_unity_launching(
     project_path: String,
 ) -> bool {
     let project_path = Path::new(&project_path);
-    is_unity_running(project_path) || unity_state.is_opening(project_path)
+    is_unity_running(project_path) || unity_state.is_launching(project_path)
 }
 
 #[tauri::command]
@@ -715,21 +717,20 @@ pub fn project_unity_status(
     project_path: String,
 ) -> TauriUnityProjectStatus {
     let project_path = Path::new(&project_path);
-    let is_running = is_unity_running(project_path);
-    if is_running {
-        unity_state.clear_opening(project_path);
-    }
-    let editor_ready = if !is_running {
-        false
-    } else if !crate::os::CAN_DETECT_UNITY_EDITOR_READY {
-        true
-    } else {
-        unity_state.is_editor_ready(project_path)
-    };
-    let launch_opening = !is_running && unity_state.is_opening(project_path);
-    let status = if editor_ready {
-        TauriUnityProjectStatusKind::Open
-    } else if launch_opening || is_running {
+    // Unity goes through these stages:
+    // - launching: we are launching Unity, or the launched process has not locked the project yet
+    // - loading: Unity has locked the project, but the editor window is not ready yet
+    // - ready: the editor window is ready. We cannot detect this on some platforms, so we treat loading as ready there.
+    let status = if is_unity_running(project_path) {
+        unity_state.clear_launching(project_path);
+        let ready =
+            !crate::os::CAN_DETECT_UNITY_EDITOR_READY || unity_state.is_editor_ready(project_path);
+        if ready {
+            TauriUnityProjectStatusKind::Open
+        } else {
+            TauriUnityProjectStatusKind::Opening
+        }
+    } else if unity_state.is_launching(project_path) {
         TauriUnityProjectStatusKind::Opening
     } else {
         TauriUnityProjectStatusKind::Closed

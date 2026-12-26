@@ -15,7 +15,8 @@ use std::io;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 
 use nix::fcntl::{Flock, FlockArg};
 
@@ -53,20 +54,41 @@ impl UnityRuntimeCache {
     pub(crate) fn invalidate(&mut self) {}
 }
 
+pub(crate) enum LaunchedProcess {
+    Child(Arc<AtomicBool>),
+    #[cfg(target_os = "macos")]
+    Application(objc2::rc::Retained<objc2_app_kit::NSRunningApplication>),
+}
+
+impl LaunchedProcess {
+    pub(crate) fn is_running(&self) -> bool {
+        match self {
+            LaunchedProcess::Child(exited) => !exited.load(Ordering::Relaxed),
+            #[cfg(target_os = "macos")]
+            LaunchedProcess::Application(application) => !application.isTerminated(),
+        }
+    }
+}
+
 async fn start_command_posix(
     _: &OsStr,
     path: &OsStr,
     args: &[&OsStr],
     options: &super::StartOptions,
-) -> std::io::Result<()> {
+) -> std::io::Result<LaunchedProcess> {
     let mut command = Command::new(path);
     command.args(args);
     os_more::fix_env_variables(&mut command);
     os_more::apply_start_options(&mut command, options);
     command.process_group(0);
     let mut process = command.spawn()?;
-    std::thread::spawn(move || process.wait());
-    Ok(())
+    let exited = Arc::new(AtomicBool::new(false));
+    let exited_clone = exited.clone();
+    std::thread::spawn(move || {
+        process.wait().ok();
+        exited_clone.store(true, Ordering::Relaxed);
+    });
+    Ok(LaunchedProcess::Child(exited))
 }
 
 pub(crate) fn is_locked(path: &Path) -> io::Result<bool> {
