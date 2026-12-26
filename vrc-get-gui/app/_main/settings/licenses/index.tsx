@@ -9,6 +9,8 @@
 
 import licenses from "build:licenses.json";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { ExternalLink } from "@/components/ExternalLink";
 import {
 	HNavBar,
@@ -19,6 +21,11 @@ import {
 import { ScrollableCard } from "@/components/ScrollableCard";
 import { ScrollPageContainer } from "@/components/ScrollPageContainer";
 import { Card } from "@/components/ui/card";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { commands } from "@/lib/bindings";
 import { tc } from "@/lib/i18n";
 
@@ -27,16 +34,27 @@ export const Route = createFileRoute("/_main/settings/licenses/")({
 });
 
 function Page() {
+	const { t } = useTranslation();
 	return (
 		<VStack>
 			<HNavBar
 				leading={
 					<>
-						<HNavBarButton variant="ghost" asChild>
-							<Link to="/settings" hash="about" replace>
-								{tc("settings:back to about")}
-							</Link>
-						</HNavBarButton>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<HNavBarButton variant="ghost" size="icon" asChild>
+									<Link
+										to="/settings"
+										hash="about"
+										replace
+										aria-label={t("settings:back to settings")}
+									>
+										<ArrowLeft className="w-5 h-5" aria-hidden />
+									</Link>
+								</HNavBarButton>
+							</TooltipTrigger>
+							<TooltipContent>{tc("settings:back to settings")}</TooltipContent>
+						</Tooltip>
 						<HNavBarText>{tc("settings:licenses")}</HNavBarText>
 					</>
 				}

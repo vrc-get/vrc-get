@@ -519,7 +519,7 @@
     "settings:group:general": "General",
     "settings:group:projects": "Projects & Backups",
     "settings:group:about": "About",
-    "settings:back to about": "Back to About",
+    "settings:back to settings": "Back to Settings",
     "settings:package management": "Package Management",
     "settings:system integration": "System Integration",
     "settings:package cache": "Package Cache",

@@ -12,11 +12,11 @@ import type { ComponentProps, ReactElement } from "react";
 import { cn } from "@/lib/utils";
 
 export function HNavBarTabs({ className, ...props }: ComponentProps<"nav">) {
-	// Use part of the navbar padding in normal mode. Compact buttons already fit.
+	// Keep the tab row within the navbar's h-9 content area in both modes.
 	return (
 		<nav
 			className={cn(
-				"grid grid-flow-col auto-cols-[minmax(max-content,1fr)] gap-1.5 bg-secondary p-1 rounded-md -m-1 compact:m-0",
+				"grid grid-flow-col auto-cols-[minmax(max-content,1fr)] gap-1.5 bg-secondary p-1 rounded-md -m-1 compact:m-0 compact:py-0.5",
 				className,
 			)}
 			{...props}
