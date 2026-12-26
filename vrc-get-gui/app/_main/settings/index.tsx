@@ -63,40 +63,43 @@ function useSectionNavigation() {
 	const hash = useLocation({ select: (location) => location.hash });
 	const viewportRef = useRef<ViewportRef>(null);
 	const [active, setActive] = useState(groups[0].id);
-	const requested = useRef<HTMLElement | null>(null);
 
 	useLayoutEffect(() => {
 		const viewport = viewportRef.current;
 		if (!viewport) return;
 		const sections = Array.from(
 			viewport.querySelectorAll<HTMLElement>("main > section"),
-		).reverse();
+		);
 		const initial = sections.find((section) => section.id === hash);
-		requested.current = initial ?? null;
 		if (initial) {
 			initial.focus({ preventScroll: true });
 			viewport.scrollTo({ top: initial.offsetTop, behavior: "instant" });
 		}
 
-		let previousTop = viewport.scrollTop;
+		let clipped: HTMLElement | null = null;
 		const updateActive = () => {
-			const { scrollTop, scrollHeight, clientHeight } = viewport;
-			if (scrollTop < previousTop) requested.current = null;
-			previousTop = scrollTop;
-			// On tall windows more than one heading can share the last scroll position.
-			if (scrollTop + clientHeight >= scrollHeight - 1) {
-				const target = requested.current;
-				const fallback = scrollTop > 0 ? sections[0].id : groups[0].id;
-				setActive(
-					target && target.offsetTop >= scrollTop - 1 ? target.id : fallback,
-				);
-				return;
-			}
-			const threshold = scrollTop + Math.min(clientHeight / 5, 160);
+			const { scrollTop } = viewport;
 			const current = sections.find(
-				(section) => section.offsetTop <= threshold,
+				(section) => section.offsetTop + section.offsetHeight > scrollTop,
 			);
-			setActive(current?.id ?? groups[0].id);
+			if (!current) return;
+
+			// The heading sticks while its cards move up by the section's scroll offset.
+			// Clip just those cards so the page background shows through the corners.
+			const offset = scrollTop - current.offsetTop;
+			if (clipped?.parentElement !== current) {
+				clipped?.style.removeProperty("clip-path");
+				clipped = current.querySelector<HTMLElement>(
+					"[data-slot=settings-cards]",
+				);
+				setActive(current.id);
+			}
+			if (clipped) {
+				clipped.style.clipPath =
+					offset > 0
+						? `inset(${offset}px 0 0 round var(--radius-xl) var(--radius-xl) 0 0)`
+						: "";
+			}
 		};
 		const observer = new ResizeObserver(updateActive);
 		observer.observe(viewport);
@@ -106,6 +109,7 @@ function useSectionNavigation() {
 		return () => {
 			observer.disconnect();
 			viewport.removeEventListener("scroll", updateActive);
+			clipped?.style.removeProperty("clip-path");
 		};
 	}, [hash]);
 
@@ -113,16 +117,9 @@ function useSectionNavigation() {
 		const viewport = viewportRef.current;
 		const target = viewport?.querySelector<HTMLElement>(`section#${id}`);
 		if (!viewport || !target) return;
-		requested.current = target;
 		target.focus({ preventScroll: true });
-		// A second jump to the same scroll position won't fire a scroll event.
-		const top = Math.min(
-			target.offsetTop,
-			viewport.scrollHeight - viewport.clientHeight,
-		);
-		if (Math.abs(viewport.scrollTop - top) < 1) setActive(id);
 		viewport.scrollTo({
-			top,
+			top: target.offsetTop,
 			behavior: animate ? "auto" : "instant",
 		});
 	}
@@ -161,7 +158,7 @@ function SettingsPage() {
 			<ScrollPageContainer
 				viewportRef={viewportRef}
 				className="min-h-0 flex-1"
-				viewportClassName="motion-reduce:scroll-auto"
+				viewportClassName="[container-type:size] rounded-b-xl scroll-pt-11 compact:scroll-pt-9 motion-reduce:scroll-auto"
 			>
 				<main className="@container relative flex flex-col gap-6 whitespace-normal compact:gap-4">
 					{groups.map(({ id, label, content }) => (
@@ -170,12 +167,20 @@ function SettingsPage() {
 							id={id}
 							tabIndex={-1}
 							aria-labelledby={`${id}-heading`}
-							className="flex flex-col gap-3 compact:gap-2"
+							className="flex flex-col gap-3 compact:gap-2 last:min-h-[100cqh]"
 						>
-							<h2 id={`${id}-heading`} className="ps-1 font-bold">
+							<h2
+								id={`${id}-heading`}
+								className="sticky top-0 z-20 flex ps-1 font-bold"
+							>
 								<span className="text-2xl compact:text-xl">{label}</span>
 							</h2>
-							{content}
+							<div
+								data-slot="settings-cards"
+								className="flex flex-col gap-3 compact:gap-2"
+							>
+								{content}
+							</div>
 						</section>
 					))}
 				</main>

@@ -46,6 +46,7 @@ function Page() {
 									<Link
 										to="/settings"
 										hash="about"
+										hashScrollIntoView={false}
 										replace
 										aria-label={t("settings:back to settings")}
 									>
