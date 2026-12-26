@@ -9,11 +9,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
-import { Suspense, useLayoutEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Suspense, useLayoutEffect, useRef } from "react";
 import Loading from "@/app/-loading";
-import { HNavBarTab, HNavBarTabs } from "@/components/HNavBarTabs";
-import { HNavBar, VStack } from "@/components/layout";
+import { HNavBar, HNavBarText, VStack } from "@/components/layout";
 import { ScrollPageContainer } from "@/components/ScrollPageContainer";
 import type { ViewportRef } from "@/components/ui/scroll-area";
 import { tc } from "@/lib/i18n";
@@ -22,6 +20,7 @@ import { AboutSettings } from "./-about";
 import { GeneralSettings } from "./-general";
 import { PackageSettings } from "./-packages";
 import { ProjectSettings } from "./-projects";
+import { SettingsSearch } from "./-search";
 import { UnitySettings } from "./unity/-unity-settings";
 
 export const Route = createFileRoute("/_main/settings/")({ component: Page });
@@ -62,7 +61,6 @@ function useSectionNavigation() {
 	const { data: animate } = useQuery(environmentGuiAnimation);
 	const hash = useLocation({ select: (location) => location.hash });
 	const viewportRef = useRef<ViewportRef>(null);
-	const [active, setActive] = useState(groups[0].id);
 
 	useLayoutEffect(() => {
 		const viewport = viewportRef.current;
@@ -77,7 +75,7 @@ function useSectionNavigation() {
 		}
 
 		let clipped: HTMLElement | null = null;
-		const updateActive = () => {
+		const updateClip = () => {
 			const { scrollTop } = viewport;
 			const current = sections.find(
 				(section) => section.offsetTop + section.offsetHeight > scrollTop,
@@ -92,7 +90,6 @@ function useSectionNavigation() {
 				clipped = current.querySelector<HTMLElement>(
 					"[data-slot=settings-cards]",
 				);
-				setActive(current.id);
 			}
 			if (clipped) {
 				clipped.style.clipPath =
@@ -101,58 +98,77 @@ function useSectionNavigation() {
 						: "";
 			}
 		};
-		const observer = new ResizeObserver(updateActive);
+		const observer = new ResizeObserver(updateClip);
 		observer.observe(viewport);
 		for (const section of sections) observer.observe(section);
-		viewport.addEventListener("scroll", updateActive);
-		updateActive();
+		viewport.addEventListener("scroll", updateClip);
+		updateClip();
 		return () => {
 			observer.disconnect();
-			viewport.removeEventListener("scroll", updateActive);
+			viewport.removeEventListener("scroll", updateClip);
 			clipped?.style.removeProperty("clip-path");
 		};
 	}, [hash]);
 
-	function jumpTo(id: string) {
+	function jumpTo(target: HTMLElement) {
 		const viewport = viewportRef.current;
-		const target = viewport?.querySelector<HTMLElement>(`section#${id}`);
-		if (!viewport || !target) return;
+		const section = target.closest("section");
+		if (!viewport || !section) return;
+
 		target.focus({ preventScroll: true });
+		const behavior = animate ? "auto" : "instant";
+		if (target === section) {
+			viewport.scrollTo({ top: section.offsetTop, behavior });
+			return;
+		}
+
+		// Center the match below the sticky heading without scrolling back
+		// into the previous group on tall windows.
+		const rect = target.getBoundingClientRect();
+		const top =
+			viewport.scrollTop + rect.top - viewport.getBoundingClientRect().top;
+		const padding = Number.parseFloat(
+			getComputedStyle(viewport).scrollPaddingTop,
+		);
+		const space = Math.max(0, viewport.clientHeight - padding - rect.height);
 		viewport.scrollTo({
-			top: target.offsetTop,
-			behavior: animate ? "auto" : "instant",
+			top: Math.max(section.offsetTop, top - padding - space / 2),
+			behavior,
 		});
+		const highlight = {
+			outline: "2px solid var(--info)",
+			outlineOffset: "3px",
+			borderRadius: "var(--radius-sm)",
+		};
+		target.animate(
+			[
+				highlight,
+				{ ...highlight, offset: 0.55 },
+				{ ...highlight, outlineColor: "transparent" },
+			],
+			{
+				duration: 1800,
+				easing:
+					animate && !matchMedia("(prefers-reduced-motion: reduce)").matches
+						? "ease-in"
+						: "step-end",
+			},
+		);
 	}
 
-	return { viewportRef, active, jumpTo };
+	return { viewportRef, jumpTo };
 }
 
 function SettingsPage() {
-	const { t } = useTranslation();
-	const { viewportRef, active, jumpTo } = useSectionNavigation();
+	const { viewportRef, jumpTo } = useSectionNavigation();
 	return (
 		<VStack className="min-w-0">
 			<HNavBar
-				leadingClassName="@container min-w-0"
-				leading={
-					<HNavBarTabs
-						aria-label={t("settings")}
-						className="@max-[56rem]:flex @max-[56rem]:flex-wrap @max-[34rem]:gap-0.5"
-					>
-						{groups.map(({ id, label }) => (
-							<HNavBarTab key={id} active={active === id}>
-								<button
-									type="button"
-									aria-current={active === id ? "location" : undefined}
-									aria-controls={id}
-									onClick={() => jumpTo(id)}
-									className="grow @max-[34rem]:px-1.5 @max-[34rem]:text-sm"
-								>
-									{label}
-								</button>
-							</HNavBarTab>
-						))}
-					</HNavBarTabs>
+				className="relative z-30"
+				leading={<HNavBarText>{tc("settings")}</HNavBarText>}
+				trailingClassName="w-80 max-w-[65%]"
+				trailing={
+					<SettingsSearch viewportRef={viewportRef} onSelect={jumpTo} />
 				}
 			/>
 			<ScrollPageContainer

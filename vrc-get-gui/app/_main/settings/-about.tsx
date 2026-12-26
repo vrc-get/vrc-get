@@ -9,6 +9,7 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { ExternalLink } from "@/components/ExternalLink";
 import { CheckboxSetting } from "@/components/settings/CheckboxSetting";
 import { InfoSetting } from "@/components/settings/InfoSetting";
@@ -23,6 +24,7 @@ import { useSettingMutation } from "@/lib/settings/use-setting-mutation";
 import { toastThrownError } from "@/lib/toast";
 
 export function AboutSettings() {
+	const { t } = useTranslation();
 	const reportIssue = async () => {
 		const url = new URL("https://github.com/vrc-get/vrc-get/issues/new");
 		url.searchParams.append("labels", "bug,vrc-get-gui");
@@ -63,7 +65,14 @@ export function AboutSettings() {
 						{},
 						{
 							components: {
-								l: <Link to="/settings/licenses" className="underline" />,
+								l: (
+									<Link
+										data-slot="setting-item"
+										to="/settings/licenses"
+										aria-label={t("settings:licenses")}
+										className="underline"
+									/>
+								),
 							},
 						},
 					)}
@@ -137,7 +146,10 @@ function FilesAndDirectories() {
 			title={tc("settings:files and directories")}
 			description={tc("settings:files and directories:description")}
 		>
-			<div className="grid grid-cols-1 @[35rem]:grid-cols-2 gap-2 py-3 compact:py-2">
+			<div
+				data-slot="settings-actions"
+				className="grid grid-cols-1 @[35rem]:grid-cols-2 gap-2 py-3 compact:py-2"
+			>
 				{links.map(({ path, title, create }) => (
 					<Button
 						key={path}

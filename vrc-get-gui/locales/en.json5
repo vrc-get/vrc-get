@@ -519,6 +519,8 @@
     "settings:group:general": "General",
     "settings:group:projects": "Projects & Backups",
     "settings:group:about": "About",
+    "settings:search": "Search settings",
+    "settings:search empty": "No matching settings",
     "settings:back to settings": "Back to Settings",
     "settings:package management": "Package Management",
     "settings:system integration": "System Integration",

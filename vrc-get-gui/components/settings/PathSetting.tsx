@@ -18,7 +18,6 @@ export function PathSetting({
 	notFoundMessage,
 	onSelect,
 	onOpen,
-	description,
 	...props
 }: SettingProps & {
 	path: string | null;
@@ -29,15 +28,10 @@ export function PathSetting({
 	return (
 		<SettingItem
 			{...props}
-			description={
-				<>
-					{description}
-					<div className="mt-1 select-text font-path text-foreground">
-						{path || (
-							<span className="text-destructive">{notFoundMessage}</span>
-						)}
-					</div>
-				</>
+			value={
+				<div className="mt-1 select-text font-path text-sm text-foreground compact:text-xs">
+					{path || <span className="text-destructive">{notFoundMessage}</span>}
+				</div>
 			}
 			control={
 				(onOpen || onSelect) && (

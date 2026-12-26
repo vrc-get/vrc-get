@@ -13,38 +13,35 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-type SearchBoxProps = {
-	className?: string;
+type SearchBoxProps = React.ComponentProps<"input"> & {
 	inputClassName?: string;
 	iconClassName?: string;
-	value?: string;
-	onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
-	ref?: React.Ref<HTMLInputElement>;
 };
 
 export const SearchBox = function SearchBox({
 	className,
-	value,
-	onChange,
-	ref,
+	inputClassName,
+	iconClassName,
+	...props
 }: SearchBoxProps) {
 	const { t } = useTranslation();
 
 	return (
 		<div className={cn(`relative flex gap-2 h-9 compact:h-8`, className)}>
 			<Input
-				type="search"
 				placeholder={t("search:placeholder")}
-				className={`
-					w-full placeholder:text-primary focus:border-primary pl-9 placeholder:opacity-100
-					h-full compact:h-full
-				`}
-				value={value}
-				onChange={onChange}
-				ref={ref}
+				{...props}
+				type="search"
+				className={cn(
+					"w-full placeholder:text-primary focus:border-primary pl-9 placeholder:opacity-100 h-full compact:h-full",
+					inputClassName,
+				)}
 			/>
 			<Search
-				className={`absolute! left-4 top-[calc(50%-7px)]`}
+				className={cn(
+					"pointer-events-none absolute! left-4 top-[calc(50%-7px)]",
+					iconClassName,
+				)}
 				width={13}
 				height={14}
 			/>

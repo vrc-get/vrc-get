@@ -17,8 +17,12 @@ export function InfoSetting({
 	value: ReactNode;
 }) {
 	return (
-		<div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-2 text-sm compact:py-1.5 compact:text-xs">
-			<dt>{title}</dt>
+		<div
+			data-slot="setting-item"
+			tabIndex={-1}
+			className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-2 text-sm outline-hidden compact:py-1.5 compact:text-xs"
+		>
+			<dt data-slot="setting-title">{title}</dt>
 			<dd className="min-w-0 select-text wrap-anywhere text-foreground">
 				{value ?? "—"}
 			</dd>

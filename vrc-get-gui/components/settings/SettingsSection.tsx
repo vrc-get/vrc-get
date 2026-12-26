@@ -26,13 +26,19 @@ export function SettingsSection({
 			<div className="flex flex-wrap items-center justify-between gap-2 pt-3 compact:pt-2">
 				<h3 className="min-w-0 font-semibold text-foreground">{title}</h3>
 				{actions && (
-					<div className="flex max-w-full flex-wrap items-center gap-2 [&_button]:h-auto [&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:normal-case compact:[&_button]:min-h-7">
+					<div
+						data-slot="settings-actions"
+						className="flex max-w-full flex-wrap items-center gap-2 [&_button]:h-auto [&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:normal-case compact:[&_button]:min-h-7"
+					>
 						{actions}
 					</div>
 				)}
 			</div>
 			{description && (
-				<p className="mt-1 text-sm text-muted-foreground compact:text-xs">
+				<p
+					data-slot="settings-description"
+					className="mt-1 text-sm text-muted-foreground compact:text-xs"
+				>
 					{description}
 				</p>
 			)}

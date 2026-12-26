@@ -510,6 +510,8 @@
     "settings:group:general": "常规",
     "settings:group:projects": "项目与备份",
     "settings:group:about": "关于",
+    "settings:search": "搜索设置",
+    "settings:search empty": "没有匹配的设置项",
     "settings:back to settings": "返回设置",
     "settings:package management": "软件包管理",
     "settings:system integration": "系统集成",

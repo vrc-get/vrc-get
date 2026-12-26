@@ -21,19 +21,25 @@ export function SettingItem({
 	title,
 	description,
 	warning,
+	value,
 	control,
 	children,
 	controlId,
 	disabled,
 	stackOnNarrow = true,
 }: SettingProps & {
+	value?: ReactNode;
 	control?: ReactNode;
 	children?: ReactNode;
 	controlId?: string;
 	stackOnNarrow?: boolean;
 }) {
 	return (
-		<div className="py-3 compact:py-2">
+		<div
+			data-slot="setting-item"
+			tabIndex={-1}
+			className="py-3 outline-hidden compact:py-2"
+		>
 			<div
 				className={cn(
 					"flex items-center justify-between gap-5",
@@ -42,7 +48,10 @@ export function SettingItem({
 				)}
 			>
 				<div className="min-w-0 flex-1 wrap-anywhere whitespace-normal">
-					<div className="font-medium text-foreground compact:text-sm">
+					<div
+						data-slot="setting-title"
+						className="font-medium text-foreground compact:text-sm"
+					>
 						{controlId ? (
 							<label
 								htmlFor={controlId}
@@ -56,12 +65,14 @@ export function SettingItem({
 					</div>
 					{description && (
 						<div
+							data-slot="setting-description"
 							id={controlId && `${controlId}-description`}
 							className="mt-1 text-sm text-muted-foreground compact:text-xs"
 						>
 							{description}
 						</div>
 					)}
+					{value}
 					{warning && <div className="mt-2 empty:hidden">{warning}</div>}
 				</div>
 				{control}
