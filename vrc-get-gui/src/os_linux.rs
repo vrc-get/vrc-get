@@ -39,7 +39,7 @@ pub(crate) async fn start_command(
     path: &OsStr,
     args: &[&OsStr],
     options: &crate::os::StartOptions,
-) -> io::Result<()> {
+) -> io::Result<super::LaunchedProcess> {
     super::start_command_posix(name, path, args, options).await
 }
 

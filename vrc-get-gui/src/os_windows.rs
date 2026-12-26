@@ -27,15 +27,16 @@ use std::os::windows::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
-use sysinfo::System;
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 use tokio::process::Command;
 use windows::Win32::Foundation::{
-    ERROR_LOCK_VIOLATION, ERROR_SHARING_VIOLATION, HANDLE, HWND, LPARAM,
+    ERROR_LOCK_VIOLATION, ERROR_SHARING_VIOLATION, HANDLE, HWND, LPARAM, WAIT_TIMEOUT,
 };
 use windows::Win32::Storage::FileSystem::{
     LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx, UnlockFileEx,
 };
 use windows::Win32::System::IO::OVERLAPPED;
+use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO, FlashWindowEx, GetClassNameW, GetMenu,
     GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow,
@@ -80,7 +81,7 @@ pub(crate) async fn start_command(
     path: &OsStr,
     args: &[&OsStr],
     options: &crate::os::StartOptions,
-) -> std::io::Result<()> {
+) -> std::io::Result<LaunchedProcess> {
     // prepare
     let mut cmd_args = Vec::new();
     cmd_args.extend("/E:ON /V:OFF /d /c start /b ".encode_utf16());
@@ -95,21 +96,57 @@ pub(crate) async fn start_command(
     }
 
     // execute
+    // We use `start` so that Task Manager does not show the process as a child of ALCOM.
     // `start` passes the environment of cmd.exe to the process
-    let status = Command::new("cmd.exe")
+    let mut cmd = Command::new("cmd.exe")
         .envs(options.env.iter().map(|(k, v)| (k, v)))
         .raw_arg(OsString::from_wide(&cmd_args))
         .creation_flags(CREATE_NO_WINDOW)
-        .status()
-        .await?;
+        .spawn()?;
+    let cmd_pid = cmd.id();
+    let status = cmd.wait().await?;
 
     if !status.success() {
-        Err(std::io::Error::other(format!(
+        return Err(std::io::Error::other(format!(
             "cmd.exe /E:ON /V:OFF /d /c start /d failed with status: {status}",
-        )))
-    } else {
-        Ok(())
+        )));
     }
+
+    // `start` does not tell the process id, but the process is already created when `start` exits,
+    // and its parent process id is still the cmd.exe.
+    // If we cannot find or open the process, it has most likely already exited.
+    Ok(LaunchedProcess {
+        handle: cmd_pid.and_then(open_child_process),
+    })
+}
+
+pub(crate) struct LaunchedProcess {
+    handle: Option<OwnedHandle>,
+}
+
+impl LaunchedProcess {
+    pub(crate) fn is_running(&self) -> bool {
+        self.handle.as_ref().is_some_and(|handle| unsafe {
+            WaitForSingleObject(HANDLE(handle.as_raw_handle()), 0) == WAIT_TIMEOUT
+        })
+    }
+}
+
+fn open_child_process(parent_pid: u32) -> Option<OwnedHandle> {
+    let mut system = System::new()
+        .inspect_err(|e| log::error!("System::new failed with {e}"))
+        .ok()?;
+    system.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
+    let pid = system
+        .processes()
+        .values()
+        .find(|process| process.parent().is_some_and(|x| x.as_u32() == parent_pid))?
+        .pid()
+        .as_u32();
+    let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) }
+        .inspect_err(|e| log::debug!("OpenProcess for the launched process failed with {e}"))
+        .ok()?;
+    Some(unsafe { OwnedHandle::from_raw_handle(handle.0) })
 }
 
 // %%cd:~,%
