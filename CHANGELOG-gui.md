@@ -121,6 +121,7 @@ The format is based on [Keep a Changelog].
 - Installing a user package that contains symbolic links hangs forever instead of showing an error `#3448`
 - Creating projects from a template with missing unitypackages does not show which files are missing `#3454`
 - Unity might stop responding on Windows when a package with native DLLs is upgraded while Unity is open `#3503`
+- Unity cannot be launched again for two minutes if the previous Unity did not open the project, like when no valid license is found `#3517`
 
 ### Security
 
