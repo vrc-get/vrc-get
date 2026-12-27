@@ -11,6 +11,9 @@ When you add a new localization key, you have to add an English value in (`local
 If you understand other languages, you can add values for them but if you don't, please don't add them.
 Maintainers of each language will add them.
 
+You may use machine translation, but you must be able to read and verify the resulting translations yourself.
+Please don't submit machine-generated translations for languages you cannot read.
+
 ## Adding languages
 
 It's welcome to add new languages to the project.

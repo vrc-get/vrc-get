@@ -4,6 +4,16 @@ labels: [ "bug", "vrc-get-gui" ]
 projects: [ "vrc-get/1" ]
 
 body:
+  - type: markdown
+    attributes:
+      value: |
+        - Please write in your own words and keep it short. You can write in your own language.
+        - If you include unverified information (including suggestions from AI tools), please make clear that it has not been verified.
+        - You can use AI tools, but you are responsible for what you post. See [Using AI tools](https://github.com/vrc-get/vrc-get/blob/master/CONTRIBUTING.md#using-ai-tools) for details.
+
+        - 自分の言葉で簡潔に書いて下さい。日本語で書いて構いません。
+        - 確認できていない情報(AIから得た情報を含む)を書く場合は、未確認であることが分かるように書いて下さい。
+        - AIツールを使っても構いませんが、投稿した内容には責任を持って下さい。詳しくは[Using AI tools](https://github.com/vrc-get/vrc-get/blob/master/CONTRIBUTING.md#using-ai-tools)を見て下さい。
   - type: textarea
     attributes:
       label: Description of the bug / バグの説明
