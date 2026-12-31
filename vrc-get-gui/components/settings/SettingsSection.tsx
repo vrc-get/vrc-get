@@ -36,7 +36,7 @@ export function SettingsSection({
 				{actions && (
 					<div
 						data-slot="settings-actions"
-						className="flex max-w-full flex-wrap items-center gap-2 [&_button]:h-auto [&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:normal-case compact:[&_button]:min-h-7"
+						className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2"
 					>
 						{actions}
 					</div>

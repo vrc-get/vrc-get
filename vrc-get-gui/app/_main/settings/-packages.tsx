@@ -70,6 +70,7 @@ export function PackageSettings() {
 				/>
 				<ActionSetting
 					title={tc("settings:package cache")}
+					variant="secondary"
 					actionLabel={tc("settings:clear package cache")}
 					onClick={() => clearPackageCache.mutate()}
 					pending={clearPackageCache.isPending}

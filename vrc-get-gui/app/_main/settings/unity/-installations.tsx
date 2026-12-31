@@ -22,6 +22,7 @@ import { commands, type TauriEnvironmentSettings } from "@/lib/bindings";
 import { tc, tt } from "@/lib/i18n";
 import { environmentGetSettings } from "@/lib/settings/queries";
 import { toastError, toastSuccess, toastThrownError } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 export function UnityInstallations({
 	paths,
@@ -71,8 +72,12 @@ export function UnityInstallations({
 					<Tooltip>
 						<TooltipTrigger asChild>
 							<Button
-								size="sm"
 								variant="secondary"
+								className={cn(
+									"h-auto min-h-9 min-w-0 max-w-full shrink py-1.5",
+									"text-center wrap-anywhere whitespace-normal normal-case",
+									"compact:h-auto compact:min-h-8 @max-settings-row:px-2",
+								)}
 								disabled={disabled}
 								aria-label={t("settings:button:reload unity from unity hub")}
 								aria-busy={updating}
@@ -90,7 +95,11 @@ export function UnityInstallations({
 						</TooltipContent>
 					</Tooltip>
 					<Button
-						size="sm"
+						className={cn(
+							"h-auto min-h-9 min-w-0 max-w-full shrink py-1.5",
+							"text-center wrap-anywhere whitespace-normal normal-case",
+							"compact:h-auto compact:min-h-8 @max-settings-row:px-2",
+						)}
 						disabled={disabled}
 						onClick={() => addUnity.mutate()}
 					>

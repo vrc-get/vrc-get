@@ -22,6 +22,7 @@ import { tc } from "@/lib/i18n";
 import { environmentGetSettings } from "@/lib/settings/queries";
 import { useSettingMutation } from "@/lib/settings/use-setting-mutation";
 import { toastThrownError } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 export function AboutSettings() {
 	const { t } = useTranslation();
@@ -47,11 +48,26 @@ export function AboutSettings() {
 				title={`ALCOM ${globalInfo.version ?? ""}`}
 				actions={
 					<>
-						<Button variant="secondary" onClick={reportIssue}>
+						<Button
+							variant="secondary"
+							className={cn(
+								"h-auto min-h-9 min-w-0 max-w-full shrink py-1.5",
+								"text-center wrap-anywhere whitespace-normal normal-case",
+								"compact:h-auto compact:min-h-8 @max-settings-row:px-2",
+							)}
+							onClick={reportIssue}
+						>
 							<ExternalLink>{tc("settings:button:open issue")}</ExternalLink>
 						</Button>
 						{globalInfo.checkForUpdates && (
-							<Button onClick={checkForUpdateAndShowResult}>
+							<Button
+								className={cn(
+									"h-auto min-h-9 min-w-0 max-w-full shrink py-1.5",
+									"text-center wrap-anywhere whitespace-normal normal-case",
+									"compact:h-auto compact:min-h-8 @max-settings-row:px-2",
+								)}
+								onClick={checkForUpdateAndShowResult}
+							>
 								{tc("settings:check update")}
 							</Button>
 						)}
@@ -148,13 +164,17 @@ function FilesAndDirectories() {
 		>
 			<div
 				data-slot="settings-actions"
-				className="grid grid-cols-1 @[35rem]:grid-cols-2 gap-2 py-3 compact:py-2"
+				className="grid grid-cols-1 @settings-row:grid-cols-2 gap-2 py-3 compact:py-2"
 			>
 				{links.map(({ path, title, create }) => (
 					<Button
 						key={path}
 						variant="secondary"
-						className="h-auto min-h-9 text-center normal-case whitespace-normal compact:h-auto compact:min-h-8"
+						className={cn(
+							"h-auto min-h-9 min-w-0 max-w-full shrink py-1.5",
+							"text-center wrap-anywhere whitespace-normal normal-case",
+							"compact:h-auto compact:min-h-8 @max-settings-row:px-2",
+						)}
 						onClick={() =>
 							commands
 								.utilOpen(

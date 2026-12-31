@@ -28,7 +28,7 @@ export function CheckboxSetting({
 			controlId={id}
 			stackOnNarrow={!!action}
 			control={
-				<div className="flex items-center justify-end gap-3 @[35rem]:max-w-[40%]">
+				<>
 					{action}
 					<Checkbox
 						id={id}
@@ -39,7 +39,7 @@ export function CheckboxSetting({
 						}
 						onCheckedChange={(value) => onCheckedChange(value === true)}
 					/>
-				</div>
+				</>
 			}
 		/>
 	);

@@ -24,6 +24,7 @@ import {
 } from "@/lib/settings/use-appearance";
 import { useSettingMutation } from "@/lib/settings/use-setting-mutation";
 import { toastSuccess, toastThrownError } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 export function GeneralSettings() {
 	return (
@@ -100,7 +101,11 @@ function SystemIntegrationSection() {
 				action={
 					<Button
 						variant="secondary"
-						className="h-auto min-h-9 shrink whitespace-normal normal-case compact:h-auto"
+						className={cn(
+							"h-auto min-h-9 min-w-0 max-w-full shrink py-1.5",
+							"text-center wrap-anywhere whitespace-normal normal-case",
+							"compact:h-auto compact:min-h-8 @max-settings-row:px-2",
+						)}
 						disabled={
 							!settings.use_alcom_for_vcc_protocol ||
 							protocol.isPending ||

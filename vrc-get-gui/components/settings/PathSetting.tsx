@@ -37,10 +37,15 @@ export function PathSetting({
 			stackOnNarrow={false}
 			control={
 				(onOpen || onSelect) && (
-					<div className="flex max-w-[75%] shrink-0 flex-wrap items-center justify-end gap-2 @max-[35rem]:[&_button]:px-2">
+					<>
 						{onOpen && (
 							<Button
 								variant="secondary"
+								className={cn(
+									"h-auto min-h-9 min-w-0 max-w-full shrink py-1.5",
+									"text-center wrap-anywhere whitespace-normal normal-case",
+									"compact:h-auto compact:min-h-8 @max-settings-row:px-2",
+								)}
 								disabled={!path || disabled}
 								onClick={onOpen}
 							>
@@ -50,11 +55,19 @@ export function PathSetting({
 							</Button>
 						)}
 						{onSelect && (
-							<Button disabled={disabled} onClick={onSelect}>
+							<Button
+								className={cn(
+									"h-auto min-h-9 min-w-0 max-w-full shrink py-1.5",
+									"text-center wrap-anywhere whitespace-normal normal-case",
+									"compact:h-auto compact:min-h-8 @max-settings-row:px-2",
+								)}
+								disabled={disabled}
+								onClick={onSelect}
+							>
 								{tc("general:button:select")}
 							</Button>
 						)}
-					</div>
+					</>
 				)
 			}
 		>

@@ -22,12 +22,14 @@ export function SettingItem({
 	description,
 	warning,
 	control,
+	controlClassName,
 	children,
 	controlId,
 	disabled,
 	stackOnNarrow = true,
 }: SettingProps & {
 	control?: ReactNode;
+	controlClassName?: string;
 	children?: ReactNode;
 	controlId?: string;
 	stackOnNarrow?: boolean;
@@ -42,7 +44,7 @@ export function SettingItem({
 				className={cn(
 					"flex items-center justify-between gap-5",
 					stackOnNarrow &&
-						"@max-[35rem]:flex-col @max-[35rem]:items-stretch @max-[35rem]:gap-2",
+						"@max-settings-row:flex-col @max-settings-row:items-stretch @max-settings-row:gap-2",
 				)}
 			>
 				<div className="min-w-0 flex-1 wrap-anywhere whitespace-normal">
@@ -71,7 +73,17 @@ export function SettingItem({
 						</div>
 					)}
 				</div>
-				{control}
+				{control && (
+					<div
+						className={cn(
+							"flex min-w-0 shrink-0 items-center justify-end gap-2 @settings-row:max-w-1/2",
+							!stackOnNarrow && "@max-settings-row:max-w-3/4",
+							controlClassName,
+						)}
+					>
+						{control}
+					</div>
+				)}
 			</div>
 			{children}
 			{warning && (
