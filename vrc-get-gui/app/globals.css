@@ -14,6 +14,8 @@
 @custom-variant compact (&:is([compact] *));
 
 @theme inline {
+	--container-settings-row: 35rem;
+
 	--background-image-gradient-radial: radial-gradient(var(--tw-gradient-stops));
 	--background-image-gradient-conic: conic-gradient(
 		from 180deg at 50% 50%,

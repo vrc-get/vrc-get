@@ -52,6 +52,7 @@ The format is based on [Keep a Changelog].
 - Environment variables for Unity launched from ALCOM `#3466`
   - This is useful for Linux users to fix UI scaling of Unity on HiDPI displays.
 - `VRC_GET_VPM_PROFILE_DIR` environment variable to test against portable VCC `#3504`
+- Overhaul the settings page and add search by name or description `#3516`
 
 ### Changed
 - Updated GUI components to shadcn/ui New York style [`#3143`](https://github.com/vrc-get/vrc-get/pull/3143) `#3313`
