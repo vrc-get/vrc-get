@@ -8,6 +8,7 @@
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { WarningMessage } from "@/components/common-setting-parts";
 import { PathSetting } from "@/components/settings/PathSetting";
 import { SelectSetting } from "@/components/settings/SelectSetting";
@@ -26,6 +27,7 @@ export function UnityHubSection({
 	settings: TauriEnvironmentSettings;
 	onHubChanged: () => void;
 }) {
+	const { t } = useTranslation();
 	const method = settings.unity_hub_access_method;
 	const client = useQueryClient();
 	const setMethod = useSettingMutation(
@@ -57,7 +59,7 @@ export function UnityHubSection({
 			<PathSetting
 				title={tc("settings:unity hub path")}
 				path={settings.unity_hub}
-				notFoundMessage={tc("settings:unity hub not found")}
+				notFoundMessage={t("settings:unity hub not found")}
 				onSelect={() => pick.mutate()}
 				disabled={pick.isPending}
 			/>
@@ -97,7 +99,7 @@ export function UnityHubSection({
 				<PathSetting
 					title={tc("settings:unity cli path")}
 					path={settings.unity_cli}
-					notFoundMessage={tc("settings:unity cli not found")}
+					notFoundMessage={t("settings:unity cli not found")}
 				/>
 			)}
 		</SettingsSection>

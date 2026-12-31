@@ -550,8 +550,8 @@
     "settings:toast:unity added": "Added Unity successfully!",
     "settings:unity hub access method": "Unity Loading Method",
     "settings:unity hub access method description": "How ALCOM loads the list of Unity installations.",
-    "settings:unity hub access method:read config": "Read Unity Hub configuration files",
-    "settings:unity hub access method:call hub": "Launch Unity Hub in background",
+    "settings:unity hub access method:read config": "Read Unity Hub config files",
+    "settings:unity hub access method:call hub": "Run Hub in the background",
     "settings:unity hub access method:call cli": "Call Unity CLI",
     "settings:unity hub access method:warning:call hub": "Launching Unity Hub takes time. This method will be removed in the future.<br/>If reading the Unity Hub configuration fails, please report the problem in the About section.",
     "settings:unity hub access method:warning:call cli": "This method requires both Unity CLI and Unity Hub and may be removed in the future.<br/>If reading the Unity Hub configuration fails, please report the problem in the About section.",
@@ -576,8 +576,8 @@
     "settings:libxml2 missing action": "When libxml2.so.2 is missing",
     "settings:libxml2 missing action description": "Older Unity versions need libxml2.so.2, which recent Linux distributions no longer provide.<br>This setting decides what ALCOM does when it is missing.",
     "settings:libxml2 missing action:ask": "Ask every time",
-    "settings:libxml2 missing action:use bundled": "Use libxml2.so.2 bundled with ALCOM",
-    "settings:libxml2 missing action:ignore": "Open Unity without doing anything",
+    "settings:libxml2 missing action:use bundled": "Use bundled libxml2.so.2",
+    "settings:libxml2 missing action:ignore": "Open Unity anyway",
 
     "settings:project management": "Project Management",
 
@@ -587,8 +587,8 @@
 
     "settings:projects:sync-mode": "Project List Sync Mode",
     "settings:projects:sync-mode:description": "ALCOM and VCC maintain separate project lists.<br>This setting controls how the lists are synchronized.",
-    "settings:projects:sync-mode:ProjectsUnion": "Preserve projects removed in VCC",
-    "settings:projects:sync-mode:AskForUser": "Ask when a mismatch is detected (Default)",
+    "settings:projects:sync-mode:ProjectsUnion": "Keep projects removed in VCC",
+    "settings:projects:sync-mode:AskForUser": "Ask if lists differ (Default)",
     "settings:projects:sync-mode:TrustLitedb": "Use VCC's project list",
     "settings:projects:sync-mode:warning:ProjectsUnion": "Unlike VCC, ALCOM keeps projects that cannot be accessed, such as those on unavailable external or network drives.<br>However, projects that were manually removed in VCC will also be restored.",
     "settings:projects:sync-mode:warning:TrustLitedb": "When VCC automatically removes projects that cannot be accessed, such as those on unavailable external or network drives, ALCOM will also lose them.",

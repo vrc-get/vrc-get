@@ -21,14 +21,12 @@ export function SettingItem({
 	title,
 	description,
 	warning,
-	value,
 	control,
 	children,
 	controlId,
 	disabled,
 	stackOnNarrow = true,
 }: SettingProps & {
-	value?: ReactNode;
 	control?: ReactNode;
 	children?: ReactNode;
 	controlId?: string;
@@ -72,12 +70,15 @@ export function SettingItem({
 							{description}
 						</div>
 					)}
-					{value}
-					{warning && <div className="mt-2 empty:hidden">{warning}</div>}
 				</div>
 				{control}
 			</div>
 			{children}
+			{warning && (
+				<div className="mt-2 wrap-anywhere whitespace-normal empty:hidden">
+					{warning}
+				</div>
+			)}
 		</div>
 	);
 }

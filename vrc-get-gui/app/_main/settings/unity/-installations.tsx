@@ -99,7 +99,7 @@ export function UnityInstallations({
 				</>
 			}
 		>
-			<div className="py-3 compact:py-2">
+			<div className="-mx-3 py-2 compact:-mx-2 compact:pt-1.5 compact:pb-1">
 				<ScrollableCardTable
 					className={`w-full max-h-64 ${updating ? "opacity-50" : ""}`}
 					viewportClassName="max-h-64"

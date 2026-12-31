@@ -541,9 +541,9 @@
     "settings:toast:unity added": "添加 Unity 成功！",
     "settings:unity hub access method": "获取已安装的 Unity 的方式",
     "settings:unity hub access method description": "决定 ALCOM 如何获取已安装 Unity。",
-    "settings:unity hub access method:read config": "从 Unity Hub 的配置文件获取",
-    "settings:unity hub access method:call hub": "在后台启动 Unity Hub 获取",
-    "settings:unity hub access method:call cli": "使用 Unity CLI 获取",
+    "settings:unity hub access method:read config": "读取 Unity Hub 配置",
+    "settings:unity hub access method:call hub": "后台启动 Unity Hub",
+    "settings:unity hub access method:call cli": "使用 Unity CLI",
     "settings:unity hub access method:warning:call hub": "启动 Unity Hub 需要一些时间。该方式将在未来移除。<br/>如果无法读取 Unity Hub 配置文件，请在“关于”中点击“在 GitHub 上创建问题”向开发者反馈。",
     "settings:unity hub access method:warning:call cli": "使用 Unity CLI 需要同时安装 Unity CLI 和 Unity Hub。该方式可能会在未来移除。<br/>如果无法读取 Unity Hub 配置文件，请在“关于”中点击“在 GitHub 上创建问题”向开发者反馈。",
     "settings:unity cli path": "Unity CLI 路径",
@@ -566,9 +566,9 @@
 
     "settings:libxml2 missing action": "如何处理 libxml2.so.2 不存在的情况",
     "settings:libxml2 missing action description": "老版本 Unity 依赖于新 Linux 发行版不再提供的 libxml2.so.2。<br>该设置决定 ALCOM 如何处理这种情况",
-    "settings:libxml2 missing action:ask": "每次都询问我如何处理",
-    "settings:libxml2 missing action:use bundled": "使用 ALCOM 捆绑的 libxml2.so.2",
-    "settings:libxml2 missing action:ignore": "不做任何操作，继续打开 Unity",
+    "settings:libxml2 missing action:ask": "每次询问",
+    "settings:libxml2 missing action:use bundled": "使用内置的 libxml2.so.2",
+    "settings:libxml2 missing action:ignore": "继续打开 Unity",
 
     "settings:project management": "项目管理",
 
@@ -578,8 +578,8 @@
 
     "settings:projects:sync-mode": "项目列表同步模式",
     "settings:projects:sync-mode:description": "ALCOM 和 VCC 使用不同的项目列表。<br>这个设置项控制它们之间如何同步。",
-    "settings:projects:sync-mode:ProjectsUnion": "保留在 VCC 中被删除的项目",
-    "settings:projects:sync-mode:AskForUser": "出现不匹配时询问 (默认)",
+    "settings:projects:sync-mode:ProjectsUnion": "保留从 VCC 移除的项目",
+    "settings:projects:sync-mode:AskForUser": "列表不一致时询问 (默认)",
     "settings:projects:sync-mode:TrustLitedb": "使用 VCC 的项目列表",
     "settings:projects:sync-mode:warning:ProjectsUnion": "ALCOM 会保留因为无法访问而被 VCC 自动删除的项目，例如位于不可用的外部驱动器或网络驱动器上的项目。<br>但是，在 VCC 中被手动删除的项目也会被保留。",
     "settings:projects:sync-mode:warning:TrustLitedb": "当 VCC 删除无法访问的项目，例如位于不可用的外部驱动器或网络驱动器上的项目时，ALCOM 也会同步删除它们。",

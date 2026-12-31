@@ -7,39 +7,41 @@
  * file, You can obtain one at http://mozilla.org.
  */
 
-import type { ReactNode } from "react";
+import { useId } from "react";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { tc } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { SettingItem, type SettingProps } from "./SettingItem";
 
 export function PathSetting({
 	path,
-	notFoundMessage,
+	notFoundMessage = "",
 	onSelect,
 	onOpen,
+	disabled,
 	...props
 }: SettingProps & {
 	path: string | null;
-	notFoundMessage?: ReactNode;
+	notFoundMessage?: string;
 	onSelect?: () => void;
 	onOpen?: () => void;
 }) {
+	const id = useId();
 	return (
 		<SettingItem
 			{...props}
-			value={
-				<div className="mt-1 select-text font-path text-sm text-foreground compact:text-xs">
-					{path || <span className="text-destructive">{notFoundMessage}</span>}
-				</div>
-			}
+			controlId={id}
+			disabled
+			stackOnNarrow={false}
 			control={
 				(onOpen || onSelect) && (
-					<div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+					<div className="flex max-w-[75%] shrink-0 flex-wrap items-center justify-end gap-2 @max-[35rem]:[&_button]:px-2">
 						{onOpen && (
 							<Button
 								variant="secondary"
-								disabled={!path || props.disabled}
+								disabled={!path || disabled}
 								onClick={onOpen}
 							>
 								<ExternalLink>
@@ -48,17 +50,26 @@ export function PathSetting({
 							</Button>
 						)}
 						{onSelect && (
-							<Button
-								variant="secondary"
-								disabled={props.disabled}
-								onClick={onSelect}
-							>
+							<Button disabled={disabled} onClick={onSelect}>
 								{tc("general:button:select")}
 							</Button>
 						)}
 					</div>
 				)
 			}
-		/>
+		>
+			<div className="mt-2" title={path || undefined}>
+				<Input
+					id={id}
+					aria-describedby={props.description ? `${id}-description` : undefined}
+					value={path || notFoundMessage}
+					disabled
+					className={cn(
+						"bg-background text-ellipsis font-path disabled:opacity-100 dark:bg-background",
+						path ? "text-foreground" : "text-destructive",
+					)}
+				/>
+			</div>
+		</SettingItem>
 	);
 }

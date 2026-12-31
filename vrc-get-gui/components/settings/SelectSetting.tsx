@@ -75,7 +75,7 @@ export function SelectSetting<T extends string>({
 			{...props}
 			controlId={id}
 			control={
-				<div className="w-full min-w-0 @[35rem]:w-60 @[35rem]:shrink-0 compact:@[35rem]:w-52">
+				<div className="w-full min-w-0 @[35rem]:w-68 @[35rem]:max-w-1/2 @[35rem]:shrink-0 compact:@[35rem]:w-60">
 					<SettingSelectControl
 						id={id}
 						describedBy={props.description ? `${id}-description` : undefined}

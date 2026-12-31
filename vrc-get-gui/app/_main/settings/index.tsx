@@ -13,6 +13,7 @@ import { Suspense, useLayoutEffect, useRef } from "react";
 import Loading from "@/app/-loading";
 import { HNavBar, HNavBarText, VStack } from "@/components/layout";
 import { ScrollPageContainer } from "@/components/ScrollPageContainer";
+import { Card } from "@/components/ui/card";
 import type { ViewportRef } from "@/components/ui/scroll-area";
 import { tc } from "@/lib/i18n";
 import { environmentGuiAnimation } from "@/lib/settings/queries";
@@ -64,50 +65,14 @@ function useSectionNavigation() {
 
 	useLayoutEffect(() => {
 		const viewport = viewportRef.current;
-		if (!viewport) return;
-		const sections = Array.from(
+		if (!viewport || !hash) return;
+		const initial = Array.from(
 			viewport.querySelectorAll<HTMLElement>("main > section"),
-		);
-		const initial = sections.find((section) => section.id === hash);
+		).find((section) => section.id === hash);
 		if (initial) {
 			initial.focus({ preventScroll: true });
 			viewport.scrollTo({ top: initial.offsetTop, behavior: "instant" });
 		}
-
-		let clipped: HTMLElement | null = null;
-		const updateClip = () => {
-			const { scrollTop } = viewport;
-			const current = sections.find(
-				(section) => section.offsetTop + section.offsetHeight > scrollTop,
-			);
-			if (!current) return;
-
-			// The heading sticks while its cards move up by the section's scroll offset.
-			// Clip just those cards so the page background shows through the corners.
-			const offset = scrollTop - current.offsetTop;
-			if (clipped?.parentElement !== current) {
-				clipped?.style.removeProperty("clip-path");
-				clipped = current.querySelector<HTMLElement>(
-					"[data-slot=settings-cards]",
-				);
-			}
-			if (clipped) {
-				clipped.style.clipPath =
-					offset > 0
-						? `inset(${offset}px 0 0 round var(--radius-xl) var(--radius-xl) 0 0)`
-						: "";
-			}
-		};
-		const observer = new ResizeObserver(updateClip);
-		observer.observe(viewport);
-		for (const section of sections) observer.observe(section);
-		viewport.addEventListener("scroll", updateClip);
-		updateClip();
-		return () => {
-			observer.disconnect();
-			viewport.removeEventListener("scroll", updateClip);
-			clipped?.style.removeProperty("clip-path");
-		};
 	}, [hash]);
 
 	function jumpTo(target: HTMLElement) {
@@ -174,29 +139,31 @@ function SettingsPage() {
 			<ScrollPageContainer
 				viewportRef={viewportRef}
 				className="min-h-0 flex-1"
-				viewportClassName="[container-type:size] rounded-b-xl scroll-pt-11 compact:scroll-pt-9 motion-reduce:scroll-auto"
+				viewportClassName="[container-type:size] rounded-xl [--heading-height:3rem] compact:[--heading-height:2.5rem] scroll-pt-(--heading-height) motion-reduce:scroll-auto"
 			>
-				<main className="@container relative flex flex-col gap-6 whitespace-normal compact:gap-4">
+				<main className="@container relative flex flex-col gap-3 whitespace-normal compact:gap-2">
 					{groups.map(({ id, label, content }) => (
 						<section
 							key={id}
 							id={id}
 							tabIndex={-1}
 							aria-labelledby={`${id}-heading`}
-							className="flex flex-col gap-3 compact:gap-2 last:min-h-[100cqh]"
+							className="group/section -scroll-mt-(--heading-height) outline-hidden last:min-h-[100cqh]"
 						>
-							<h2
-								id={`${id}-heading`}
-								className="sticky top-0 z-20 flex ps-1 font-bold"
-							>
-								<span className="text-2xl compact:text-xl">{label}</span>
-							</h2>
-							<div
-								data-slot="settings-cards"
-								className="flex flex-col gap-3 compact:gap-2"
-							>
-								{content}
-							</div>
+							<Card className="overflow-clip group-focus-visible/section:border-ring">
+								<h2
+									id={`${id}-heading`}
+									className="sticky top-0 z-20 flex min-h-(--heading-height) items-center bg-card px-4 font-bold text-foreground compact:px-3"
+								>
+									<span className="text-2xl compact:text-xl">{label}</span>
+								</h2>
+								<div
+									data-slot="settings-cards"
+									className="flex flex-col gap-2 px-2 pb-2 compact:gap-1.5 compact:px-1 compact:pb-1"
+								>
+									{content}
+								</div>
+							</Card>
 						</section>
 					))}
 				</main>

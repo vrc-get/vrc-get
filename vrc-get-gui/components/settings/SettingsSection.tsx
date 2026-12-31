@@ -22,7 +22,15 @@ export function SettingsSection({
 	children: ReactNode;
 }) {
 	return (
-		<Card className="shrink-0 px-5 compact:px-3">
+		<Card className="relative shrink-0 bg-secondary/30 px-5 compact:px-3">
+			{/* Keep the sticky top edge inside this card so it never spans the gap between cards. */}
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute -inset-px z-15 overflow-clip rounded-[inherit]"
+			>
+				{/* Extend the ring below the clip so fractional scaling can't expose its bottom edge. */}
+				<div className="sticky top-(--heading-height) h-[calc(var(--radius-xl)+2px)] rounded-t-xl border-x border-t ring-(length:--radius-xl) ring-card [clip-path:inset(0_0_2px)]" />
+			</div>
 			<div className="flex flex-wrap items-center justify-between gap-2 pt-3 compact:pt-2">
 				<h3 className="min-w-0 font-semibold text-foreground">{title}</h3>
 				{actions && (
